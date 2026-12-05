@@ -441,6 +441,26 @@ function serializeInvoiceSummary(invoice: InvoiceWithStatements) {
   }
 }
 
+function buildSummaryFromTransactions(txns: InvoiceTransactionPayload[]) {
+  const analysis = buildAnalysis(txns)
+  return {
+    totalSpend: analysis.totalSpend,
+    regularSpend: analysis.regularSpend,
+    oneTimeSpend: analysis.oneTimeSpend,
+    totalInvestments: analysis.totalInvestments,
+    totalOutflow: analysis.totalOutflow,
+    transactionCount: txns.length,
+    ownerTotals: analysis.ownerTotals.map((o) => ({
+      ownerId: o.ownerId,
+      name: o.name,
+      color: o.color,
+      total: o.total,
+      spendingTotal: o.spendingTotal,
+      investmentTotal: o.investmentTotal,
+    })),
+  }
+}
+
 invoicesRoute.get('/', async (c) => {
   const userId = c.get('userId')
 
@@ -454,7 +474,80 @@ invoicesRoute.get('/', async (c) => {
     },
   })
 
-  return c.json({ success: true, data: data.map(serializeInvoiceSummary) })
+  const generatedIds = data.filter((inv) => inv.status === 'generated').map((inv) => inv.id)
+  const itemsByInvoiceId = new Map<string, InvoiceTransactionPayload[]>()
+
+  if (generatedIds.length > 0) {
+    const allItems = await db.query.invoiceItems.findMany({
+      where: inArray(invoiceItems.invoiceId, generatedIds),
+      orderBy: [asc(invoiceItems.date), asc(invoiceItems.createdAt), asc(invoiceItems.id)],
+    })
+    for (const item of allItems) {
+      const list = itemsByInvoiceId.get(item.invoiceId) ?? []
+      list.push({
+        id: item.id,
+        statementId: item.statementId,
+        date: item.date,
+        description: item.description,
+        amount: amountString(Math.abs(parseFloat(item.amount))),
+        type: item.type,
+        isOneTime: Boolean(item.isOneTime),
+        categoryId: item.categoryId,
+        category: {
+          id: item.categoryId,
+          name: item.categoryName,
+          color: item.categoryColor,
+          type: item.categoryType,
+        },
+        owners: (item.owners || []).map((o) => ({
+          ...o,
+          amount: amountString(Math.abs(parseFloat(o.amount))),
+        })),
+      })
+      itemsByInvoiceId.set(item.invoiceId, list)
+    }
+  }
+
+  const draftStatementIds = Array.from(
+    new Set(
+      data
+        .filter((inv) => inv.status === 'draft')
+        .flatMap((inv) =>
+          inv.statements
+            .map((s) => s.statementId)
+            .filter((id): id is string => Boolean(id))
+        )
+    )
+  )
+  const liveByStatementId = new Map<string, InvoiceTransactionPayload[]>()
+  if (draftStatementIds.length > 0) {
+    const liveTxns = await loadLiveTransactions(userId, draftStatementIds)
+    for (const txn of liveTxns) {
+      if (!txn.statementId) continue
+      const list = liveByStatementId.get(txn.statementId) ?? []
+      list.push(txn)
+      liveByStatementId.set(txn.statementId, list)
+    }
+  }
+
+  const enriched = data.map((inv) => {
+    let txns: InvoiceTransactionPayload[] = []
+    if (inv.status === 'generated') {
+      txns = itemsByInvoiceId.get(inv.id) ?? []
+    } else {
+      const stmtIds = inv.statements
+        .map((s) => s.statementId)
+        .filter((id): id is string => Boolean(id))
+      txns = stmtIds.flatMap((id) => liveByStatementId.get(id) ?? [])
+    }
+
+    return {
+      ...serializeInvoiceSummary(inv),
+      summary: buildSummaryFromTransactions(txns),
+    }
+  })
+
+  return c.json({ success: true, data: enriched })
 })
 
 invoicesRoute.post('/', zValidator('json', createInvoiceSchema), async (c) => {

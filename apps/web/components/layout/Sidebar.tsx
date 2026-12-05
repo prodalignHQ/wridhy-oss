@@ -12,6 +12,7 @@ import {
   Sliders,
   Settings,
   Receipt,
+  History,
   Lock,
   LogOut,
   ChevronLeft,
@@ -33,6 +34,7 @@ const financeNavItems = [
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/statements", label: "Statements", icon: FileText },
   { href: "/invoices", label: "Invoices", icon: Receipt },
+  { href: "/invoices/past", label: "Past Invoices", icon: History },
   { href: "/insights", label: "Insights", icon: BarChart3 },
   { href: "/networth", label: "Net Worth", icon: TrendingUp },
   { href: "/income-growth", label: "Income Growth", icon: LineChart },
@@ -186,7 +188,11 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
                 {...item}
                 isCollapsed={isSidebarCollapsed}
                 disabled={!emailVerified && item.href !== "/dashboard"}
-                active={pathname === item.href || pathname.startsWith(item.href + "/")}
+                active={
+                  item.href === "/invoices"
+                    ? pathname === "/invoices"
+                    : pathname === item.href || pathname.startsWith(item.href + "/")
+                }
               />
             ))}
           </div>
@@ -208,7 +214,11 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
                 {...item}
                 isCollapsed={isSidebarCollapsed}
                 disabled={!emailVerified}
-                active={pathname === item.href || pathname.startsWith(item.href + "/")}
+                active={
+                  item.href === "/invoices"
+                    ? pathname === "/invoices"
+                    : pathname === item.href || pathname.startsWith(item.href + "/")
+                }
               />
             ))}
           </div>
