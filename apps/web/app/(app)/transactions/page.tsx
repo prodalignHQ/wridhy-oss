@@ -645,7 +645,7 @@ export default function TransactionsPage() {
               variant="outline"
               size="sm"
               onClick={() => void handleBulkOneTime(true)}
-              className="h-8 gap-1.5 border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs"
+              className="h-8 gap-1.5 border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 text-xs"
             >
               <Zap size={13} />
               Mark One-Time
@@ -805,14 +805,14 @@ export default function TransactionsPage() {
                       className={cn(
                         'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                         txn.isOneTime
-                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
                           : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted/80 hover:text-foreground'
                       )}
                       title="Click to toggle One-Time vs Regular"
                     >
                       {txn.isOneTime ? (
                         <>
-                          <Zap size={12} className="text-amber-400" />
+                          <Zap size={12} className="text-amber-600 dark:text-amber-400" />
                           One-Time
                         </>
                       ) : (

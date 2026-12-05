@@ -1515,8 +1515,8 @@ function InvoicesContent() {
                     <span>Regular: <span className="font-mono text-foreground/90 font-medium">{formatINR(activeInvoice.analysis?.regularSpend ?? 0)}</span></span>
                     <span>·</span>
                     <span className="flex items-center gap-0.5">
-                      <Zap size={11} className="text-amber-400" />
-                      One-Time: <span className="font-mono text-amber-400 font-medium">{formatINR(activeInvoice.analysis?.oneTimeSpend ?? 0)}</span>
+                      <Zap size={11} className="text-amber-600 dark:text-amber-400" />
+                      One-Time: <span className="font-mono text-amber-700 dark:text-amber-400 font-medium">{formatINR(activeInvoice.analysis?.oneTimeSpend ?? 0)}</span>
                     </span>
                   </div>
                 </div>
@@ -1537,8 +1537,8 @@ function InvoicesContent() {
                     <span>Regular: <span className="font-mono text-foreground/90 font-medium">{formatINR(activeInvoice.analysis?.regularInvestments ?? 0)}</span></span>
                     <span>·</span>
                     <span className="flex items-center gap-0.5">
-                      <Zap size={11} className="text-amber-400" />
-                      One-Time: <span className="font-mono text-amber-400 font-medium">{formatINR(activeInvoice.analysis?.oneTimeInvestments ?? 0)}</span>
+                      <Zap size={11} className="text-amber-600 dark:text-amber-400" />
+                      One-Time: <span className="font-mono text-amber-700 dark:text-amber-400 font-medium">{formatINR(activeInvoice.analysis?.oneTimeInvestments ?? 0)}</span>
                     </span>
                   </div>
                 </div>
@@ -1590,7 +1590,7 @@ function InvoicesContent() {
                               variant="outline"
                               size="sm"
                               onClick={() => void handleBulkOneTime(true)}
-                              className="h-9 gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-xs"
+                              className="h-9 gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs"
                             >
                               <Zap size={13} />
                               Mark One-Time
@@ -1840,14 +1840,14 @@ function InvoicesContent() {
                                       className={cn(
                                         'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                                         transaction.isOneTime
-                                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
                                           : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted/80 hover:text-foreground'
                                       )}
                                       title="Click to toggle One-Time vs Regular"
                                     >
                                       {transaction.isOneTime ? (
                                         <>
-                                          <Zap size={12} className="text-amber-400" />
+                                          <Zap size={12} className="text-amber-600 dark:text-amber-400" />
                                           One-Time
                                         </>
                                       ) : (
@@ -1859,13 +1859,13 @@ function InvoicesContent() {
                                       className={cn(
                                         'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium',
                                         transaction.isOneTime
-                                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
                                           : 'border-border bg-muted/40 text-muted-foreground'
                                       )}
                                     >
                                       {transaction.isOneTime ? (
                                         <>
-                                          <Zap size={12} className="text-amber-400" />
+                                          <Zap size={12} className="text-amber-600 dark:text-amber-400" />
                                           One-Time
                                         </>
                                       ) : (
@@ -1988,8 +1988,8 @@ function InvoicesContent() {
                                   <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1 border-t border-border/40">
                                     <span>Regular: <span className="font-mono text-foreground/90">{(owner.regularSpendingTotal ?? 0) < 0 ? '−' : ''}{formatINR(owner.regularSpendingTotal ?? 0)}</span></span>
                                     <span className="flex items-center gap-0.5">
-                                      <Zap size={9} className="text-amber-400" />
-                                      <span className="font-mono text-amber-400">{(owner.oneTimeSpendingTotal ?? 0) < 0 ? '−' : ''}{formatINR(owner.oneTimeSpendingTotal ?? 0)}</span>
+                                      <Zap size={9} className="text-amber-600 dark:text-amber-400" />
+                                      <span className="font-mono text-amber-700 dark:text-amber-400">{(owner.oneTimeSpendingTotal ?? 0) < 0 ? '−' : ''}{formatINR(owner.oneTimeSpendingTotal ?? 0)}</span>
                                     </span>
                                   </div>
                                 </div>
@@ -2005,8 +2005,8 @@ function InvoicesContent() {
                                   <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1 border-t border-border/40">
                                     <span>Regular: <span className="font-mono text-foreground/90">{formatINR(owner.regularInvestmentTotal ?? 0)}</span></span>
                                     <span className="flex items-center gap-0.5">
-                                      <Zap size={9} className="text-amber-400" />
-                                      <span className="font-mono text-amber-400">{formatINR(owner.oneTimeInvestmentTotal ?? 0)}</span>
+                                      <Zap size={9} className="text-amber-600 dark:text-amber-400" />
+                                      <span className="font-mono text-amber-700 dark:text-amber-400">{formatINR(owner.oneTimeInvestmentTotal ?? 0)}</span>
                                     </span>
                                   </div>
                                 </div>
@@ -2042,7 +2042,7 @@ function InvoicesContent() {
                                       <div>
                                         <span className="font-medium text-foreground">{category.category}</span>
                                         {(category.oneTimeTotal ?? 0) > 0 && (
-                                          <span className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 bg-amber-500/10 text-[10px] text-amber-300 font-mono">
+                                          <span className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300 font-mono">
                                             <Zap size={9} />
                                             {formatINR(category.oneTimeTotal ?? 0)} one-time
                                           </span>
@@ -2082,7 +2082,7 @@ function InvoicesContent() {
                                       <div>
                                         <span className="font-medium text-foreground">{category.category}</span>
                                         {(category.oneTimeTotal ?? 0) > 0 && (
-                                          <span className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 bg-amber-500/10 text-[10px] text-amber-300 font-mono">
+                                          <span className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300 font-mono">
                                             <Zap size={9} />
                                             {formatINR(category.oneTimeTotal ?? 0)} one-time
                                           </span>
@@ -2188,7 +2188,7 @@ function InvoicesContent() {
                                                 </span>
                                               )}
                                               {(category.oneTimeTotal ?? 0) > 0 && (
-                                                <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 bg-amber-500/10 text-[10px] text-amber-300 font-mono">
+                                                <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300 font-mono">
                                                   <Zap size={10} />
                                                   {formatINR(category.oneTimeTotal ?? 0)} one-time
                                                 </span>
@@ -2227,7 +2227,7 @@ function InvoicesContent() {
                                                         <div className="flex items-center gap-1.5">
                                                           <p className="truncate font-medium text-foreground">{txn.description}</p>
                                                           {txn.isOneTime && (
-                                                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 text-[9px] font-semibold text-amber-300">
+                                                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 text-[9px] font-semibold text-amber-700 dark:text-amber-300">
                                                               <Zap size={9} />
                                                               One-Time
                                                             </span>
