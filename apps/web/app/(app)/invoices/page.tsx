@@ -52,8 +52,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CategoryBadge } from '@/components/ui/custom/CategoryBadge'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
-import { OwnerAvatars } from '@/components/ui/custom/OwnerAvatars'
-import { SplitOwnerModal } from '@/components/transactions/split-owner-modal'
+import { OwnerPicker } from '@/components/transactions/owner-picker'
 import { CategoryPicker } from '@/components/transactions/category-picker'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import { apiClient } from '@/lib/api'
@@ -441,7 +440,6 @@ function InvoicesContent() {
     }
   }
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
-  const [splitTarget, setSplitTarget] = useState<InvoiceTransaction | null>(null)
   const [pendingCategoryChange, setPendingCategoryChange] = useState<{
     transactionId: string
     categoryId: string | null
@@ -889,23 +887,23 @@ function InvoicesContent() {
     [activeInvoice, loadInvoiceDetail]
   )
 
-  const handleOwnerSave = async (ownerIds: string[]) => {
-    if (!splitTarget || !activeInvoice || activeInvoice.status !== 'draft') return
+  const handleOwnerUpdate = async (transactionId: string, ownerIds: string[]) => {
+    if (!activeInvoice || activeInvoice.status !== 'draft') return
 
     try {
       const selectedIds = filteredTransactionIds.filter((id) => selectedTransactionIds.has(id))
-      const shouldPrompt = selectedIds.length > 1 && selectedTransactionIds.has(splitTarget.id)
+      const shouldPrompt = selectedIds.length > 1 && selectedTransactionIds.has(transactionId)
 
       if (shouldPrompt) {
         setPendingOwnerChange({
-          transactionId: splitTarget.id,
+          transactionId,
           ownerIds,
           selectedIds,
         })
         return
       }
 
-      await applyOwnerChange([splitTarget.id], ownerIds)
+      await applyOwnerChange([transactionId], ownerIds)
       toast.success('Owners updated')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to update owners')
@@ -1880,28 +1878,15 @@ function InvoicesContent() {
                                   {statementLabels.get(transaction.statementId) ?? 'Statement removed'}
                                 </td>
                                 <td className="px-4 py-3">
-                                  <button
-                                    type="button"
+                                  <OwnerPicker
+                                    transactionOwners={transaction.owners}
+                                    owners={owners}
+                                    amount={transaction.amount}
                                     disabled={activeInvoice.status !== 'draft'}
-                                    onClick={() => {
-                                      if (activeInvoice.status === 'draft') {
-                                        setSplitTarget(transaction)
-                                      }
-                                    }}
-                                    className={cn(
-                                      'rounded-lg transition-colors',
-                                      activeInvoice.status === 'draft'
-                                        ? 'cursor-pointer hover:bg-muted/60'
-                                        : 'cursor-default'
-                                    )}
-                                  >
-                                    <OwnerAvatars
-                                      owners={transaction.owners.map((owner) => ({
-                                        name: owner.name,
-                                        color: owner.color ?? 'indigo',
-                                      }))}
-                                    />
-                                  </button>
+                                    onUpdate={(ownerIds) =>
+                                      handleOwnerUpdate(transaction.id, ownerIds)
+                                    }
+                                  />
                                 </td>
                                 <td className="px-4 py-3 text-right font-mono whitespace-nowrap">
                                   <span
@@ -2292,25 +2277,6 @@ function InvoicesContent() {
           )}
         </section>
       </div>
-
-      <SplitOwnerModal
-        open={!!splitTarget}
-        onClose={() => setSplitTarget(null)}
-        transaction={
-          splitTarget
-            ? {
-              id: splitTarget.id,
-              description: splitTarget.description,
-              amount: splitTarget.amount,
-              transactionOwners: splitTarget.owners
-                .filter((owner) => owner.ownerId)
-                .map((owner) => ({ ownerId: owner.ownerId! })),
-            }
-            : null
-        }
-        owners={owners}
-        onSave={handleOwnerSave}
-      />
 
       <ConfirmDialog
         open={deleteConfirmOpen}
