@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, Fragment } from 'react'
-import { TrendingUp, PlusCircle, Camera, FileEdit, X, Loader2, Trash2, Eye, CalendarClock, History, Check, Users, ChevronDown, ChevronRight, Download, FileSpreadsheet, FileText } from 'lucide-react'
+import { TrendingUp, PlusCircle, Camera, FileEdit, X, Loader2, Trash2, Eye, CalendarClock, History, Check, Users, ChevronDown, ChevronRight, Download, FileSpreadsheet, FileText, GitCompareArrows } from 'lucide-react'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 import { apiClient } from '@/lib/api'
@@ -15,6 +15,7 @@ import { NetWorthHistoryChart } from '@/components/networth/NetWorthHistoryChart
 import { NetWorthAllocation } from '@/components/networth/NetWorthAllocation'
 import { AddLiabilityModal, type Liability } from '@/components/networth/AddLiabilityModal'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
+import { CompareSnapshotsDialog } from '@/components/networth/CompareSnapshotsDialog'
 import { resolveAssetTag } from '@momoney/utils'
 import { exportNetWorthPdf, exportNetWorthCsv } from '@/lib/networth-export'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
@@ -120,6 +121,7 @@ export default function NetWorthPage() {
   const [restoreSnapshotId, setRestoreSnapshotId] = useState<string | null>(null)
   const [isEditingValues, setIsEditingValues] = useState(false)
   const [expandedDates, setExpandedDates] = useState<string[]>([])
+  const [compareDialogOpen, setCompareDialogOpen] = useState(false)
   const [exportingPdf, setExportingPdf] = useState(false)
   const [exportingCsv, setExportingCsv] = useState(false)
 
@@ -899,16 +901,29 @@ export default function NetWorthPage() {
                       : `${snapshots.length} snapshot${snapshots.length === 1 ? '' : 's'} recorded`}
                   </span>
                 </div>
-                {!isSingleOwner && aggregatedSnapshotGroups.length > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={toggleExpandAll}
-                    className="text-xs text-muted-foreground hover:text-foreground h-7"
-                  >
-                    {expandedDates.length === aggregatedSnapshotGroups.length ? 'Collapse All' : 'Expand All'}
-                  </Button>
-                )}
+                <div className="flex items-center gap-2">
+                  {((isSingleOwner && snapshots.length >= 2) || (!isSingleOwner && aggregatedSnapshotGroups.length >= 2)) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCompareDialogOpen(true)}
+                      className="text-xs h-7 gap-1.5"
+                    >
+                      <GitCompareArrows size={13} />
+                      Compare
+                    </Button>
+                  )}
+                  {!isSingleOwner && aggregatedSnapshotGroups.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={toggleExpandAll}
+                      className="text-xs text-muted-foreground hover:text-foreground h-7"
+                    >
+                      {expandedDates.length === aggregatedSnapshotGroups.length ? 'Collapse All' : 'Expand All'}
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {snapshots.length === 0 ? (
@@ -1416,6 +1431,18 @@ onConfirm={async () => {
           }
           setRestoreSnapshotId(null)
         }}
+      />
+
+      {/* Compare Snapshots Dialog */}
+      <CompareSnapshotsDialog
+        open={compareDialogOpen}
+        onOpenChange={setCompareDialogOpen}
+        isSingleOwner={isSingleOwner}
+        snapshots={snapshots}
+        aggregatedGroups={aggregatedSnapshotGroups}
+        owners={owners}
+        selectedOwnerIds={selectedOwnerIds}
+        isAllSelected={isAllSelected}
       />
 </div>
 )
