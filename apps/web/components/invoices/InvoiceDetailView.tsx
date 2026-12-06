@@ -565,8 +565,8 @@ export function InvoiceDetailView({
                 className={cn(
                   'rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide',
                   invoice.status === 'draft'
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                 )}
               >
                 {invoice.status}
@@ -580,7 +580,7 @@ export function InvoiceDetailView({
                 variant="outline"
                 onClick={() => setDeleteConfirmOpen(true)}
                 disabled={deletingInvoice}
-                className="gap-2 border-rose-500/40 text-rose-300 hover:bg-rose-500/10 hover:text-rose-200"
+                className="gap-2 border-rose-500/40 text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-200"
               >
                 <Trash2 size={15} />
                 Delete Invoice
@@ -619,7 +619,7 @@ export function InvoiceDetailView({
                 variant="outline"
                 onClick={() => setDeleteConfirmOpen(true)}
                 disabled={deletingInvoice}
-                className="gap-2 border-rose-500/40 text-rose-300 hover:bg-rose-500/10 hover:text-rose-200"
+                className="gap-2 border-rose-500/40 text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-200"
               >
                 <Trash2 size={15} />
                 Delete
@@ -980,10 +980,10 @@ export function InvoiceDetailView({
                                     className={cn(
                                       'text-[9px] px-1 py-0.2 rounded font-medium uppercase',
                                       transaction.category.type === 'investment'
-                                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                                         : transaction.category.type === 'income'
-                                          ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                                          : 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                                          ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+                                          : 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30'
                                     )}
                                   >
                                     {transaction.category.type === 'investment'

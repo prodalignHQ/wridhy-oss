@@ -53,11 +53,11 @@ function getInitials(name: string): string {
 
 const colorMap: Record<string, string> = {
   indigo: 'bg-primary/20 text-primary border-primary/30',
-  emerald: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-  rose: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
-  amber: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
-  sky: 'bg-sky-500/20 text-sky-400 border-sky-500/30',
-  violet: 'bg-violet-500/20 text-violet-400 border-violet-500/30',
+  emerald: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
+  rose: 'bg-rose-500/20 text-rose-700 dark:text-rose-400 border-rose-500/30',
+  amber: 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30',
+  sky: 'bg-sky-500/20 text-sky-700 dark:text-sky-400 border-sky-500/30',
+  violet: 'bg-violet-500/20 text-violet-700 dark:text-violet-400 border-violet-500/30',
 }
 
 const ownerSchema = z.object({

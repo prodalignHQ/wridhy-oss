@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { TrendingUp, TrendingDown, Minus, UserCheck } from 'lucide-react'
+import { TrendingUp, TrendingDown, Minus, Wallet, Loader2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { format } from 'date-fns'
 import { formatINR } from '@/lib/format'
 import { useAuthStore } from '@/lib/store/auth.store'
 import { apiClient } from '@/lib/api'
 import Link from 'next/link'
-import { Loader2 } from 'lucide-react'
 
 interface Snapshot {
   id: string
@@ -38,11 +37,10 @@ interface NetWorthWidgetProps {
   className?: string
 }
 
-export function NetWorthWidget({ ownerId: propOwnerId, ownerName: propOwnerName, className }: NetWorthWidgetProps) {
+export function NetWorthWidget({ ownerId: propOwnerId, className }: NetWorthWidgetProps) {
   const user = useAuthStore((state) => state.user)
   const [snapshots, setSnapshots] = useState<Snapshot[]>([])
   const [liveData, setLiveData] = useState<LiveNetWorth | null>(null)
-  const [ownerInfo, setOwnerInfo] = useState<{ id: string; name: string } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -51,19 +49,16 @@ export function NetWorthWidget({ ownerId: propOwnerId, ownerName: propOwnerName,
       setIsLoading(true)
       try {
         let targetOwnerId = propOwnerId
-        let targetOwnerName = propOwnerName
 
         if (!targetOwnerId) {
           const owners = await apiClient.fetch<Owner[]>('/v1/owners').catch(() => [])
           const defaultOwner = owners.find((o) => o.isDefault) || owners[0]
           if (defaultOwner) {
             targetOwnerId = defaultOwner.id
-            targetOwnerName = defaultOwner.name
           }
         }
 
         if (targetOwnerId) {
-          setOwnerInfo({ id: targetOwnerId, name: targetOwnerName || 'You' })
           const query = `?ownerId=${targetOwnerId}`
           const [liveRes, histRes] = await Promise.all([
             apiClient.fetch<LiveNetWorth>(`/v1/networth${query}`).catch(() => null),
@@ -87,17 +82,17 @@ export function NetWorthWidget({ ownerId: propOwnerId, ownerName: propOwnerName,
       }
     }
     load()
-  }, [user, propOwnerId, propOwnerName])
+  }, [user, propOwnerId])
 
   if (!user) return null
 
   if (isLoading) {
     return (
       <Card className={`bg-card border-border hover:border-border transition-colors ${className ?? ''}`}>
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-4">
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between mb-3">
             <div className="h-4 w-24 bg-muted rounded animate-pulse" />
-            <div className="h-6 w-16 bg-muted rounded animate-pulse" />
+            <div className="h-7 w-7 bg-muted rounded-lg animate-pulse" />
           </div>
           <div className="flex items-end justify-between">
             <div className="h-8 w-32 bg-muted rounded animate-pulse" />
@@ -151,68 +146,45 @@ export function NetWorthWidget({ ownerId: propOwnerId, ownerName: propOwnerName,
   return (
     <Link href="/networth" className="block focus:outline-none focus:ring-2 focus:ring-primary/50 rounded-xl h-full">
       <Card className={`bg-card border-border hover:border-primary/40 hover:shadow-md transition-all duration-300 cursor-pointer group h-full ${className ?? ''}`}>
-        <CardContent className="p-6 flex flex-col justify-between h-full">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground group-hover:text-foreground/90 transition-colors">
-                  Personal Net Worth
-                </span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20">
-                  <UserCheck size={10} />
-                  {ownerInfo?.name || 'You'}
-                </span>
-              </div>
-              {hasData && (
-                <div
-                  className={`flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${
-                    isNeutral
-                      ? 'text-muted-foreground bg-muted/50'
-                      : isPositive
-                      ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-400/10'
-                      : 'text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-400/10'
-                  }`}
-                >
-                  {isNeutral ? (
-                    <Minus size={12} />
-                  ) : isPositive ? (
-                    <TrendingUp size={12} />
-                  ) : (
-                    <TrendingDown size={12} />
-                  )}
-                  <span className="font-mono tabular-nums">
-                    {isNeutral ? '' : isPositive ? '+' : ''}
-                    {formatINR(delta)}
-                  </span>
-                </div>
-              )}
-              {!hasData && (
-                <div className="text-xs text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-full">
-                  No data
-                </div>
-              )}
-            </div>
-            
-            <div className="flex flex-col">
-              <span className={`text-3xl font-bold tracking-tight font-mono ${hasData && currentNetWorth < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
-                {hasData ? formatINR(currentNetWorth) : '—'}
-              </span>
-              
-              <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
-                {previousSnapshot ? (
-                  <>Change since {prevDateLabel}</>
-                ) : latestSnapshot ? (
-                  <>First snapshot on {prevDateLabel}</>
-                ) : (
-                  <>Click to add assets and calculate net worth</>
-                )}
-              </p>
+        <CardContent className="p-5 flex flex-col justify-between h-full">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground group-hover:text-foreground/90 transition-colors truncate">
+              Personal Net Worth
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Wallet size={14} />
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>Isolated to your personal assets</span>
-            <span className="text-primary group-hover:underline">View Net Worth &rarr;</span>
+          <div className="flex flex-col">
+            <span className={`text-2xl xl:text-3xl font-bold tracking-tight font-mono tabular-nums ${hasData && currentNetWorth < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
+              {hasData ? formatINR(currentNetWorth) : '—'}
+            </span>
+
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1 truncate">
+              {hasData && previousSnapshot ? (
+                <>
+                  <span
+                    className={`inline-flex items-center gap-0.5 font-mono font-medium ${
+                      isNeutral
+                        ? 'text-muted-foreground'
+                        : isPositive
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-rose-600 dark:text-rose-400'
+                    }`}
+                  >
+                    {isNeutral ? <Minus size={11} /> : isPositive ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+                    {isNeutral ? '' : isPositive ? '+' : ''}
+                    {formatINR(delta)}
+                  </span>
+                  <span className="truncate">since {prevDateLabel}</span>
+                </>
+              ) : latestSnapshot ? (
+                <span>Since {prevDateLabel}</span>
+              ) : (
+                <span>Add assets to track</span>
+              )}
+            </p>
           </div>
         </CardContent>
       </Card>

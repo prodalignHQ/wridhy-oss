@@ -84,11 +84,11 @@ interface Owner {
 
 const colorMap: Record<string, string> = {
   indigo: 'bg-primary/10 text-primary border-primary/20',
-  emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  rose: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-  amber: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  sky: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
-  violet: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
+  emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+  rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
+  amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  sky: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
+  violet: 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20',
 }
 
 const AVATAR_COLOR_MAP: Record<string, string> = {
@@ -626,13 +626,13 @@ export default function NetWorthPage() {
           <div className="flex gap-2">
             <button
               onClick={handleDiscardDraft}
-              className="text-xs text-amber-400 hover:text-amber-200 underline"
+              className="text-xs text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200 underline"
             >
               Discard
             </button>
             <button
               onClick={() => setDraftDismissed(true)}
-              className="text-amber-500 hover:text-amber-200 ml-2"
+              className="text-amber-700 dark:text-amber-500 hover:text-amber-900 dark:hover:text-amber-200 ml-2"
             >
               <X size={14} />
             </button>
@@ -775,7 +775,7 @@ export default function NetWorthPage() {
             {/* Action buttons */}
             <div className="flex items-center gap-3 justify-end flex-wrap">
               {isSingleOwner && isSnapshotUnsaved && (
-                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 mr-auto animate-pulse">
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30 mr-auto animate-pulse">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                   <span>Unsaved Snapshot: {unsavedReason}</span>
                 </div>
@@ -1241,10 +1241,10 @@ export default function NetWorthPage() {
 
                   const splits = [
                     { label: 'Equity', value: equityTotal, color: 'text-primary', bg: 'bg-primary' },
-                    { label: 'Debt', value: debtTotal, color: 'text-amber-400', bg: 'bg-amber-500' },
-                    { label: 'Cash', value: cashTotal, color: 'text-emerald-400', bg: 'bg-emerald-500' },
-                    ...(mixedTotal > 0 ? [{ label: 'Mixed', value: mixedTotal, color: 'text-purple-400', bg: 'bg-purple-500' }] : []),
-                    ...(totalLiabilitiesVal > 0 ? [{ label: 'Liabilities', value: totalLiabilitiesVal, color: 'text-rose-400', bg: 'bg-rose-500' }] : []),
+                    { label: 'Debt', value: debtTotal, color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500' },
+                    { label: 'Cash', value: cashTotal, color: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500' },
+                    ...(mixedTotal > 0 ? [{ label: 'Mixed', value: mixedTotal, color: 'text-purple-700 dark:text-purple-400', bg: 'bg-purple-500' }] : []),
+                    ...(totalLiabilitiesVal > 0 ? [{ label: 'Liabilities', value: totalLiabilitiesVal, color: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-500' }] : []),
                   ]
 
                   const maxSplitVal = Math.max(...splits.map(s => s.value), 1)

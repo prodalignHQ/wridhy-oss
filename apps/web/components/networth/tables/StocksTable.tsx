@@ -12,11 +12,11 @@ import { ASSET_TAG_COLORS, ASSET_TAG_LABELS, resolveAssetTag } from '@momoney/ut
 
 const colorMap: Record<string, string> = {
   indigo: 'bg-primary/10 text-primary border-primary/20',
-  emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  rose: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-  amber: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  sky: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
-  violet: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
+  emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+  rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
+  amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  sky: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
+  violet: 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20',
 }
 
 export interface StockAsset {

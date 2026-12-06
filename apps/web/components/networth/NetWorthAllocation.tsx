@@ -101,7 +101,7 @@ export function NetWorthAllocation({ assets, totalAssets, netWorth, className }:
       data: allocation.debt,
       color: ASSET_TAG_COLORS.debt,
       barBg: 'bg-amber-500',
-      badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+      badgeBg: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
       description: 'Fixed Deposits, RD, PPF, Debt MFs',
     },
     {
@@ -111,7 +111,7 @@ export function NetWorthAllocation({ assets, totalAssets, netWorth, className }:
       data: allocation.cash,
       color: ASSET_TAG_COLORS.cash,
       barBg: 'bg-emerald-500',
-      badgeBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+      badgeBg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
       description: 'Savings Accounts, Liquid Cash',
     },
     ...(allocation.mixed.total > 0
@@ -123,7 +123,7 @@ export function NetWorthAllocation({ assets, totalAssets, netWorth, className }:
             data: allocation.mixed,
             color: ASSET_TAG_COLORS.mixed,
             barBg: 'bg-purple-500',
-            badgeBg: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+            badgeBg: 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20',
             description: 'Hybrid Funds & Balanced Assets',
           },
         ]
