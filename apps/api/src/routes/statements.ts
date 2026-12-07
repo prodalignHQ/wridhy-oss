@@ -5,7 +5,7 @@ import { eq, and, desc, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { createHash } from 'crypto'
-import { getParser, listParsers } from '@momoney/parsers'
+import { getParser, listParsers, StatementPasswordError } from '@momoney/parsers'
 import { categorize, getDefaultMerchants } from '@momoney/rules-engine'
 import { authMiddleware } from '../middleware/auth.js'
 
@@ -14,6 +14,29 @@ export const statementsRoute = new Hono<{
 }>()
 
 statementsRoute.use('*', authMiddleware)
+
+// Helper: return a structured error response for statement parse failures
+function parseErrorResponse(c: any, err: unknown, fallbackMessage: string) {
+  if (err instanceof StatementPasswordError) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: err.reason === 'required' ? 'PASSWORD_REQUIRED' : 'INVALID_PASSWORD',
+          message: err.message,
+        },
+      },
+      422
+    )
+  }
+  return c.json(
+    {
+      success: false,
+      error: { code: 'PARSE_ERROR', message: fallbackMessage },
+    },
+    422
+  )
+}
 
 // Helper: compute a stable dedup hash per transaction
 function computeDedupHash(
@@ -61,6 +84,7 @@ statementsRoute.post('/preview', async (c) => {
   const body = await c.req.parseBody()
   const file = body['file']
   const bankId = String(body['bankId'] ?? '').trim()
+  const password = typeof body['password'] === 'string' && body['password'] ? body['password'] : undefined
 
   if (!file || typeof file === 'string') {
     return c.json(
@@ -102,7 +126,7 @@ statementsRoute.post('/preview', async (c) => {
   }
 
   try {
-    const parsedTxns = await parser.parse(buffer)
+    const parsedTxns = await parser.parse(buffer, password ? { password } : undefined)
     if (parsedTxns.length === 0) {
       console.warn(
         `[Statements] Preview failed: parser "${bankId}" returned 0 transactions for file "${(file as File).name}" (${buffer.byteLength} bytes).`
@@ -129,13 +153,7 @@ statementsRoute.post('/preview', async (c) => {
     })
   } catch (err) {
     console.error('Preview parse error:', err)
-    return c.json(
-      {
-        success: false,
-        error: { code: 'PARSE_ERROR', message: 'Failed to parse statement file for preview.' },
-      },
-      422
-    )
+    return parseErrorResponse(c, err, 'Failed to parse statement file for preview.')
   }
 })
 
@@ -150,6 +168,7 @@ statementsRoute.post('/upload', async (c) => {
   const bankId = String(body['bankId'] ?? '').trim()
   const accountId = String(body['accountId'] ?? '').trim()
   const providedStatementMonth = String(body['statementMonth'] ?? '').trim()
+  const password = typeof body['password'] === 'string' && body['password'] ? body['password'] : undefined
 
   if (!file || typeof file === 'string') {
     return c.json(
@@ -209,13 +228,10 @@ statementsRoute.post('/upload', async (c) => {
 
   let parsedTxns
   try {
-    parsedTxns = await parser.parse(buffer)
+    parsedTxns = await parser.parse(buffer, password ? { password } : undefined)
   } catch (err) {
     console.error('Parse error:', err)
-    return c.json(
-      { success: false, error: { code: 'PARSE_ERROR', message: 'Failed to parse statement file. Check the file format.' } },
-      422
-    )
+    return parseErrorResponse(c, err, 'Failed to parse statement file. Check the file format.')
   }
 
   const parsedCount = parsedTxns.length

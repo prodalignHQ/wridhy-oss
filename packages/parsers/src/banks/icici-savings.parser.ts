@@ -1,4 +1,4 @@
-import type { BankParser, ParsedTransaction } from '../base.parser.js'
+import { StatementPasswordError, type BankParser, type ParsedTransaction, type ParseOptions } from '../base.parser.js'
 import { createParserLogger } from '../logger.js'
 import { iciciSavingsCsvParser } from './icici-savings-csv.parser.js'
 import { iciciSavingsPdfParser } from './icici-savings-pdf.parser.js'
@@ -16,7 +16,7 @@ export const iciciSavingsParser: BankParser = {
   bankId: 'icici_savings',
   displayName: 'ICICI Bank Savings Account',
 
-  async parse(buffer: ArrayBuffer): Promise<ParsedTransaction[]> {
+  async parse(buffer: ArrayBuffer, options?: ParseOptions): Promise<ParsedTransaction[]> {
     log.debug(`Starting parse on buffer of size ${buffer.byteLength} bytes`)
     const strategies = [iciciSavingsPdfParser, iciciSavingsCsvParser, iciciSavingsXlsParser]
 
@@ -26,13 +26,14 @@ export const iciciSavingsParser: BankParser = {
       try {
         // Create a copy of the buffer because some parsers (like PDF) might detach the ArrayBuffer
         const bufferCopy = buffer.slice(0)
-        const results = await strategy.parse(bufferCopy)
+        const results = await strategy.parse(bufferCopy, options)
         if (results.length > 0) {
           log.debug(`Strategy ${strategy.bankId} succeeded with ${results.length} transactions`)
           return results
         }
         log.debug(`Strategy ${strategy.bankId} yielded 0 transactions. Falling back to next.`)
       } catch (error) {
+        if (error instanceof StatementPasswordError) throw error
         log.warn(`Strategy ${strategy.bankId} failed with error:`, error)
       }
     }
