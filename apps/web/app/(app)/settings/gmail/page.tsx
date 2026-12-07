@@ -17,6 +17,7 @@ interface HouseholdSource {
   gmailSyncShared: boolean
   googleEmail: string | null
   hasGmailConnected: boolean
+  needsReconnect?: boolean
   lastSyncedAt: string | null
 }
 
@@ -43,6 +44,7 @@ interface GmailStatusData {
   selfConnection: {
     googleEmail: string
     isEnabled: boolean
+    needsReconnect?: boolean
     lastSyncedAt: string | null
   } | null
   householdSources: HouseholdSource[]
@@ -168,23 +170,33 @@ export default function GmailSettingsPage() {
               <h2 className="font-semibold text-foreground">Your Gmail Account (Opt-In)</h2>
               <p className="text-xs text-muted-foreground">
                 {status?.selfConnection
-                  ? `Connected as ${status.selfConnection.googleEmail} (read-only)`
+                  ? status.selfConnection.needsReconnect
+                    ? `Authorization expired for ${status.selfConnection.googleEmail}. Please reconnect.`
+                    : `Connected as ${status.selfConnection.googleEmail} (read-only)`
                   : 'Not connected. Connecting is completely optional.'}
               </p>
             </div>
           </div>
 
-          {status?.selfConnection ? (
-            <Button variant="outline" size="sm" onClick={handleDisconnect} className="gap-2 text-rose-500 hover:text-rose-600">
-              <Unplug className="h-4 w-4" />
-              Disconnect
-            </Button>
-          ) : (
-            <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-2">
-              <Mail className="h-4 w-4" />
-              Connect Gmail
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {status?.selfConnection?.needsReconnect && (
+              <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-2 bg-amber-600 hover:bg-amber-700 text-white">
+                <RefreshCw className="h-4 w-4" />
+                Reconnect Gmail
+              </Button>
+            )}
+            {status?.selfConnection ? (
+              <Button variant="outline" size="sm" onClick={handleDisconnect} className="gap-2 text-rose-500 hover:text-rose-600">
+                <Unplug className="h-4 w-4" />
+                Disconnect
+              </Button>
+            ) : (
+              <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-2">
+                <Mail className="h-4 w-4" />
+                Connect Gmail
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
 
@@ -223,6 +235,11 @@ export default function GmailSettingsPage() {
                   ) : (
                     <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-400 border-amber-500/30">
                       Unlinked (Legacy)
+                    </Badge>
+                  )}
+                  {src.needsReconnect && (
+                    <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-400 border-amber-500/40 bg-amber-500/10">
+                      Needs Reconnect
                     </Badge>
                   )}
                 </div>

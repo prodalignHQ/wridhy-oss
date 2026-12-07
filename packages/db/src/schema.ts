@@ -109,6 +109,7 @@ export const gmailConnections = pgTable('gmail_connections', {
   tokenExpiresAt: timestamp('token_expires_at').notNull(),
   scope: text('scope').notNull(),
   isEnabled: boolean('is_enabled').notNull().default(true),
+  needsReconnect: boolean('needs_reconnect').notNull().default(false),
   lastSyncedAt: timestamp('last_synced_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -136,6 +137,8 @@ export const financialAccounts = pgTable('financial_accounts', {
   accountType: accountTypeEnum('account_type').notNull(),
   bankId: text('bank_id').notNull(), // e.g. "icici_savings", "icici_credit"
   bankName: text('bank_name').notNull(),
+  cardKind: text('card_kind'), // e.g. "Amazon Pay", "Rubyx"
+  cardFirst4: text('card_first4'),
   cardLast4: text('card_last4'),
   pdfPassword: text('pdf_password'), // encrypted
   currency: text('currency').notNull().default('INR'),

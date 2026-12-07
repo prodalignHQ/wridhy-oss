@@ -20,6 +20,8 @@ const insertAccountSchema = z.object({
   accountType: z.enum(['bank', 'credit_card', 'wallet', 'investment']),
   bankId: z.string().min(1),
   bankName: z.string().min(1),
+  cardKind: z.string().max(40).optional().nullable(),
+  cardFirst4: z.string().regex(/^\d{4}$/, 'Must be 4 digits').optional().nullable(),
   cardLast4: z.string().regex(/^\d{4}$/, 'Must be 4 digits').optional().nullable(),
   pdfPassword: z.string().min(1).optional().nullable(),
   currency: z.string().default('INR'),

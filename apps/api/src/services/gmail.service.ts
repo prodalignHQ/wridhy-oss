@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import { db, gmailConnections, gmailProcessedMessages, owners, financialAccounts } from '@momoney/db'
 import { eq, and, inArray } from 'drizzle-orm'
 import { getParser, StatementPasswordError } from '@momoney/parsers'
@@ -10,6 +13,15 @@ const GMAIL_SCOPES = [
 ].join(' ')
 
 const GMAIL_SEARCH_QUERY = 'has:attachment filename:pdf (statement OR "credit card" OR "savings")'
+
+export class GmailReconnectError extends Error {
+  readonly googleEmail: string
+  constructor(googleEmail: string) {
+    super(`Gmail authorization for ${googleEmail} expired or was revoked. Please reconnect Gmail in Settings.`)
+    this.name = 'GmailReconnectError'
+    this.googleEmail = googleEmail
+  }
+}
 
 export function isGoogleOAuthConfigured(): boolean {
   return Boolean(process.env['GOOGLE_CLIENT_ID'] && process.env['GOOGLE_CLIENT_SECRET'])
@@ -103,6 +115,7 @@ export async function exchangeCodeAndSaveConnection(userId: string, code: string
         tokenExpiresAt,
         scope: tokenData.scope ?? GMAIL_SCOPES,
         isEnabled: true,
+        needsReconnect: false,
         updatedAt: new Date(),
       })
       .where(eq(gmailConnections.id, existing.id))
@@ -115,6 +128,7 @@ export async function exchangeCodeAndSaveConnection(userId: string, code: string
       tokenExpiresAt,
       scope: tokenData.scope ?? GMAIL_SCOPES,
       isEnabled: true,
+      needsReconnect: false,
     })
   }
 
@@ -142,6 +156,13 @@ async function getValidAccessToken(conn: typeof gmailConnections.$inferSelect): 
 
   if (!res.ok) {
     const text = await res.text()
+    if (res.status === 400 || res.status === 401 || /invalid_grant/i.test(text)) {
+      await db
+        .update(gmailConnections)
+        .set({ needsReconnect: true, isEnabled: false, updatedAt: new Date() })
+        .where(eq(gmailConnections.id, conn.id))
+      throw new GmailReconnectError(conn.googleEmail)
+    }
     throw new Error(`Failed to refresh Gmail token for ${conn.googleEmail}: ${text}`)
   }
 
@@ -163,17 +184,21 @@ async function getValidAccessToken(conn: typeof gmailConnections.$inferSelect): 
 interface GmailMessagePart {
   filename?: string
   mimeType?: string
-  body?: { attachmentId?: string; data?: string }
+  body?: { attachmentId?: string; data?: string; size?: number }
   parts?: GmailMessagePart[]
 }
 
 function collectPdfAttachments(
   part: GmailMessagePart | undefined,
-  acc: Array<{ filename: string; attachmentId: string }> = []
+  acc: Array<{ filename: string; attachmentId: string; size: number }> = []
 ) {
   if (!part) return acc
   if (part.filename && part.filename.toLowerCase().endsWith('.pdf') && part.body?.attachmentId) {
-    acc.push({ filename: part.filename, attachmentId: part.body.attachmentId })
+    acc.push({
+      filename: part.filename,
+      attachmentId: part.body.attachmentId,
+      size: part.body.size ?? 0,
+    })
   }
   if (part.parts) {
     for (const child of part.parts) {
@@ -181,6 +206,403 @@ function collectPdfAttachments(
     }
   }
   return acc
+}
+
+function extractTextSnippet(part: GmailMessagePart | undefined, acc: string[] = []): string {
+  if (!part) return acc.join(' ')
+  if (part.mimeType === 'text/plain' && part.body?.data) {
+    acc.push(Buffer.from(part.body.data, 'base64url').toString('utf8'))
+  }
+  if (part.parts) {
+    for (const child of part.parts) {
+      if (acc.join(' ').length > 2000) break
+      extractTextSnippet(child, acc)
+    }
+  }
+  return acc.join(' ').slice(0, 2000)
+}
+
+async function getEligibleConnections(householdUserId: string) {
+  const householdOwners = await db.query.owners.findMany({
+    where: eq(owners.userId, householdUserId),
+  })
+
+  const eligibleUserIds = new Set<string>([householdUserId])
+  for (const owner of householdOwners) {
+    if (owner.linkedUserId && owner.gmailSyncShared) {
+      eligibleUserIds.add(owner.linkedUserId)
+    }
+  }
+
+  return db.query.gmailConnections.findMany({
+    where: and(
+      inArray(gmailConnections.userId, Array.from(eligibleUserIds)),
+      eq(gmailConnections.isEnabled, true)
+    ),
+  })
+}
+
+function scoreAccountMatch(
+  account: typeof financialAccounts.$inferSelect,
+  searchText: string
+): { score: number; reasons: string[] } {
+  const text = searchText.toLowerCase()
+  let score = 0
+  const reasons: string[] = []
+
+  if (account.cardLast4 && text.includes(account.cardLast4.toLowerCase())) {
+    score += 4
+    reasons.push(`Last 4: ${account.cardLast4}`)
+  }
+  if (account.cardFirst4 && text.includes(account.cardFirst4.toLowerCase())) {
+    score += 3
+    reasons.push(`First 4: ${account.cardFirst4}`)
+  }
+  if (account.cardKind && text.includes(account.cardKind.trim().toLowerCase())) {
+    score += 3
+    reasons.push(`Kind: ${account.cardKind.trim()}`)
+  }
+
+  const bankToken = account.bankId.split('_')[0]?.toLowerCase()
+  if (bankToken && text.includes(bankToken)) {
+    score += 1
+    reasons.push(`Bank: ${bankToken.toUpperCase()}`)
+  }
+  if (account.accountType === 'credit_card' && text.includes('credit card')) {
+    score += 1
+  } else if (account.accountType === 'bank' && (text.includes('savings') || text.includes('bank account'))) {
+    score += 1
+  }
+
+  return { score, reasons }
+}
+
+export interface GmailScanCandidate {
+  connectionId: string
+  sourceEmail: string
+  messageId: string
+  subject: string
+  fromEmail: string
+  receivedAt: string
+  snippet: string
+  attachmentId: string
+  filename: string
+  size: number
+  matchedAccountId: string | null
+  matchedAccountName: string | null
+  matchScore: number
+  matchReasons: string[]
+  alreadyImported: boolean
+}
+
+/**
+ * Scans eligible household Gmail inboxes for a specific YYYY-MM month,
+ * filtering for emails containing "Statement" with PDF attachments, and matches
+ * them against accounts using cardKind, cardFirst4, cardLast4, and bank name.
+ */
+export async function scanHouseholdGmailForMonth(params: {
+  householdUserId: string
+  month: string // YYYY-MM
+  accountId?: string
+}): Promise<{ candidates: GmailScanCandidate[]; sourcesScanned: number; needsReconnectEmails: string[] }> {
+  const { householdUserId, month, accountId } = params
+  const [yearStr, monthStr] = month.split('-')
+  const year = Number(yearStr)
+  const mon = Number(monthStr)
+  const nextMonthDate = new Date(Date.UTC(year, mon, 1))
+  const afterStr = `${yearStr}/${monthStr}/01`
+  const beforeStr = `${nextMonthDate.getUTCFullYear()}/${String(nextMonthDate.getUTCMonth() + 1).padStart(2, '0')}/01`
+  const query = `Statement has:attachment filename:pdf after:${afterStr} before:${beforeStr}`
+
+  const connections = await getEligibleConnections(householdUserId)
+  if (connections.length === 0) {
+    return { candidates: [], sourcesScanned: 0, needsReconnectEmails: [] }
+  }
+
+  const allAccounts = await db.query.financialAccounts.findMany({
+    where: and(eq(financialAccounts.userId, householdUserId), eq(financialAccounts.isDeleted, false)),
+  })
+  const targetAccounts = accountId ? allAccounts.filter((a) => a.id === accountId) : allAccounts
+
+  const candidates: GmailScanCandidate[] = []
+  const needsReconnectEmails: string[] = []
+  let sourcesScanned = 0
+
+  for (const conn of connections) {
+    let accessToken: string
+    try {
+      accessToken = await getValidAccessToken(conn)
+      sourcesScanned++
+    } catch (err) {
+      if (err instanceof GmailReconnectError) {
+        needsReconnectEmails.push(err.googleEmail)
+      }
+      continue
+    }
+
+    const listUrl = new URL('https://gmail.googleapis.com/gmail/v1/users/me/messages')
+    listUrl.searchParams.set('q', query)
+    listUrl.searchParams.set('maxResults', '30')
+
+    const listRes = await fetch(listUrl, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    if (!listRes.ok) continue
+
+    const listJson = (await listRes.json()) as { messages?: Array<{ id: string }> }
+    const messageIds = (listJson.messages ?? []).map((m) => m.id)
+    if (messageIds.length === 0) continue
+
+    const existingProcessed = await db.query.gmailProcessedMessages.findMany({
+      where: and(
+        eq(gmailProcessedMessages.gmailConnectionId, conn.id),
+        inArray(gmailProcessedMessages.messageId, messageIds)
+      ),
+    })
+    const importedSet = new Set(
+      existingProcessed.filter((p) => p.status === 'imported').map((p) => p.messageId)
+    )
+
+    for (const messageId of messageIds) {
+      const msgRes = await fetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}?format=full`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      )
+      if (!msgRes.ok) continue
+
+      const msg = (await msgRes.json()) as {
+        internalDate?: string
+        snippet?: string
+        payload?: GmailMessagePart & { headers?: Array<{ name: string; value: string }> }
+      }
+
+      const headers = msg.payload?.headers ?? []
+      const subject = headers.find((h) => h.name.toLowerCase() === 'subject')?.value ?? '(No subject)'
+      const fromEmail = headers.find((h) => h.name.toLowerCase() === 'from')?.value ?? ''
+      const receivedAt = msg.internalDate ? new Date(Number(msg.internalDate)) : new Date()
+      const bodySnippet = extractTextSnippet(msg.payload) || msg.snippet || ''
+      const pdfs = collectPdfAttachments(msg.payload)
+
+      for (const pdf of pdfs) {
+        const searchText = `${subject} ${fromEmail} ${pdf.filename} ${bodySnippet}`
+        let bestAccount: typeof financialAccounts.$inferSelect | null = null
+        let bestScore = 0
+        let bestReasons: string[] = []
+
+        for (const acc of targetAccounts) {
+          const { score, reasons } = scoreAccountMatch(acc, searchText)
+          if (score > bestScore) {
+            bestScore = score
+            bestAccount = acc
+            bestReasons = reasons
+          }
+        }
+
+        // If user filtered to a specific account, default to it even if score is 0
+        if (!bestAccount && accountId && targetAccounts[0]) {
+          bestAccount = targetAccounts[0]
+        }
+
+        candidates.push({
+          connectionId: conn.id,
+          sourceEmail: conn.googleEmail,
+          messageId,
+          subject,
+          fromEmail,
+          receivedAt: receivedAt.toISOString(),
+          snippet: (msg.snippet ?? '').slice(0, 160),
+          attachmentId: pdf.attachmentId,
+          filename: pdf.filename,
+          size: pdf.size,
+          matchedAccountId: bestAccount?.id ?? null,
+          matchedAccountName: bestAccount?.accountName ?? null,
+          matchScore: bestScore,
+          matchReasons: bestReasons,
+          alreadyImported: importedSet.has(messageId),
+        })
+      }
+    }
+  }
+
+  candidates.sort((a, b) => {
+    if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore
+    return new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime()
+  })
+
+  return { candidates, sourcesScanned, needsReconnectEmails }
+}
+
+export interface GmailImportItem {
+  connectionId: string
+  messageId: string
+  attachmentId: string
+  filename: string
+  accountId: string
+  subject?: string | undefined
+  fromEmail?: string | undefined
+  receivedAt?: string | undefined
+  password?: string | undefined
+  savePassword?: boolean | undefined
+}
+
+export interface GmailImportItemResult {
+  messageId: string
+  filename: string
+  status: 'imported' | 'locked' | 'failed'
+  code?: 'PASSWORD_REQUIRED' | 'INVALID_PASSWORD'
+  error?: string
+  statementId?: string
+  statementMonth?: string
+  importedCount?: number
+  duplicatesSkipped?: number
+}
+
+/**
+ * Downloads selected Gmail PDF attachments to a temporary directory, parses them
+ * (with optional password), auto-tags statementMonth to the last transaction's month,
+ * imports transactions, and cleans up the temporary files.
+ */
+export async function importSelectedGmailAttachments(
+  householdUserId: string,
+  items: GmailImportItem[]
+): Promise<GmailImportItemResult[]> {
+  const eligibleConnections = await getEligibleConnections(householdUserId)
+  const connMap = new Map(eligibleConnections.map((c) => [c.id, c]))
+
+  const userAccounts = await db.query.financialAccounts.findMany({
+    where: and(eq(financialAccounts.userId, householdUserId), eq(financialAccounts.isDeleted, false)),
+  })
+  const accountMap = new Map(userAccounts.map((a) => [a.id, a]))
+
+  const results: GmailImportItemResult[] = []
+
+  for (const item of items) {
+    const conn = connMap.get(item.connectionId)
+    const account = accountMap.get(item.accountId)
+    if (!conn || !account) {
+      results.push({
+        messageId: item.messageId,
+        filename: item.filename,
+        status: 'failed',
+        error: 'Invalid Gmail connection or target account.',
+      })
+      continue
+    }
+
+    const parser = getParser(account.bankId)
+    if (!parser) {
+      results.push({
+        messageId: item.messageId,
+        filename: item.filename,
+        status: 'failed',
+        error: `No parser registered for bank "${account.bankId}".`,
+      })
+      continue
+    }
+
+    let tempDir: string | null = null
+    try {
+      const accessToken = await getValidAccessToken(conn)
+      const attRes = await fetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${item.messageId}/attachments/${item.attachmentId}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      )
+      if (!attRes.ok) {
+        throw new Error(`Failed to download attachment (${attRes.status})`)
+      }
+
+      const attJson = (await attRes.json()) as { data?: string }
+      if (!attJson.data) {
+        throw new Error('Attachment payload was empty')
+      }
+
+      // Download temporarily to disk, then read & parse
+      tempDir = await mkdtemp(path.join(os.tmpdir(), 'wridhy-stmt-'))
+      const safeName = path.basename(item.filename).replace(/[^a-zA-Z0-9._-]/g, '_') || 'statement.pdf'
+      const tempFilePath = path.join(tempDir, safeName)
+      await writeFile(tempFilePath, Buffer.from(attJson.data, 'base64url'))
+
+      const fileBuf = await readFile(tempFilePath)
+      const arrayBuffer = fileBuf.buffer.slice(fileBuf.byteOffset, fileBuf.byteOffset + fileBuf.byteLength)
+
+      const password = item.password?.trim() || (account.pdfPassword ? decryptSecret(account.pdfPassword) : undefined)
+      const parsedTxns = await parser.parse(arrayBuffer, password ? { password } : undefined)
+
+      if (parsedTxns.length === 0) {
+        results.push({
+          messageId: item.messageId,
+          filename: item.filename,
+          status: 'failed',
+          error: 'No transactions could be parsed from this PDF for the selected account.',
+        })
+        continue
+      }
+
+      if (item.password?.trim() && item.savePassword) {
+        await db
+          .update(financialAccounts)
+          .set({ pdfPassword: encryptSecret(item.password.trim()), updatedAt: new Date() })
+          .where(eq(financialAccounts.id, account.id))
+      }
+
+      const imported = await importParsedStatement({
+        userId: householdUserId,
+        accountId: account.id,
+        bankId: account.bankId,
+        parsedTxns,
+      })
+
+      await upsertProcessedMessage(conn.id, item.messageId, {
+        subject: item.subject ?? item.filename,
+        fromEmail: item.fromEmail ?? conn.googleEmail,
+        receivedAt: item.receivedAt ? new Date(item.receivedAt) : new Date(),
+        status: 'imported',
+        statementId: imported.statementId,
+      })
+
+      await db.update(gmailConnections).set({ lastSyncedAt: new Date() }).where(eq(gmailConnections.id, conn.id))
+
+      results.push({
+        messageId: item.messageId,
+        filename: item.filename,
+        status: 'imported',
+        statementId: imported.statementId,
+        statementMonth: imported.statementMonth,
+        importedCount: imported.importedCount,
+        duplicatesSkipped: imported.duplicatesSkipped,
+      })
+    } catch (err: any) {
+      if (err instanceof StatementPasswordError) {
+        await upsertProcessedMessage(conn.id, item.messageId, {
+          subject: item.subject ?? item.filename,
+          fromEmail: item.fromEmail ?? conn.googleEmail,
+          receivedAt: item.receivedAt ? new Date(item.receivedAt) : new Date(),
+          status: 'locked',
+          errorMessage: err.message,
+        })
+        results.push({
+          messageId: item.messageId,
+          filename: item.filename,
+          status: 'locked',
+          code: err.reason === 'required' ? 'PASSWORD_REQUIRED' : 'INVALID_PASSWORD',
+          error: err.message,
+        })
+      } else {
+        results.push({
+          messageId: item.messageId,
+          filename: item.filename,
+          status: 'failed',
+          error: err?.message ?? 'Import failed',
+        })
+      }
+    } finally {
+      if (tempDir) {
+        await rm(tempDir, { recursive: true, force: true }).catch(() => {})
+      }
+    }
+  }
+
+  return results
 }
 
 export interface GmailSyncSummary {

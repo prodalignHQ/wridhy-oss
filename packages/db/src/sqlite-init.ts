@@ -94,6 +94,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       token_expires_at INTEGER NOT NULL,
       scope TEXT NOT NULL,
       is_enabled INTEGER NOT NULL DEFAULT 1,
+      needs_reconnect INTEGER NOT NULL DEFAULT 0,
       last_synced_at INTEGER,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
@@ -119,6 +120,8 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       account_type TEXT NOT NULL,
       bank_id TEXT NOT NULL,
       bank_name TEXT NOT NULL,
+      card_kind TEXT,
+      card_first4 TEXT,
       card_last4 TEXT,
       pdf_password TEXT,
       currency TEXT NOT NULL DEFAULT 'INR',
@@ -363,6 +366,9 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
 
   ensureColumn('owners', 'linked_user_id', 'TEXT REFERENCES users(id) ON DELETE SET NULL')
   ensureColumn('owners', 'gmail_sync_shared', 'INTEGER NOT NULL DEFAULT 0')
+  ensureColumn('financial_accounts', 'card_kind', 'TEXT')
+  ensureColumn('financial_accounts', 'card_first4', 'TEXT')
   ensureColumn('financial_accounts', 'card_last4', 'TEXT')
   ensureColumn('financial_accounts', 'pdf_password', 'TEXT')
+  ensureColumn('gmail_connections', 'needs_reconnect', 'INTEGER NOT NULL DEFAULT 0')
 }

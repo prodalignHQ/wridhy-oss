@@ -1,12 +1,16 @@
 import { Hono } from 'hono'
+import { z } from 'zod'
+import { zValidator } from '@hono/zod-validator'
 import { db, gmailConnections, gmailProcessedMessages, owners } from '@momoney/db'
-import { eq, desc, inArray, and } from 'drizzle-orm'
+import { eq, desc, inArray } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
 import { verifyOAuthState } from '../lib/crypto.js'
 import {
   buildGmailAuthUrl,
   exchangeCodeAndSaveConnection,
+  importSelectedGmailAttachments,
   isGoogleOAuthConfigured,
+  scanHouseholdGmailForMonth,
   syncHouseholdGmailStatements,
 } from '../services/gmail.service.js'
 
@@ -101,6 +105,7 @@ gmailRoute.get('/status', async (c) => {
         ? {
             googleEmail: selfConn.googleEmail,
             isEnabled: selfConn.isEnabled,
+            needsReconnect: selfConn.needsReconnect,
             lastSyncedAt: selfConn.lastSyncedAt,
           }
         : null,
@@ -118,6 +123,7 @@ gmailRoute.get('/status', async (c) => {
               ? (lc?.googleEmail ?? null)
               : null,
           hasGmailConnected: o.isDefault ? Boolean(selfConn?.isEnabled) : Boolean(lc?.isEnabled),
+          needsReconnect: o.isDefault ? Boolean(selfConn?.needsReconnect) : Boolean(lc?.needsReconnect),
           lastSyncedAt: o.isDefault ? (selfConn?.lastSyncedAt ?? null) : (lc?.lastSyncedAt ?? null),
         }
       }),
@@ -162,4 +168,46 @@ gmailRoute.post('/sync', async (c) => {
   const userId = c.get('userId')
   const summary = await syncHouseholdGmailStatements(userId)
   return c.json({ success: true, data: summary })
+})
+
+const scanSchema = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/, 'Month must be YYYY-MM'),
+  accountId: z.string().uuid().optional(),
+})
+
+gmailRoute.post('/scan', zValidator('json', scanSchema), async (c) => {
+  const userId = c.get('userId')
+  const { month, accountId } = c.req.valid('json')
+  const data = await scanHouseholdGmailForMonth({
+    householdUserId: userId,
+    month,
+    ...(accountId ? { accountId } : {}),
+  })
+  return c.json({ success: true, data })
+})
+
+const importSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        connectionId: z.string().uuid(),
+        messageId: z.string().min(1),
+        attachmentId: z.string().min(1),
+        filename: z.string().min(1),
+        accountId: z.string().uuid(),
+        subject: z.string().optional(),
+        fromEmail: z.string().optional(),
+        receivedAt: z.string().optional(),
+        password: z.string().optional(),
+        savePassword: z.boolean().optional(),
+      })
+    )
+    .min(1),
+})
+
+gmailRoute.post('/import', zValidator('json', importSchema), async (c) => {
+  const userId = c.get('userId')
+  const { items } = c.req.valid('json')
+  const results = await importSelectedGmailAttachments(userId, items)
+  return c.json({ success: true, data: { results } })
 })
