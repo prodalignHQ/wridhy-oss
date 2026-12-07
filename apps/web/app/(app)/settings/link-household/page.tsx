@@ -1,0 +1,120 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Link2, CheckCircle2, AlertCircle } from 'lucide-react'
+import { toast } from 'sonner'
+import { apiClient } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+
+interface InviteDetails {
+  ownerName: string
+  inviterName: string
+  inviterEmail: string
+  expiresAt: string
+}
+
+export default function LinkHouseholdPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const token = searchParams.get('token') ?? ''
+
+  const [invite, setInvite] = useState<InviteDetails | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [shareGmailSync, setShareGmailSync] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!token) {
+      setError('Missing invite token.')
+      setLoading(false)
+      return
+    }
+
+    ;(async () => {
+      try {
+        const data = await apiClient.fetch<InviteDetails>(`/v1/owners/invite/${encodeURIComponent(token)}`)
+        setInvite(data)
+      } catch (err: any) {
+        setError(err?.message || 'Invite is invalid or expired.')
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [token])
+
+  const handleAccept = async () => {
+    setSubmitting(true)
+    try {
+      await apiClient.fetch('/v1/owners/accept-invite', {
+        method: 'POST',
+        body: JSON.stringify({ token, shareGmailSync }),
+      })
+      toast.success('Household profile linked!')
+      router.push('/settings/gmail')
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to accept invite')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (loading) {
+    return <div className="p-6 text-sm text-muted-foreground">Loading invite...</div>
+  }
+
+  if (error || !invite) {
+    return (
+      <Card className="p-6 max-w-md mx-auto mt-10 bg-card border-border space-y-3">
+        <div className="flex items-center gap-2 text-rose-500 font-semibold">
+          <AlertCircle className="h-5 w-5" />
+          Unable to Link Household Profile
+        </div>
+        <p className="text-sm text-muted-foreground">{error}</p>
+      </Card>
+    )
+  }
+
+  return (
+    <Card className="p-6 max-w-lg mx-auto mt-10 bg-card border-border space-y-5">
+      <div className="flex items-center gap-3">
+        <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+          <Link2 className="h-5 w-5" />
+        </div>
+        <div>
+          <h1 className="text-lg font-semibold text-foreground">Link Your Wridhy Profile</h1>
+          <p className="text-xs text-muted-foreground">
+            {invite.inviterName} ({invite.inviterEmail}) invited you to link as <strong>{invite.ownerName}</strong>.
+          </p>
+        </div>
+      </div>
+
+      <label className="flex items-start gap-3 p-3.5 rounded-xl border border-border bg-muted/30 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={shareGmailSync}
+          onChange={(e) => setShareGmailSync(e.target.checked)}
+          className="mt-1 h-4 w-4 rounded border-border"
+        />
+        <div className="text-xs space-y-1">
+          <span className="font-medium text-foreground block">
+            Allow {invite.inviterName} to sync statements from my connected Gmail (Opt-In)
+          </span>
+          <span className="text-muted-foreground block">
+            If you connect your Gmail in Settings, {invite.inviterName} can pull your bank &amp; credit card statement PDFs into the shared household without needing to log into your account. You can revoke this anytime.
+          </span>
+        </div>
+      </label>
+
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => router.push('/settings')}>Cancel</Button>
+        <Button onClick={handleAccept} disabled={submitting} className="gap-2">
+          <CheckCircle2 className="h-4 w-4" />
+          {submitting ? 'Linking...' : 'Accept & Link Profile'}
+        </Button>
+      </div>
+    </Card>
+  )
+}

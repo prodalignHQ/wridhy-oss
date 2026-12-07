@@ -66,10 +66,49 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
     CREATE TABLE IF NOT EXISTS owners (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      linked_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      gmail_sync_shared INTEGER NOT NULL DEFAULT 0,
       name TEXT NOT NULL,
       notes TEXT,
       color TEXT NOT NULL DEFAULT 'indigo',
       is_default INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS owner_link_invites (
+      id TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+      created_by_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token TEXT NOT NULL UNIQUE,
+      expires_at INTEGER NOT NULL,
+      accepted_at INTEGER,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS gmail_connections (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      google_email TEXT NOT NULL,
+      access_token TEXT NOT NULL,
+      refresh_token TEXT NOT NULL,
+      token_expires_at INTEGER NOT NULL,
+      scope TEXT NOT NULL,
+      is_enabled INTEGER NOT NULL DEFAULT 1,
+      last_synced_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS gmail_processed_messages (
+      id TEXT PRIMARY KEY,
+      gmail_connection_id TEXT NOT NULL REFERENCES gmail_connections(id) ON DELETE CASCADE,
+      message_id TEXT NOT NULL,
+      subject TEXT,
+      from_email TEXT,
+      received_at INTEGER,
+      status TEXT NOT NULL,
+      statement_id TEXT REFERENCES statements(id) ON DELETE SET NULL,
+      error_message TEXT,
       created_at INTEGER NOT NULL
     );
 
@@ -80,6 +119,8 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       account_type TEXT NOT NULL,
       bank_id TEXT NOT NULL,
       bank_name TEXT NOT NULL,
+      card_last4 TEXT,
+      pdf_password TEXT,
       currency TEXT NOT NULL DEFAULT 'INR',
       is_deleted INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL,
@@ -308,5 +349,20 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
     CREATE INDEX IF NOT EXISTS idx_fy_incomes_userId ON financial_year_incomes(user_id);
     CREATE INDEX IF NOT EXISTS idx_salary_sources_userId ON salary_sources(user_id);
     CREATE INDEX IF NOT EXISTS idx_salary_revisions_sourceId ON salary_revisions(salary_source_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_gmail_processed_conn_msg ON gmail_processed_messages(gmail_connection_id, message_id);
   `)
+
+  // Safe additive column migrations for existing SQLite databases
+  const ensureColumn = (table: string, column: string, definition: string) => {
+    try {
+      execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+    } catch {
+      // Column already exists
+    }
+  }
+
+  ensureColumn('owners', 'linked_user_id', 'TEXT REFERENCES users(id) ON DELETE SET NULL')
+  ensureColumn('owners', 'gmail_sync_shared', 'INTEGER NOT NULL DEFAULT 0')
+  ensureColumn('financial_accounts', 'card_last4', 'TEXT')
+  ensureColumn('financial_accounts', 'pdf_password', 'TEXT')
 }

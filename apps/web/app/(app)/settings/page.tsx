@@ -1,4 +1,4 @@
-import { Settings, Users, Shield, Database, Download } from "lucide-react"
+import { Settings, Users, Shield, Database, Mail } from "lucide-react"
 import Link from "next/link"
 import { Card } from "@/components/ui/card"
 
@@ -6,9 +6,16 @@ export default function SettingsPage() {
   const sections = [
     {
       title: "Household",
-      description: "Manage people and shared accounts for transaction splitting.",
+      description: "Manage people, Wridhy profile links, and shared accounts.",
       icon: Users,
       href: "/settings/owners",
+      status: "Available"
+    },
+    {
+      title: "Gmail Statement Sync",
+      description: "Opt-in read-only Gmail access to auto-import bank and card statements.",
+      icon: Mail,
+      href: "/settings/gmail",
       status: "Available"
     },
     {
