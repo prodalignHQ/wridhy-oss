@@ -42,7 +42,6 @@ interface ScanCandidate {
   matchedAccountName: string | null
   matchScore: number
   matchReasons: string[]
-  alreadyImported: boolean
 }
 
 interface ImportResultItem {
@@ -111,9 +110,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
         const k = itemKey(c)
         if (c.matchedAccountId) {
           nextAccounts[k] = c.matchedAccountId
-          if (!c.alreadyImported) {
-            nextSelected.add(k)
-          }
+          nextSelected.add(k)
         }
       }
       setSelectedKeys(nextSelected)
@@ -302,11 +299,6 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                             {r}
                           </Badge>
                         ))}
-                        {c.alreadyImported && (
-                          <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
-                            Already Imported
-                          </Badge>
-                        )}
                       </div>
                     </div>
                   </div>

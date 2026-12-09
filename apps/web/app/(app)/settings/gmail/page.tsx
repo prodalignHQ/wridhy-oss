@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Mail, RefreshCw, Unplug, Link2, CheckCircle2, Lock, AlertCircle, Users } from 'lucide-react'
+import { Mail, RefreshCw, Unplug, Link2, AlertCircle, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -29,16 +29,6 @@ interface SharedHousehold {
   gmailSyncShared: boolean
 }
 
-interface ProcessedMessage {
-  id: string
-  messageId: string
-  subject: string | null
-  fromEmail: string | null
-  receivedAt: string | null
-  status: 'imported' | 'locked' | 'skipped' | 'failed'
-  errorMessage: string | null
-}
-
 interface GmailStatusData {
   oauthConfigured: boolean
   selfConnection: {
@@ -49,13 +39,11 @@ interface GmailStatusData {
   } | null
   householdSources: HouseholdSource[]
   sharedHouseholds: SharedHousehold[]
-  recentMessages: ProcessedMessage[]
 }
 
 export default function GmailSettingsPage() {
   const [status, setStatus] = useState<GmailStatusData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [syncing, setSyncing] = useState(false)
 
   const loadStatus = async () => {
     try {
@@ -97,24 +85,6 @@ export default function GmailSettingsPage() {
     }
   }
 
-  const handleSync = async () => {
-    setSyncing(true)
-    try {
-      const s = await apiClient.fetch<{
-        sourcesSynced: number
-        imported: number
-        locked: number
-        skipped: number
-      }>('/v1/gmail/sync', { method: 'POST' })
-      toast.success(`Synced ${s.sourcesSynced} inbox(es): ${s.imported} imported, ${s.locked} locked, ${s.skipped} skipped`)
-      loadStatus()
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to sync Gmail statements')
-    } finally {
-      setSyncing(false)
-    }
-  }
-
   const handleToggleSharing = async (ownerId: string, nextValue: boolean) => {
     try {
       await apiClient.fetch(`/v1/owners/${ownerId}/gmail-sharing`, {
@@ -141,10 +111,6 @@ export default function GmailSettingsPage() {
             Optional, read-only Gmail access to automatically fetch and tag bank &amp; credit card statements.
           </p>
         </div>
-        <Button onClick={handleSync} disabled={syncing} className="gap-2">
-          <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
-          {syncing ? 'Syncing...' : 'Sync Statements Now'}
-        </Button>
       </div>
 
       {!status?.oauthConfigured && (
@@ -290,41 +256,6 @@ export default function GmailSettingsPage() {
           </div>
         </Card>
       )}
-
-      {/* Recent Sync Activity */}
-      <Card className="p-6 bg-card border-border space-y-3">
-        <h2 className="font-semibold text-foreground text-sm">Recent Statement Emails</h2>
-        {!status?.recentMessages.length ? (
-          <p className="text-xs text-muted-foreground">No statement emails processed yet.</p>
-        ) : (
-          <div className="divide-y divide-border">
-            {status.recentMessages.map((m) => (
-              <div key={m.id} className="py-2.5 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{m.subject || '(No subject)'}</p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {m.fromEmail} {m.errorMessage ? `· ${m.errorMessage}` : ''}
-                  </p>
-                </div>
-                <Badge
-                  variant="outline"
-                  className={
-                    m.status === 'imported'
-                      ? 'text-emerald-600 border-emerald-500/30 bg-emerald-500/10 gap-1'
-                      : m.status === 'locked'
-                        ? 'text-amber-600 border-amber-500/30 bg-amber-500/10 gap-1'
-                        : 'text-muted-foreground'
-                  }
-                >
-                  {m.status === 'imported' && <CheckCircle2 className="h-3 w-3" />}
-                  {m.status === 'locked' && <Lock className="h-3 w-3" />}
-                  {m.status}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
     </div>
   )
 }

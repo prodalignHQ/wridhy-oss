@@ -1,8 +1,8 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, gmailConnections, gmailProcessedMessages, owners } from '@momoney/db'
-import { eq, desc, inArray } from 'drizzle-orm'
+import { db, gmailConnections, owners } from '@momoney/db'
+import { eq, inArray } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
 import { verifyOAuthState } from '../lib/crypto.js'
 import {
@@ -11,7 +11,6 @@ import {
   importSelectedGmailAttachments,
   isGoogleOAuthConfigured,
   scanHouseholdGmailForMonth,
-  syncHouseholdGmailStatements,
 } from '../services/gmail.service.js'
 
 export const gmailRoute = new Hono<{
@@ -83,20 +82,6 @@ gmailRoute.get('/status', async (c) => {
       : []
   const linkedConnMap = new Map(linkedConns.map((conn) => [conn.userId, conn]))
 
-  const allConnIds = [
-    ...(selfConn ? [selfConn.id] : []),
-    ...linkedConns.filter((lc) => householdOwners.some((o) => o.linkedUserId === lc.userId && o.gmailSyncShared)).map((lc) => lc.id),
-  ]
-
-  const recentMessages =
-    allConnIds.length > 0
-      ? await db.query.gmailProcessedMessages.findMany({
-          where: inArray(gmailProcessedMessages.gmailConnectionId, allConnIds),
-          orderBy: [desc(gmailProcessedMessages.createdAt)],
-          limit: 25,
-        })
-      : []
-
   return c.json({
     success: true,
     data: {
@@ -134,7 +119,6 @@ gmailRoute.get('/status', async (c) => {
         householdOwnerEmail: o.user?.email ?? '',
         gmailSyncShared: o.gmailSyncShared,
       })),
-      recentMessages,
     },
   })
 })
@@ -162,12 +146,6 @@ gmailRoute.delete('/disconnect', async (c) => {
   const userId = c.get('userId')
   await db.delete(gmailConnections).where(eq(gmailConnections.userId, userId))
   return c.json({ success: true, data: null })
-})
-
-gmailRoute.post('/sync', async (c) => {
-  const userId = c.get('userId')
-  const summary = await syncHouseholdGmailStatements(userId)
-  return c.json({ success: true, data: summary })
 })
 
 const scanSchema = z.object({
