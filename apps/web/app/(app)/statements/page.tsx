@@ -344,11 +344,11 @@ export default function StatementsPage() {
           throw new Error('No transactions found in this statement file.')
         }
 
-        // Derive default month from earliest transaction
+        // Derive default month from latest transaction (e.g. Nov 12 - Dec 12 cycle -> December)
         if (rows.length > 0) {
           const sorted = [...rows].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-          const earliest = new Date(sorted[0].date)
-          const month = `${earliest.getFullYear()}-${String(earliest.getMonth() + 1).padStart(2, '0')}`
+          const latest = new Date(sorted[sorted.length - 1]!.date)
+          const month = `${latest.getFullYear()}-${String(latest.getMonth() + 1).padStart(2, '0')}`
           setSelectedMonth(month)
         }
 
