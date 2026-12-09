@@ -5,6 +5,7 @@ import { db, gmailConnections, owners, financialAccounts } from '@momoney/db'
 import { eq, and, inArray } from 'drizzle-orm'
 import { getParser, StatementPasswordError } from '@momoney/parsers'
 import { decryptSecret, encryptSecret, signOAuthState } from '../lib/crypto.js'
+import { buildStatementSearchQuery } from '../config/gmail-senders.js'
 import { importParsedStatement } from './statement-import.service.js'
 
 const GMAIL_SCOPES = [
@@ -275,6 +276,28 @@ function scoreAccountMatch(
   return { score, reasons }
 }
 
+const MESSAGE_FETCH_CONCURRENCY = 8
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = new Array(items.length)
+  let nextIndex = 0
+
+  const worker = async () => {
+    while (nextIndex < items.length) {
+      const idx = nextIndex++
+      results[idx] = await fn(items[idx]!)
+    }
+  }
+
+  const workerCount = Math.min(concurrency, items.length)
+  await Promise.all(Array.from({ length: workerCount }, () => worker()))
+  return results
+}
+
 export interface GmailScanCandidate {
   connectionId: string
   sourceEmail: string
@@ -309,7 +332,7 @@ export async function scanHouseholdGmailForMonth(params: {
   const nextMonthDate = new Date(Date.UTC(year, mon, 1))
   const afterStr = `${yearStr}/${monthStr}/01`
   const beforeStr = `${nextMonthDate.getUTCFullYear()}/${String(nextMonthDate.getUTCMonth() + 1).padStart(2, '0')}/01`
-  const query = `Statement has:attachment filename:pdf after:${afterStr} before:${beforeStr}`
+  const query = buildStatementSearchQuery(afterStr, beforeStr)
 
   const connections = await getEligibleConnections(householdUserId)
   if (connections.length === 0) {
@@ -350,18 +373,27 @@ export async function scanHouseholdGmailForMonth(params: {
     const messageIds = (listJson.messages ?? []).map((m) => m.id)
     if (messageIds.length === 0) continue
 
-    for (const messageId of messageIds) {
-      const msgRes = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}?format=full`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      )
-      if (!msgRes.ok) continue
-
-      const msg = (await msgRes.json()) as {
-        internalDate?: string
-        snippet?: string
-        payload?: GmailMessagePart & { headers?: Array<{ name: string; value: string }> }
+    const fetchedMessages = await mapWithConcurrency(
+      messageIds,
+      MESSAGE_FETCH_CONCURRENCY,
+      async (messageId) => {
+        const msgRes = await fetch(
+          `https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}?format=full`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        )
+        if (!msgRes.ok) return null
+        const msg = (await msgRes.json()) as {
+          internalDate?: string
+          snippet?: string
+          payload?: GmailMessagePart & { headers?: Array<{ name: string; value: string }> }
+        }
+        return { messageId, msg }
       }
+    )
+
+    for (const item of fetchedMessages) {
+      if (!item) continue
+      const { messageId, msg } = item
 
       const headers = msg.payload?.headers ?? []
       const subject = headers.find((h) => h.name.toLowerCase() === 'subject')?.value ?? '(No subject)'
