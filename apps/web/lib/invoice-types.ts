@@ -30,6 +30,7 @@ export interface InvoiceCardSummary {
   regularSpend: number
   oneTimeSpend: number
   totalInvestments: number
+  totalIncome?: number
   totalOutflow: number
   transactionCount: number
   ownerTotals: Array<{
@@ -39,6 +40,7 @@ export interface InvoiceCardSummary {
     total: number
     spendingTotal: number
     investmentTotal: number
+    incomeTotal?: number
   }>
 }
 
@@ -91,6 +93,9 @@ export interface InvoiceAnalysisOwnerTotal {
   investmentTotal?: number
   regularInvestmentTotal?: number
   oneTimeInvestmentTotal?: number
+  incomeTotal?: number
+  regularIncomeTotal?: number
+  oneTimeIncomeTotal?: number
 }
 
 export interface InvoiceAnalysisOwnerCategoryTotal {
@@ -104,6 +109,9 @@ export interface InvoiceAnalysisOwnerCategoryTotal {
   investmentTotal?: number
   regularInvestmentTotal?: number
   oneTimeInvestmentTotal?: number
+  incomeTotal?: number
+  regularIncomeTotal?: number
+  oneTimeIncomeTotal?: number
   categories: Array<{
     categoryId: string | null
     category: string
@@ -132,6 +140,9 @@ export interface InvoiceAnalysis {
   totalInvestments?: number
   regularInvestments?: number
   oneTimeInvestments?: number
+  totalIncome?: number
+  regularIncome?: number
+  oneTimeIncome?: number
   totalOutflow?: number
   ownerTotals: InvoiceAnalysisOwnerTotal[]
   ownerCategoryTotals: InvoiceAnalysisOwnerCategoryTotal[]

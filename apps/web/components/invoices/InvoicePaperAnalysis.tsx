@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, FileSpreadsheet, TrendingUp, User, Users, Zap } from 'lucide-react'
+import { ArrowDownLeft, ChevronDown, FileSpreadsheet, TrendingUp, User, Users, Zap } from 'lucide-react'
 import { InvoiceExportMenu } from '@/components/invoices/InvoiceExportMenu'
 import {
   formatINR,
@@ -64,15 +64,30 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
   const oneTimeInvestments = activeOwner
     ? activeOwner.oneTimeInvestmentTotal ?? 0
     : analysis.oneTimeInvestments ?? 0
+  const totalIncome = activeOwner
+    ? activeOwner.incomeTotal ?? 0
+    : analysis.totalIncome ?? 0
+  const regularIncome = activeOwner
+    ? activeOwner.regularIncomeTotal ?? 0
+    : analysis.regularIncome ?? 0
+  const oneTimeIncome = activeOwner
+    ? activeOwner.oneTimeIncomeTotal ?? 0
+    : analysis.oneTimeIncome ?? 0
   const totalOutflow = activeOwner ? activeOwner.total : analysis.totalOutflow ?? 0
   const householdOutflow = analysis.totalOutflow ?? 0
+  const netFlow = totalIncome - totalOutflow
 
   const displayedCategories = activeOwnerCat
     ? activeOwnerCat.categories
     : analysis.categoryTotals
 
-  const expenseCategories = displayedCategories.filter((c) => c.type !== 'investment')
+  const incomeCategories = displayedCategories.filter((c) => c.type === 'income')
+  const expenseCategories = displayedCategories.filter(
+    (c) => c.type !== 'investment' && c.type !== 'income'
+  )
   const investmentCategories = displayedCategories.filter((c) => c.type === 'investment')
+  const hasIncome = totalIncome !== 0 || incomeCategories.length > 0
+  const hasHouseholdIncome = (analysis.totalIncome ?? 0) !== 0
 
   const displayedMemberBreakdowns = activeOwnerCat
     ? [activeOwnerCat]
@@ -177,8 +192,39 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
             </div>
           </header>
 
-          {/* 3-Column Executive Summary */}
-          <section className="grid gap-4 sm:grid-cols-3">
+          {/* Executive Summary */}
+          <section
+            className={cn(
+              'grid gap-4',
+              hasIncome ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
+            )}
+          >
+            {hasIncome && (
+              <div className="rounded-md border border-stone-200 bg-white/80 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-500">
+                  Total Income
+                </p>
+                <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-sky-700">
+                  {totalIncome < 0 ? '−' : ''}
+                  {formatINR(totalIncome)}
+                </p>
+                <div className="mt-2 flex items-center justify-between border-t border-stone-100 pt-2 text-[11px] text-stone-600">
+                  <span>
+                    Reg:{' '}
+                    <strong className="font-mono font-semibold text-stone-800">
+                      {formatINR(regularIncome)}
+                    </strong>
+                  </span>
+                  <span>
+                    1-Time:{' '}
+                    <strong className="font-mono font-semibold text-amber-700">
+                      {formatINR(oneTimeIncome)}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div className="rounded-md border border-stone-200 bg-white/80 p-4">
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-500">
                 Total Spendings
@@ -237,7 +283,9 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
               <p className="mt-2 border-t border-stone-700 pt-2 text-[11px] text-stone-300">
                 {activeOwner && householdOutflow > 0
                   ? `${((totalOutflow / householdOutflow) * 100).toFixed(1)}% of household outflow`
-                  : 'Spendings + Investments'}
+                  : hasIncome
+                    ? `Net flow: ${netFlow >= 0 ? '+' : '−'}${formatINR(Math.abs(netFlow))}`
+                    : 'Spendings + Investments'}
               </p>
             </div>
           </section>
@@ -260,6 +308,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                   <thead>
                     <tr className="border-b border-stone-300 text-[10px] font-bold uppercase tracking-wider text-stone-500">
                       <th className="py-2 pr-3 text-left">Member</th>
+                      {hasHouseholdIncome && <th className="py-2 px-2 text-right">Income</th>}
                       <th className="py-2 px-2 text-right">Living Spend</th>
                       <th className="py-2 px-2 text-right">Regular</th>
                       <th className="py-2 px-2 text-right">One-Time</th>
@@ -288,6 +337,12 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                               <span>{owner.name}</span>
                             </div>
                           </td>
+                          {hasHouseholdIncome && (
+                            <td className="py-2.5 px-2 text-right font-mono tabular-nums text-sky-700 font-medium">
+                              {(owner.incomeTotal ?? 0) < 0 ? '−' : ''}
+                              {formatINR(owner.incomeTotal ?? 0)}
+                            </td>
+                          )}
                           <td className="py-2.5 px-2 text-right font-mono tabular-nums text-rose-700 font-medium">
                             {(owner.spendingTotal ?? 0) < 0 ? '−' : ''}
                             {formatINR(owner.spendingTotal ?? 0)}
@@ -315,6 +370,11 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                   <tfoot>
                     <tr className="border-t-2 border-stone-300 bg-stone-100/80 font-bold text-stone-900">
                       <td className="py-2.5 pr-3">Household Total</td>
+                      {hasHouseholdIncome && (
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums text-sky-700">
+                          {formatINR(analysis.totalIncome ?? 0)}
+                        </td>
+                      )}
                       <td className="py-2.5 px-2 text-right font-mono tabular-nums text-rose-700">
                         {formatINR(analysis.totalSpend ?? 0)}
                       </td>
@@ -335,6 +395,61 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                   </tfoot>
                 </table>
               </div>
+            </section>
+          )}
+
+          {/* Income Category Ledger */}
+          {incomeCategories.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between border-b border-stone-300 pb-1.5">
+                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-stone-800">
+                  <ArrowDownLeft size={13} className="text-sky-700" />
+                  Income
+                </h3>
+                <span className="font-mono text-xs font-bold text-sky-700">
+                  {formatINR(totalIncome)}
+                </span>
+              </div>
+
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-stone-200 text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                    <th className="py-1.5 text-left">Category</th>
+                    <th className="py-1.5 text-right">Amount</th>
+                    <th className="py-1.5 pl-2 text-right">Share</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-200/70">
+                  {incomeCategories.map((cat) => {
+                    const pct = totalIncome > 0 ? (cat.total / totalIncome) * 100 : 0
+                    return (
+                      <tr key={`${cat.categoryId ?? 'uncat'}-${cat.category}-inc`}>
+                        <td className="py-2 pr-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: cat.color ?? '#0284c7' }}
+                            />
+                            <span className="font-medium text-stone-800">{cat.category}</span>
+                            {(cat.oneTimeTotal ?? 0) > 0 && (
+                              <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold text-amber-800">
+                                <Zap size={8} />
+                                {formatINR(cat.oneTimeTotal ?? 0)}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2 text-right font-mono tabular-nums font-semibold text-sky-800">
+                          {formatINR(cat.total)}
+                        </td>
+                        <td className="py-2 pl-2 text-right font-mono tabular-nums text-stone-500">
+                          {pct.toFixed(1)}%
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </section>
           )}
 
@@ -494,6 +609,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                           const expandKey = `${ownerKey}:${category.categoryId ?? 'uncategorized'}:${category.category}`
                           const isExpanded = expandedCategories.has(expandKey)
                           const isInv = category.type === 'investment'
+                          const isInc = category.type === 'income'
 
                           const matchingTxns = invoice.transactions.filter((t) => {
                             const catMatch = category.categoryId
@@ -522,6 +638,11 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                                   <span className="font-medium text-stone-800">
                                     {category.category}
                                   </span>
+                                  {isInc && (
+                                    <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[9px] font-semibold text-sky-800">
+                                      Income
+                                    </span>
+                                  )}
                                   {isInv && (
                                     <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-800">
                                       Savings
@@ -541,7 +662,11 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                                   <span
                                     className={cn(
                                       'font-mono font-semibold tabular-nums',
-                                      isInv ? 'text-emerald-700' : 'text-stone-900'
+                                      isInc
+                                        ? 'text-sky-700'
+                                        : isInv
+                                          ? 'text-emerald-700'
+                                          : 'text-stone-900'
                                     )}
                                   >
                                     {formatINR(category.total)}
@@ -572,8 +697,13 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                                       const shareAmount = ownerShare
                                         ? Math.abs(parseFloat(ownerShare.amount))
                                         : 0
-                                      const signedAmount =
-                                        txn.type === 'credit' ? -shareAmount : shareAmount
+                                      const signedAmount = isInc
+                                        ? txn.type === 'credit'
+                                          ? shareAmount
+                                          : -shareAmount
+                                        : txn.type === 'credit'
+                                          ? -shareAmount
+                                          : shareAmount
 
                                       return (
                                         <div
@@ -604,14 +734,18 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                                           <span
                                             className={cn(
                                               'font-mono font-semibold tabular-nums whitespace-nowrap',
-                                              signedAmount < 0
-                                                ? 'text-emerald-700'
-                                                : isInv
-                                                  ? 'text-emerald-700'
+                                              isInc
+                                                ? signedAmount >= 0
+                                                  ? 'text-sky-700'
                                                   : 'text-rose-700'
+                                                : signedAmount < 0
+                                                  ? 'text-emerald-700'
+                                                  : isInv
+                                                    ? 'text-emerald-700'
+                                                    : 'text-rose-700'
                                             )}
                                           >
-                                            {signedAmount < 0 ? '−' : ''}
+                                            {signedAmount < 0 ? '−' : isInc ? '+' : ''}
                                             {formatINR(Math.abs(signedAmount))}
                                           </span>
                                         </div>

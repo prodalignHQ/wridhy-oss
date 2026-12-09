@@ -41,9 +41,12 @@ function sanitizeFileName(name: string): string {
 
 function isTransferTransaction(txn: InvoiceTransaction): boolean {
   const isCredit = txn.type === 'credit'
+  const categoryName = txn.category?.name ?? 'Uncategorized'
+  const isUncategorized = !txn.category?.id || categoryName.toLowerCase() === 'uncategorized'
   const rawType = txn.category?.type ?? (isCredit ? 'income' : 'expense')
   const upperDesc = (txn.description || '').toUpperCase()
   const isPaymentTransfer =
+    isUncategorized &&
     isCredit &&
     (upperDesc.includes('PAYMENT RECEIVED') ||
       upperDesc.includes('BBPS') ||
@@ -289,8 +292,45 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
     })
 
     const categories = ownerCatObj?.categories ?? []
-    const expenseCats = categories.filter((c) => c.type !== 'investment')
+    const incomeCats = categories.filter((c) => c.type === 'income')
+    const expenseCats = categories.filter((c) => c.type !== 'investment' && c.type !== 'income')
     const investCats = categories.filter((c) => c.type === 'investment')
+    const totalIncome = ownerTotalObj?.incomeTotal ?? 0
+    const regularIncome = ownerTotalObj?.regularIncomeTotal ?? 0
+    const oneTimeIncome = ownerTotalObj?.oneTimeIncomeTotal ?? 0
+
+    if (incomeCats.length > 0) {
+      currentY = drawSectionHeading(doc, 'Income by Category', currentY, margin)
+      autoTable(doc, {
+        startY: currentY,
+        margin: { left: margin, right: margin },
+        head: [['Category', 'Regular', 'One-Time', 'Total']],
+        body: incomeCats.map((c) => [
+          c.category,
+          formatPdfINR(c.regularTotal ?? c.total),
+          formatPdfINR(c.oneTimeTotal ?? 0),
+          formatPdfINR(c.total),
+        ]),
+        foot: [
+          [
+            'Total Income',
+            formatPdfINR(regularIncome),
+            formatPdfINR(oneTimeIncome),
+            formatPdfINR(totalIncome),
+          ],
+        ],
+        theme: 'grid',
+        styles: { fontSize: 8, cellPadding: 5, textColor: [30, 41, 59] },
+        headStyles: { fillColor: [240, 249, 255], textColor: [3, 105, 161], fontStyle: 'bold' },
+        footStyles: { fillColor: [248, 250, 252], textColor: [3, 105, 161], fontStyle: 'bold' },
+        columnStyles: {
+          1: { halign: 'right' },
+          2: { halign: 'right' },
+          3: { halign: 'right', fontStyle: 'bold' },
+        },
+      })
+      currentY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18
+    }
 
     if (expenseCats.length > 0) {
       currentY = drawSectionHeading(doc, 'Living Expenses by Category', currentY, margin)
@@ -481,8 +521,49 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
       currentY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18
     }
 
-    // 2. Living Expenses by Category
-    const expenseCategories = analysis.categoryTotals.filter((c) => c.type !== 'investment')
+    // 2. Income by Category
+    const incomeCategories = analysis.categoryTotals.filter((c) => c.type === 'income')
+    if (incomeCategories.length > 0) {
+      if (currentY > pageHeight - 140) {
+        doc.addPage()
+        currentY = 44
+      }
+      currentY = drawSectionHeading(doc, 'Income by Category', currentY, margin)
+      autoTable(doc, {
+        startY: currentY,
+        margin: { left: margin, right: margin },
+        head: [['Category', 'Regular', 'One-Time', 'Total']],
+        body: incomeCategories.map((c) => [
+          c.category,
+          formatPdfINR(c.regularTotal ?? c.total),
+          formatPdfINR(c.oneTimeTotal ?? 0),
+          formatPdfINR(c.total),
+        ]),
+        foot: [
+          [
+            'Total Income',
+            formatPdfINR(analysis.regularIncome ?? 0),
+            formatPdfINR(analysis.oneTimeIncome ?? 0),
+            formatPdfINR(analysis.totalIncome ?? 0),
+          ],
+        ],
+        theme: 'grid',
+        styles: { fontSize: 8, cellPadding: 4.5, textColor: [30, 41, 59] },
+        headStyles: { fillColor: [240, 249, 255], textColor: [3, 105, 161], fontStyle: 'bold' },
+        footStyles: { fillColor: [248, 250, 252], textColor: [3, 105, 161], fontStyle: 'bold' },
+        columnStyles: {
+          1: { halign: 'right' },
+          2: { halign: 'right' },
+          3: { halign: 'right', fontStyle: 'bold' },
+        },
+      })
+      currentY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18
+    }
+
+    // 3. Living Expenses by Category
+    const expenseCategories = analysis.categoryTotals.filter(
+      (c) => c.type !== 'investment' && c.type !== 'income'
+    )
     if (expenseCategories.length > 0) {
       if (currentY > pageHeight - 140) {
         doc.addPage()
@@ -584,7 +665,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
         head: [['Category', 'Type', 'Regular', 'One-Time', 'Total']],
         body: member.categories.map((c) => [
           c.category,
-          c.type === 'investment' ? 'Investment' : 'Expense',
+          c.type === 'income' ? 'Income' : c.type === 'investment' ? 'Investment' : 'Expense',
           formatPdfINR(c.regularTotal ?? c.total),
           formatPdfINR(c.oneTimeTotal ?? 0),
           formatPdfINR(c.total),
