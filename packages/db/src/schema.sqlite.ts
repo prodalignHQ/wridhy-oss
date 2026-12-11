@@ -140,6 +140,7 @@ export const financialAccounts = sqliteTable('financial_accounts', {
   cardKind: text('card_kind'),
   cardFirst4: text('card_first4'),
   cardLast4: text('card_last4'),
+  accountNumber: text('account_number'),
   pdfPassword: text('pdf_password'),
   currency: text('currency').notNull().default('INR'),
   isDeleted: integer('is_deleted', { mode: 'boolean' }).notNull().default(false),
@@ -191,6 +192,14 @@ export const categorizationRules = sqliteTable('categorization_rules', {
 
 // ─── Statements ───────────────────────────────────────────────────────────────
 
+export interface SkippedTransactionDetail {
+  date: string
+  description: string
+  amount: number
+  type: 'debit' | 'credit'
+  reason: string
+}
+
 export const statements = sqliteTable('statements', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -200,6 +209,7 @@ export const statements = sqliteTable('statements', {
   parsedCount: integer('parsed_count').notNull().default(0),
   importedCount: integer('imported_count').notNull().default(0),
   duplicatesSkipped: integer('duplicates_skipped').notNull().default(0),
+  skippedTransactions: text('skipped_transactions', { mode: 'json' }).$type<SkippedTransactionDetail[]>(),
   importedAt: integer('imported_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })
 

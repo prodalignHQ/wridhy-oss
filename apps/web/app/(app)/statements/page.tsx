@@ -8,6 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { UploadDropzone } from '@/components/statements/upload-dropzone'
 import { GmailSyncModal } from '@/components/statements/GmailSyncModal'
+import {
+  SkippedTransactionsDialog,
+  type SkippedTransactionDetail,
+} from '@/components/statements/SkippedTransactionsDialog'
 import { apiClient } from '@/lib/api'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { AmountBadge } from '@/components/ui/custom/AmountBadge'
@@ -21,6 +25,10 @@ interface FinancialAccount {
   accountType: string
   bankId: string
   bankName: string
+  hasPdfPassword?: boolean
+  isFamilyAccount?: boolean
+  isReadOnly?: boolean
+  ownerName?: string | null
 }
 
 interface Statement {
@@ -31,6 +39,7 @@ interface Statement {
   parsedCount: number
   importedCount: number
   duplicatesSkipped: number
+  skippedTransactions?: SkippedTransactionDetail[] | null
   importedAt: string
   account: { accountName: string; accountType: string; bankName: string }
 }
@@ -115,6 +124,7 @@ function StatementHistory({
   onDelete: (id: string) => void
 }) {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [skippedDialogStmt, setSkippedDialogStmt] = useState<Statement | null>(null)
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set())
 
   // Group statements by month
@@ -225,7 +235,20 @@ function StatementHistory({
                           {BANKS.find((b) => b.id === s.bankId)?.label ?? s.bankId}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-emerald-400">{s.importedCount}</td>
-                        <td className="px-4 py-3 text-right font-mono text-muted-foreground">{s.duplicatesSkipped}</td>
+                        <td className="px-4 py-3 text-right font-mono text-muted-foreground">
+                          {s.duplicatesSkipped > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setSkippedDialogStmt(s)}
+                              className="inline-flex items-center rounded px-1.5 py-0.5 text-amber-500 hover:text-amber-400 hover:bg-amber-500/10 underline decoration-dotted underline-offset-2 transition-colors cursor-pointer"
+                              title="View skipped transactions and reasons"
+                            >
+                              {s.duplicatesSkipped}
+                            </button>
+                          ) : (
+                            s.duplicatesSkipped
+                          )}
+                        </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {new Date(s.importedAt).toLocaleDateString('en-IN', {
                             day: '2-digit',
@@ -265,6 +288,18 @@ function StatementHistory({
           if (deleteTarget) onDelete(deleteTarget)
           setDeleteTarget(null)
         }}
+      />
+
+      <SkippedTransactionsDialog
+        open={!!skippedDialogStmt}
+        onOpenChange={(isOpen) => { if (!isOpen) setSkippedDialogStmt(null) }}
+        title={
+          skippedDialogStmt
+            ? `${skippedDialogStmt.account.accountName} (${formatMonth(skippedDialogStmt.statementMonth.slice(0, 7))})`
+            : undefined
+        }
+        skippedCount={skippedDialogStmt?.duplicatesSkipped ?? 0}
+        transactions={skippedDialogStmt?.skippedTransactions ?? []}
       />
     </div>
   )
@@ -529,6 +564,7 @@ export default function StatementsPage() {
                   {accounts.map((a) => (
                     <SelectItem key={a.id} value={a.id} className="text-foreground/90 focus:bg-muted">
                       {a.accountName} — {a.bankName} ({a.accountType === 'credit_card' ? 'Credit Card' : 'Bank'})
+                      {a.isFamilyAccount && a.ownerName ? ` · ${a.ownerName}` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>

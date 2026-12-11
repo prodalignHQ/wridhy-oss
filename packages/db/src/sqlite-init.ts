@@ -123,6 +123,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       card_kind TEXT,
       card_first4 TEXT,
       card_last4 TEXT,
+      account_number TEXT,
       pdf_password TEXT,
       currency TEXT NOT NULL DEFAULT 'INR',
       is_deleted INTEGER NOT NULL DEFAULT 0,
@@ -175,6 +176,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       parsed_count INTEGER NOT NULL DEFAULT 0,
       imported_count INTEGER NOT NULL DEFAULT 0,
       duplicates_skipped INTEGER NOT NULL DEFAULT 0,
+      skipped_transactions TEXT,
       imported_at INTEGER NOT NULL
     );
 
@@ -369,6 +371,8 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('financial_accounts', 'card_kind', 'TEXT')
   ensureColumn('financial_accounts', 'card_first4', 'TEXT')
   ensureColumn('financial_accounts', 'card_last4', 'TEXT')
+  ensureColumn('financial_accounts', 'account_number', 'TEXT')
   ensureColumn('financial_accounts', 'pdf_password', 'TEXT')
   ensureColumn('gmail_connections', 'needs_reconnect', 'INTEGER NOT NULL DEFAULT 0')
+  ensureColumn('statements', 'skipped_transactions', 'TEXT')
 }

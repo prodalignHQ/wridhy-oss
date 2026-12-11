@@ -1,10 +1,11 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { db, gmailConnections, owners, financialAccounts } from '@momoney/db'
+import { db, gmailConnections, owners, financialAccounts, type SkippedTransactionDetail } from '@momoney/db'
 import { eq, and, inArray } from 'drizzle-orm'
 import { getParser, StatementPasswordError } from '@momoney/parsers'
 import { decryptSecret, encryptSecret, signOAuthState } from '../lib/crypto.js'
+import { getHouseholdAccessibleAccounts } from '../lib/household-accounts.js'
 import { buildStatementSearchQuery } from '../config/gmail-senders.js'
 import { importParsedStatement } from './statement-import.service.js'
 
@@ -221,7 +222,7 @@ function extractTextSnippet(part: GmailMessagePart | undefined, acc: string[] = 
   return acc.join(' ').slice(0, 2000)
 }
 
-async function getEligibleConnections(householdUserId: string) {
+async function getEligibleConnections(householdUserId: string, includeDisabledReconnect = false) {
   const householdOwners = await db.query.owners.findMany({
     where: eq(owners.userId, householdUserId),
   })
@@ -234,10 +235,12 @@ async function getEligibleConnections(householdUserId: string) {
   }
 
   return db.query.gmailConnections.findMany({
-    where: and(
-      inArray(gmailConnections.userId, Array.from(eligibleUserIds)),
-      eq(gmailConnections.isEnabled, true)
-    ),
+    where: includeDisabledReconnect
+      ? inArray(gmailConnections.userId, Array.from(eligibleUserIds))
+      : and(
+          inArray(gmailConnections.userId, Array.from(eligibleUserIds)),
+          eq(gmailConnections.isEnabled, true)
+        ),
   })
 }
 
@@ -334,18 +337,24 @@ export async function scanHouseholdGmailForMonth(params: {
   const beforeStr = `${nextMonthDate.getUTCFullYear()}/${String(nextMonthDate.getUTCMonth() + 1).padStart(2, '0')}/01`
   const query = buildStatementSearchQuery(afterStr, beforeStr)
 
-  const connections = await getEligibleConnections(householdUserId)
+  const allConnections = await getEligibleConnections(householdUserId, true)
+  const needsReconnectEmails: string[] = []
+  const connections = allConnections.filter((conn) => {
+    if (conn.needsReconnect) {
+      needsReconnectEmails.push(conn.googleEmail)
+      return false
+    }
+    return conn.isEnabled
+  })
+
   if (connections.length === 0) {
-    return { candidates: [], sourcesScanned: 0, needsReconnectEmails: [] }
+    return { candidates: [], sourcesScanned: 0, needsReconnectEmails }
   }
 
-  const allAccounts = await db.query.financialAccounts.findMany({
-    where: and(eq(financialAccounts.userId, householdUserId), eq(financialAccounts.isDeleted, false)),
-  })
+  const allAccounts = await getHouseholdAccessibleAccounts(householdUserId)
   const targetAccounts = accountId ? allAccounts.filter((a) => a.id === accountId) : allAccounts
 
   const candidates: GmailScanCandidate[] = []
-  const needsReconnectEmails: string[] = []
   let sourcesScanned = 0
 
   for (const conn of connections) {
@@ -362,7 +371,7 @@ export async function scanHouseholdGmailForMonth(params: {
 
     const listUrl = new URL('https://gmail.googleapis.com/gmail/v1/users/me/messages')
     listUrl.searchParams.set('q', query)
-    listUrl.searchParams.set('maxResults', '30')
+    listUrl.searchParams.set('maxResults', '100')
 
     const listRes = await fetch(listUrl, {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -473,6 +482,7 @@ export interface GmailImportItemResult {
   statementMonth?: string
   importedCount?: number
   duplicatesSkipped?: number
+  skippedTransactions?: SkippedTransactionDetail[]
 }
 
 /**
@@ -487,9 +497,7 @@ export async function importSelectedGmailAttachments(
   const eligibleConnections = await getEligibleConnections(householdUserId)
   const connMap = new Map(eligibleConnections.map((c) => [c.id, c]))
 
-  const userAccounts = await db.query.financialAccounts.findMany({
-    where: and(eq(financialAccounts.userId, householdUserId), eq(financialAccounts.isDeleted, false)),
-  })
+  const userAccounts = await getHouseholdAccessibleAccounts(householdUserId)
   const accountMap = new Map(userAccounts.map((a) => [a.id, a]))
 
   const results: GmailImportItemResult[] = []
@@ -556,7 +564,7 @@ export async function importSelectedGmailAttachments(
         continue
       }
 
-      if (item.password?.trim() && item.savePassword) {
+      if (item.password?.trim() && item.savePassword && account.userId === householdUserId) {
         await db
           .update(financialAccounts)
           .set({ pdfPassword: encryptSecret(item.password.trim()), updatedAt: new Date() })
@@ -580,6 +588,7 @@ export async function importSelectedGmailAttachments(
         statementMonth: imported.statementMonth,
         importedCount: imported.importedCount,
         duplicatesSkipped: imported.duplicatesSkipped,
+        skippedTransactions: imported.skippedTransactions,
       })
     } catch (err: any) {
       if (err instanceof StatementPasswordError) {

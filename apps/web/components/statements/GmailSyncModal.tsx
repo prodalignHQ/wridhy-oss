@@ -10,6 +10,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
+  SkippedTransactionsDialog,
+  type SkippedTransactionDetail,
+} from '@/components/statements/SkippedTransactionsDialog'
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -25,6 +29,9 @@ interface FinancialAccount {
   bankId: string
   bankName: string
   hasPdfPassword?: boolean
+  isFamilyAccount?: boolean
+  isReadOnly?: boolean
+  ownerName?: string | null
 }
 
 interface ScanCandidate {
@@ -54,6 +61,7 @@ interface ImportResultItem {
   statementMonth?: string
   importedCount?: number
   duplicatesSkipped?: number
+  skippedTransactions?: SkippedTransactionDetail[]
 }
 
 interface GmailSyncModalProps {
@@ -81,6 +89,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
   const [passwordByKey, setPasswordByKey] = useState<Record<string, string>>({})
   const [savePasswordByKey, setSavePasswordByKey] = useState<Record<string, boolean>>({})
   const [resultsByKey, setResultsByKey] = useState<Record<string, ImportResultItem>>({})
+  const [skippedModalItem, setSkippedModalItem] = useState<ImportResultItem | null>(null)
 
   const itemKey = (c: ScanCandidate) => `${c.connectionId}:${c.messageId}:${c.attachmentId}`
 
@@ -142,17 +151,19 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
       .filter((c) => selectedKeys.has(itemKey(c)))
       .map((c) => {
         const k = itemKey(c)
+        const targetAccId = accountByKey[k] || ''
+        const targetAcc = accounts.find((a) => a.id === targetAccId)
         return {
           connectionId: c.connectionId,
           messageId: c.messageId,
           attachmentId: c.attachmentId,
           filename: c.filename,
-          accountId: accountByKey[k] || '',
+          accountId: targetAccId,
           subject: c.subject,
           fromEmail: c.fromEmail,
           receivedAt: c.receivedAt,
           ...(passwordByKey[k]?.trim() ? { password: passwordByKey[k].trim() } : {}),
-          savePassword: savePasswordByKey[k] ?? true,
+          savePassword: targetAcc?.isReadOnly ? false : (savePasswordByKey[k] ?? true),
         }
       })
 
@@ -235,6 +246,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                 {accounts.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
                     {a.accountName}
+                    {a.isFamilyAccount && a.ownerName ? ` (${a.ownerName})` : ''}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -316,6 +328,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                         {accounts.map((a) => (
                           <SelectItem key={a.id} value={a.id} className="text-xs">
                             {a.accountName} ({a.bankName})
+                            {a.isFamilyAccount && a.ownerName ? ` · ${a.ownerName}` : ''}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -330,14 +343,16 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                           onChange={(e) => setPasswordByKey((prev) => ({ ...prev, [k]: e.target.value }))}
                           className="h-8 text-xs bg-background border-border max-w-[160px]"
                         />
-                        <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={savePasswordByKey[k] ?? true}
-                            onChange={(e) => setSavePasswordByKey((prev) => ({ ...prev, [k]: e.target.checked }))}
-                          />
-                          Save
-                        </label>
+                        {!targetAcc?.isReadOnly && (
+                          <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={savePasswordByKey[k] ?? true}
+                              onChange={(e) => setSavePasswordByKey((prev) => ({ ...prev, [k]: e.target.checked }))}
+                            />
+                            Save
+                          </label>
+                        )}
                       </div>
                     )}
                   </div>
@@ -347,7 +362,20 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                       {res.status === 'imported' && (
                         <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Imported {res.importedCount} txns ({res.duplicatesSkipped} skipped) · Tagged to {res.statementMonth?.slice(0, 7)}
+                          Imported {res.importedCount} txns (
+                          {(res.duplicatesSkipped ?? 0) > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setSkippedModalItem(res)}
+                              className="text-amber-600 dark:text-amber-400 underline decoration-dotted underline-offset-2 hover:opacity-80 cursor-pointer"
+                              title="View skipped transactions and reasons"
+                            >
+                              {res.duplicatesSkipped} skipped
+                            </button>
+                          ) : (
+                            `${res.duplicatesSkipped ?? 0} skipped`
+                          )}
+                          ) · Tagged to {res.statementMonth?.slice(0, 7)}
                         </span>
                       )}
                       {res.status === 'locked' && (
@@ -382,6 +410,14 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      <SkippedTransactionsDialog
+        open={!!skippedModalItem}
+        onOpenChange={(isOpen) => { if (!isOpen) setSkippedModalItem(null) }}
+        title={skippedModalItem?.filename}
+        skippedCount={skippedModalItem?.duplicatesSkipped ?? 0}
+        transactions={skippedModalItem?.skippedTransactions ?? []}
+      />
     </Dialog>
   )
 }

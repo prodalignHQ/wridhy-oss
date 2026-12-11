@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto'
-import { db, statements, transactions, categories, categorizationRules, merchants } from '@momoney/db'
+import {
+  db,
+  statements,
+  transactions,
+  categories,
+  categorizationRules,
+  merchants,
+  type SkippedTransactionDetail,
+} from '@momoney/db'
 import { eq, and, isNull, or } from 'drizzle-orm'
 import type { ParsedTransaction } from '@momoney/parsers'
 import { categorize, getDefaultMerchants } from '@momoney/rules-engine'
@@ -9,10 +17,12 @@ export function computeDedupHash(
   date: Date,
   amount: number,
   description: string,
-  type?: 'debit' | 'credit'
+  type?: 'debit' | 'credit',
+  occurrenceIndex = 0
 ): string {
   const signedAmount = type === 'credit' ? -Math.abs(amount) : Math.abs(amount)
-  const key = `${accountId}|${date.toISOString()}|${signedAmount.toFixed(2)}|${description.slice(0, 50)}`
+  const baseKey = `${accountId}|${date.toISOString()}|${signedAmount.toFixed(2)}|${description}`
+  const key = occurrenceIndex > 0 ? `${baseKey}|#${occurrenceIndex}` : baseKey
   return createHash('sha256').update(key).digest('hex')
 }
 
@@ -35,6 +45,7 @@ export interface ImportStatementResult {
   parsedCount: number
   importedCount: number
   duplicatesSkipped: number
+  skippedTransactions: SkippedTransactionDetail[]
 }
 
 /**
@@ -63,11 +74,19 @@ export async function importParsedStatement(params: ImportStatementParams): Prom
     allCategories.map((cat) => [cat.id, { id: cat.id, name: cat.name, color: cat.color }])
   )
 
-  const withHashes = parsedTxns.map((txn) => ({
-    ...txn,
-    amount: Math.abs(txn.amount),
-    dedupHash: computeDedupHash(accountId, txn.date, txn.amount, txn.description, txn.type),
-  }))
+  const seenCounts = new Map<string, number>()
+  const withHashes = parsedTxns.map((txn) => {
+    const signedAmount = txn.type === 'credit' ? -Math.abs(txn.amount) : Math.abs(txn.amount)
+    const baseKey = `${accountId}|${txn.date.toISOString()}|${signedAmount.toFixed(2)}|${txn.description}`
+    const occurrenceIndex = seenCounts.get(baseKey) ?? 0
+    seenCounts.set(baseKey, occurrenceIndex + 1)
+
+    return {
+      ...txn,
+      amount: Math.abs(txn.amount),
+      dedupHash: computeDedupHash(accountId, txn.date, txn.amount, txn.description, txn.type, occurrenceIndex),
+    }
+  })
 
   let statementMonth: string
   if (providedStatementMonth) {
@@ -83,6 +102,7 @@ export async function importParsedStatement(params: ImportStatementParams): Prom
   let importedCount = 0
   let duplicatesSkipped = 0
   let statementId = ''
+  const skippedTransactions: SkippedTransactionDetail[] = []
 
   await db.transaction(async (tx) => {
     const [stmt] = await tx
@@ -158,16 +178,38 @@ export async function importParsedStatement(params: ImportStatementParams): Prom
           importedCount++
         } else {
           duplicatesSkipped++
+          const existing = await tx.query.transactions.findFirst({
+            where: eq(transactions.dedupHash, txnData.dedupHash),
+            columns: { id: true, statementId: true },
+          })
+          const reason =
+            existing?.statementId === stmt!.id
+              ? 'Duplicate of an earlier transaction in this same statement'
+              : 'Duplicate transaction already imported for this account'
+          skippedTransactions.push({
+            date: txnData.date.toISOString(),
+            description: txnData.description,
+            amount: Math.abs(txnData.amount),
+            type: txnData.type,
+            reason,
+          })
         }
       } catch (err) {
         console.error('Failed to insert transaction:', err)
         duplicatesSkipped++
+        skippedTransactions.push({
+          date: txnData.date.toISOString(),
+          description: txnData.description,
+          amount: Math.abs(txnData.amount),
+          type: txnData.type,
+          reason: err instanceof Error ? `Insert error: ${err.message}` : 'Failed to insert transaction',
+        })
       }
     }
 
     await tx
       .update(statements)
-      .set({ importedCount, duplicatesSkipped })
+      .set({ importedCount, duplicatesSkipped, skippedTransactions })
       .where(eq(statements.id, stmt!.id))
   })
 
@@ -177,5 +219,6 @@ export async function importParsedStatement(params: ImportStatementParams): Prom
     parsedCount,
     importedCount,
     duplicatesSkipped,
+    skippedTransactions,
   }
 }

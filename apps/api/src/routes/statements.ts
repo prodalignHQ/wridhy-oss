@@ -7,6 +7,7 @@ import { zValidator } from '@hono/zod-validator'
 import { getParser, listParsers, StatementPasswordError } from '@momoney/parsers'
 import { authMiddleware } from '../middleware/auth.js'
 import { importParsedStatement } from '../services/statement-import.service.js'
+import { findAccessibleAccount } from '../lib/household-accounts.js'
 
 export const statementsRoute = new Hono<{
   Variables: { userId: string }
@@ -175,10 +176,8 @@ statementsRoute.post('/upload', async (c) => {
     )
   }
 
-  // Verify account belongs to this user
-  const account = await db.query.financialAccounts.findFirst({
-    where: and(eq(financialAccounts.id, accountId), eq(financialAccounts.userId, userId)),
-  })
+  // Verify account belongs to this user or a linked household member
+  const account = await findAccessibleAccount(userId, accountId)
   if (!account) {
     return c.json(
       { success: false, error: { code: 'NOT_FOUND', message: 'Account not found' } },

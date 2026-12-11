@@ -6,6 +6,7 @@ import { zValidator } from '@hono/zod-validator'
 import { eq, and } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
 import { encryptSecret } from '../lib/crypto.js'
+import { getHouseholdAccessibleAccounts, type AccessibleAccountMeta } from '../lib/household-accounts.js'
 
 export const accountsRoute = new Hono<{
   Variables: {
@@ -23,35 +24,50 @@ const insertAccountSchema = z.object({
   cardKind: z.string().max(40).optional().nullable(),
   cardFirst4: z.string().regex(/^\d{4}$/, 'Must be 4 digits').optional().nullable(),
   cardLast4: z.string().regex(/^\d{4}$/, 'Must be 4 digits').optional().nullable(),
+  accountNumber: z.string().regex(/^\d{8,32}$/, 'Must be 8 to 32 digits').optional().nullable(),
   pdfPassword: z.string().min(1).optional().nullable(),
   currency: z.string().default('INR'),
 })
 
 const updateAccountSchema = insertAccountSchema.partial()
 
-function sanitizeAccount(account: typeof financialAccounts.$inferSelect) {
-  const { pdfPassword, ...rest } = account
-  return { ...rest, hasPdfPassword: Boolean(pdfPassword) }
+function sanitizeAccount(
+  account: typeof financialAccounts.$inferSelect & Partial<AccessibleAccountMeta>
+) {
+  const { pdfPassword, accountNumber, ...rest } = account
+  return {
+    ...rest,
+    isFamilyAccount: account.isFamilyAccount ?? false,
+    isReadOnly: account.isReadOnly ?? false,
+    ownerId: account.ownerId ?? null,
+    ownerName: account.ownerName ?? null,
+    ownerColor: account.ownerColor ?? null,
+    hasPdfPassword: Boolean(pdfPassword),
+    hasAccountNumber: Boolean(accountNumber),
+  }
 }
 
 accountsRoute.get('/', async (c) => {
   const userId = c.get('userId')
-  const accounts = await db.query.financialAccounts.findMany({
-    where: and(eq(financialAccounts.userId, userId), eq(financialAccounts.isDeleted, false)),
-    orderBy: (accounts, { desc }) => [desc(accounts.createdAt)],
-  })
+  const accounts = await getHouseholdAccessibleAccounts(userId)
   return c.json({ success: true, data: accounts.map(sanitizeAccount) })
 })
 
 accountsRoute.post('/', zValidator('json', insertAccountSchema), async (c) => {
   try {
     const userId = c.get('userId')
-    const { pdfPassword, ...rest } = c.req.valid('json')
+    const { pdfPassword, accountNumber, ...rest } = c.req.valid('json')
+
+    const derivedFirst4 = rest.cardFirst4 ?? (accountNumber ? accountNumber.slice(0, 4) : null)
+    const derivedLast4 = rest.cardLast4 ?? (accountNumber ? accountNumber.slice(-4) : null)
 
     const [account] = await db
       .insert(financialAccounts)
       .values({
         ...rest,
+        cardFirst4: derivedFirst4,
+        cardLast4: derivedLast4,
+        ...(accountNumber ? { accountNumber: encryptSecret(accountNumber) } : {}),
         ...(pdfPassword ? { pdfPassword: encryptSecret(pdfPassword) } : {}),
         userId,
       })
@@ -76,11 +92,18 @@ accountsRoute.post('/', zValidator('json', insertAccountSchema), async (c) => {
 accountsRoute.patch('/:id', zValidator('json', updateAccountSchema), async (c) => {
   const userId = c.get('userId')
   const accountId = c.req.param('id')
-  const { pdfPassword, ...rest } = c.req.valid('json')
+  const { pdfPassword, accountNumber, ...rest } = c.req.valid('json')
 
   const updateValues: Record<string, unknown> = {
     ...rest,
     updatedAt: new Date(),
+  }
+  if (accountNumber !== undefined) {
+    updateValues['accountNumber'] = accountNumber ? encryptSecret(accountNumber) : null
+    if (accountNumber) {
+      updateValues['cardFirst4'] = rest.cardFirst4 ?? accountNumber.slice(0, 4)
+      updateValues['cardLast4'] = rest.cardLast4 ?? accountNumber.slice(-4)
+    }
   }
   if (pdfPassword !== undefined) {
     updateValues['pdfPassword'] = pdfPassword ? encryptSecret(pdfPassword) : null
