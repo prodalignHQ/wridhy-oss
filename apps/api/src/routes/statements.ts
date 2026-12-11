@@ -246,6 +246,79 @@ statementsRoute.post('/upload', async (c) => {
   }, 201)
 })
 
+// ─── GET /v1/statements/:id/transactions ─────────────────────────────────────
+
+statementsRoute.get('/:id/transactions', async (c) => {
+  const userId = c.get('userId')
+  const statementId = c.req.param('id')
+
+  const statement = await db.query.statements.findFirst({
+    where: and(eq(statements.id, statementId), eq(statements.userId, userId)),
+  })
+
+  if (!statement) {
+    return c.json(
+      { success: false, error: { code: 'NOT_FOUND', message: 'Statement not found' } },
+      404
+    )
+  }
+
+  const rows = await db.query.transactions.findMany({
+    where: and(eq(transactions.statementId, statementId), eq(transactions.userId, userId)),
+    orderBy: [desc(transactions.date), desc(transactions.createdAt), desc(transactions.id)],
+    with: {
+      category: {
+        columns: { id: true, name: true, color: true, icon: true },
+      },
+    },
+  })
+
+  return c.json({ success: true, data: rows })
+})
+
+// ─── PATCH /v1/statements/:id ────────────────────────────────────────────────
+
+const updateStatementSchema = z.object({
+  statementMonth: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/, 'Invalid month format (expected YYYY-MM or YYYY-MM-DD)'),
+})
+
+statementsRoute.patch('/:id', zValidator('json', updateStatementSchema), async (c) => {
+  const userId = c.get('userId')
+  const statementId = c.req.param('id')
+  const { statementMonth } = c.req.valid('json')
+
+  const existing = await db.query.statements.findFirst({
+    where: and(eq(statements.id, statementId), eq(statements.userId, userId)),
+  })
+
+  if (!existing) {
+    return c.json(
+      { success: false, error: { code: 'NOT_FOUND', message: 'Statement not found' } },
+      404
+    )
+  }
+
+  const normalizedMonth = `${statementMonth.slice(0, 7)}-01`
+
+  await db
+    .update(statements)
+    .set({ statementMonth: normalizedMonth })
+    .where(and(eq(statements.id, statementId), eq(statements.userId, userId)))
+
+  const updated = await db.query.statements.findFirst({
+    where: and(eq(statements.id, statementId), eq(statements.userId, userId)),
+    with: {
+      account: {
+        columns: { accountName: true, accountType: true, bankName: true },
+      },
+    },
+  })
+
+  return c.json({ success: true, data: updated })
+})
+
 // ─── DELETE /v1/statements/:id ───────────────────────────────────────────────
 
 statementsRoute.delete('/:id', async (c) => {

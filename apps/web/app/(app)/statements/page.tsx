@@ -12,6 +12,7 @@ import {
   SkippedTransactionsDialog,
   type SkippedTransactionDetail,
 } from '@/components/statements/SkippedTransactionsDialog'
+import { ImportedTransactionsDialog } from '@/components/statements/ImportedTransactionsDialog'
 import { apiClient } from '@/lib/api'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { AmountBadge } from '@/components/ui/custom/AmountBadge'
@@ -119,12 +120,16 @@ function PreviewTable({ rows, totalCount }: { rows: PreviewRow[]; totalCount: nu
 function StatementHistory({
   statements,
   onDelete,
+  onUpdateMonth,
 }: {
   statements: Statement[]
   onDelete: (id: string) => void
+  onUpdateMonth: (id: string, month: string) => Promise<void>
 }) {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
   const [skippedDialogStmt, setSkippedDialogStmt] = useState<Statement | null>(null)
+  const [importedDialogStmt, setImportedDialogStmt] = useState<Statement | null>(null)
+  const [updatingMonthId, setUpdatingMonthId] = useState<string | null>(null)
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set())
 
   // Group statements by month
@@ -221,6 +226,7 @@ function StatementHistory({
                     <tr className="border-b border-border bg-card/30">
                       <th className="text-left px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Account</th>
                       <th className="text-left px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Bank</th>
+                      <th className="text-left px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Tagged Month</th>
                       <th className="text-right px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Imported</th>
                       <th className="text-right px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Skipped</th>
                       <th className="text-left px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Imported On</th>
@@ -234,7 +240,41 @@ function StatementHistory({
                         <td className="px-4 py-3 text-muted-foreground">
                           {BANKS.find((b) => b.id === s.bankId)?.label ?? s.bankId}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono text-emerald-400">{s.importedCount}</td>
+                        <td className="px-4 py-3">
+                          <input
+                            type="month"
+                            value={s.statementMonth.slice(0, 7)}
+                            disabled={updatingMonthId === s.id}
+                            onChange={async (e) => {
+                              const nextMonth = e.target.value
+                              if (!nextMonth || !/^\d{4}-\d{2}$/.test(nextMonth) || nextMonth === s.statementMonth.slice(0, 7)) {
+                                return
+                              }
+                              setUpdatingMonthId(s.id)
+                              try {
+                                await onUpdateMonth(s.id, nextMonth)
+                              } finally {
+                                setUpdatingMonthId(null)
+                              }
+                            }}
+                            aria-label={`Change tagged month for ${s.account.accountName}`}
+                            className="bg-muted/60 hover:bg-muted border border-border rounded-md px-2 py-1 text-xs text-foreground/90 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 cursor-pointer"
+                          />
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-emerald-400">
+                          {s.importedCount > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setImportedDialogStmt(s)}
+                              className="inline-flex items-center rounded px-1.5 py-0.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 underline decoration-dotted underline-offset-2 transition-colors cursor-pointer"
+                              title="View imported transactions"
+                            >
+                              {s.importedCount}
+                            </button>
+                          ) : (
+                            s.importedCount
+                          )}
+                        </td>
                         <td className="px-4 py-3 text-right font-mono text-muted-foreground">
                           {s.duplicatesSkipped > 0 ? (
                             <button
@@ -300,6 +340,18 @@ function StatementHistory({
         }
         skippedCount={skippedDialogStmt?.duplicatesSkipped ?? 0}
         transactions={skippedDialogStmt?.skippedTransactions ?? []}
+      />
+
+      <ImportedTransactionsDialog
+        open={!!importedDialogStmt}
+        onOpenChange={(isOpen) => { if (!isOpen) setImportedDialogStmt(null) }}
+        statementId={importedDialogStmt?.id ?? null}
+        title={
+          importedDialogStmt
+            ? `${importedDialogStmt.account.accountName} (${formatMonth(importedDialogStmt.statementMonth.slice(0, 7))})`
+            : undefined
+        }
+        importedCount={importedDialogStmt?.importedCount ?? 0}
       />
     </div>
   )
@@ -486,6 +538,19 @@ export default function StatementsPage() {
       toast.success('Statement deleted')
     } catch {
       toast.error('Failed to delete statement')
+    }
+  }
+
+  const handleUpdateMonth = async (id: string, month: string) => {
+    try {
+      const updated = await apiClient.fetch<Statement>(`/v1/statements/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ statementMonth: `${month}-01` }),
+      })
+      setStatements((prev) => prev.map((s) => (s.id === id ? updated : s)))
+      toast.success('Statement month updated')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update statement month')
     }
   }
 
@@ -724,7 +789,7 @@ export default function StatementsPage() {
       </div>
 
       {/* History */}
-      <StatementHistory statements={statements} onDelete={handleDelete} />
+      <StatementHistory statements={statements} onDelete={handleDelete} onUpdateMonth={handleUpdateMonth} />
 
       {/* Empty history */}
       {statements.length === 0 && !isImporting && (
