@@ -16,6 +16,7 @@ import { useAuthStore } from '@/lib/store/auth.store'
 import { isLocalMode } from '@/lib/local-mode'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
 import { buildAuthPathWithRedirect, getSafeRedirectPath } from '@/lib/redirect'
+import { saveInviteTokenFromRedirect } from '@/lib/household-invite'
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -45,6 +46,10 @@ function LoginForm() {
       email: prefilledEmail,
     },
   })
+
+  useEffect(() => {
+    saveInviteTokenFromRedirect(redirectParam)
+  }, [redirectParam])
 
   useEffect(() => {
     if (verificationState === 'sent') {

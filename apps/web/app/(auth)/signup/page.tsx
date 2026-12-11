@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/lib/store/auth.store'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
 import { buildAuthPathWithRedirect } from '@/lib/redirect'
+import { saveInviteTokenFromRedirect } from '@/lib/household-invite'
 
 const signupSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -43,6 +44,10 @@ function SignupForm() {
   } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
   })
+
+  useEffect(() => {
+    saveInviteTokenFromRedirect(redirectParam)
+  }, [redirectParam])
 
   // Standalone binary has no accounts — skip straight to the app.
   useEffect(() => {

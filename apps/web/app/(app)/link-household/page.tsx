@@ -7,20 +7,18 @@ import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-
-interface InviteDetails {
-  ownerName: string
-  inviterName: string
-  inviterEmail: string
-  expiresAt: string
-}
+import {
+  clearPendingHouseholdInvite,
+  savePendingHouseholdInviteToken,
+  type HouseholdInviteDetails,
+} from '@/lib/household-invite'
 
 function LinkHouseholdContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const token = searchParams.get('token') ?? ''
 
-  const [invite, setInvite] = useState<InviteDetails | null>(null)
+  const [invite, setInvite] = useState<HouseholdInviteDetails | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [shareGmailSync, setShareGmailSync] = useState(true)
@@ -33,11 +31,16 @@ function LinkHouseholdContent() {
       return
     }
 
+    savePendingHouseholdInviteToken(token)
+
     ;(async () => {
       try {
-        const data = await apiClient.fetch<InviteDetails>(`/v1/owners/invite/${encodeURIComponent(token)}`)
+        const data = await apiClient.fetch<HouseholdInviteDetails>(`/v1/owners/invite/${encodeURIComponent(token)}`)
         setInvite(data)
       } catch (err: any) {
+        if (err?.status === 400 || err?.status === 404) {
+          clearPendingHouseholdInvite()
+        }
         setError(err?.message || 'Invite is invalid or expired.')
       } finally {
         setLoading(false)
@@ -52,6 +55,7 @@ function LinkHouseholdContent() {
         method: 'POST',
         body: JSON.stringify({ token, shareGmailSync }),
       })
+      clearPendingHouseholdInvite()
       toast.success('Household profile linked!')
       router.push('/dashboard?profile=connectors')
     } catch (err: any) {

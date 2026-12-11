@@ -1,13 +1,20 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, Lock, Pencil, Link2, Copy, Check, Mail, Loader2 } from 'lucide-react'
+import { Plus, Trash2, Lock, Pencil, Link2, Copy, Check, Mail, Loader2, CheckCircle2 } from 'lucide-react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { apiClient } from '@/lib/api'
+import {
+  clearPendingHouseholdInvite,
+  fetchHouseholdInviteDetails,
+  getPendingHouseholdInviteToken,
+  HOUSEHOLD_INVITE_EVENT,
+  type HouseholdInviteDetails,
+} from '@/lib/household-invite'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -81,6 +88,9 @@ export function HouseholdTab() {
   const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [inviteDialog, setInviteDialog] = useState<{ ownerName: string; inviteUrl: string } | null>(null)
   const [copiedInvite, setCopiedInvite] = useState(false)
+  const [pendingInvite, setPendingInvite] = useState<{ token: string; details: HouseholdInviteDetails } | null>(null)
+  const [shareGmailSync, setShareGmailSync] = useState(true)
+  const [acceptingInvite, setAcceptingInvite] = useState(false)
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm<OwnerFormValues>({
     resolver: zodResolver(ownerSchema),
@@ -96,6 +106,53 @@ export function HouseholdTab() {
   useEffect(() => {
     fetchOwners()
   }, [])
+
+  useEffect(() => {
+    const loadPendingInvite = async () => {
+      const token = getPendingHouseholdInviteToken()
+      if (!token) {
+        setPendingInvite(null)
+        return
+      }
+      try {
+        const details = await fetchHouseholdInviteDetails(token)
+        setPendingInvite(details ? { token, details } : null)
+      } catch {
+        // Transient error: keep existing state
+      }
+    }
+
+    loadPendingInvite()
+    window.addEventListener(HOUSEHOLD_INVITE_EVENT, loadPendingInvite)
+    return () => {
+      window.removeEventListener(HOUSEHOLD_INVITE_EVENT, loadPendingInvite)
+    }
+  }, [])
+
+  const handleAcceptPendingInvite = async () => {
+    if (!pendingInvite) return
+    setAcceptingInvite(true)
+    try {
+      await apiClient.fetch('/v1/owners/accept-invite', {
+        method: 'POST',
+        body: JSON.stringify({ token: pendingInvite.token, shareGmailSync }),
+      })
+      clearPendingHouseholdInvite()
+      setPendingInvite(null)
+      toast.success('Household profile linked!')
+      fetchOwners()
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to accept invite')
+    } finally {
+      setAcceptingInvite(false)
+    }
+  }
+
+  const handleDeclinePendingInvite = () => {
+    clearPendingHouseholdInvite()
+    setPendingInvite(null)
+    toast.info('Household invitation cleared')
+  }
 
   const fetchOwners = async () => {
     try {
@@ -210,6 +267,45 @@ export function HouseholdTab() {
           Add Person
         </Button>
       </div>
+
+      {pendingInvite && (
+        <Card className="p-4 border-primary/30 bg-primary/5 space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+              <Link2 className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold text-foreground">Pending Household Invitation</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {pendingInvite.details.inviterName} ({pendingInvite.details.inviterEmail}) invited you to link as{' '}
+                <strong className="text-foreground">{pendingInvite.details.ownerName}</strong>.
+              </p>
+            </div>
+          </div>
+
+          <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-border bg-background/70 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={shareGmailSync}
+              onChange={(e) => setShareGmailSync(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-border"
+            />
+            <span className="text-xs text-muted-foreground leading-relaxed">
+              Allow <strong className="text-foreground">{pendingInvite.details.inviterName}</strong> to sync statements from my connected Gmail (Opt-In)
+            </span>
+          </label>
+
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={handleDeclinePendingInvite} disabled={acceptingInvite}>
+              Decline
+            </Button>
+            <Button size="sm" onClick={handleAcceptPendingInvite} disabled={acceptingInvite} className="gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {acceptingInvite ? 'Linking...' : 'Accept & Link Profile'}
+            </Button>
+          </div>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {owners.map((owner) => (
