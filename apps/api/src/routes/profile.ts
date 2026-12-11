@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, isSqlite, users, accounts, gmailConnections } from '@momoney/db'
+import { db, isSqlite, users, accounts, gmailConnections, verifications } from '@momoney/db'
 import { auth } from '@momoney/db/auth'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
@@ -25,6 +25,10 @@ const updateProfileSchema = z.object({
     )
     .optional()
     .nullable(),
+})
+
+const deleteAccountSchema = z.object({
+  confirmEmail: z.string().trim().email('Please enter your account email address to confirm'),
 })
 
 profileRoute.get('/', async (c) => {
@@ -169,5 +173,95 @@ profileRoute.patch('/', zValidator('json', updateProfileSchema), async (c) => {
       emailChanged,
       requiresVerification,
     },
+  })
+})
+
+profileRoute.delete('/', zValidator('json', deleteAccountSchema), async (c) => {
+  const isLocalMode = isSqlite || process.env['MOMONEY_LOCAL_MODE'] === 'true'
+  if (isLocalMode) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'LOCAL_MODE_UNSUPPORTED',
+          message: 'Account deletion is not available in local standalone mode.',
+        },
+      },
+      400
+    )
+  }
+
+  const userId = c.get('userId')
+  const { confirmEmail } = c.req.valid('json')
+
+  const currentUser = await db.query.users.findFirst({
+    where: eq(users.id, userId),
+    columns: {
+      id: true,
+      email: true,
+    },
+  })
+
+  if (!currentUser) {
+    return c.json(
+      { success: false, error: { code: 'NOT_FOUND', message: 'User profile not found' } },
+      404
+    )
+  }
+
+  if (currentUser.email.toLowerCase() !== confirmEmail.toLowerCase()) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'EMAIL_MISMATCH',
+          message: 'The email address entered does not match your account email.',
+        },
+      },
+      400
+    )
+  }
+
+  // Sign out first so Better Auth invalidates the session and returns Set-Cookie headers to clear cookies
+  let signOutCookies: string[] = []
+  try {
+    const signOutRes = await auth.api.signOut({
+      headers: c.req.raw.headers,
+      asResponse: true,
+    })
+    signOutCookies = signOutRes.headers.getSetCookie?.() ?? []
+  } catch (err) {
+    console.warn('Failed to sign out before deleting account, continuing:', err)
+  }
+
+  const normalizedEmail = currentUser.email.toLowerCase()
+
+  const deleted = await db.transaction(async (tx) => {
+    await tx
+      .delete(verifications)
+      .where(sql`lower(${verifications.identifier}) = ${normalizedEmail}`)
+
+    const [deletedUser] = await tx
+      .delete(users)
+      .where(eq(users.id, userId))
+      .returning({ id: users.id })
+
+    return deletedUser
+  })
+
+  if (!deleted) {
+    return c.json(
+      { success: false, error: { code: 'NOT_FOUND', message: 'User profile not found' } },
+      404
+    )
+  }
+
+  for (const cookie of signOutCookies) {
+    c.header('Set-Cookie', cookie, { append: true })
+  }
+
+  return c.json({
+    success: true,
+    data: { deleted: true },
   })
 })

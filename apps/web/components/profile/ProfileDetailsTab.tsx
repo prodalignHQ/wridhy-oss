@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CheckCircle2, Loader2, Mail, ShieldAlert, User as UserIcon } from 'lucide-react'
+import { CheckCircle2, Loader2, Mail, ShieldAlert, Trash2, User as UserIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
 import { authClient } from '@/lib/auth.client'
@@ -13,6 +13,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 interface UserProfile {
   id: string
@@ -52,6 +61,10 @@ export function ProfileDetailsTab({
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [linkingGoogle, setLinkingGoogle] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deleteConfirmEmail, setDeleteConfirmEmail] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const [name, setName] = useState(authUser?.name ?? '')
   const [email, setEmail] = useState(authUser?.email ?? '')
@@ -193,6 +206,33 @@ export function ProfileDetailsTab({
   }
 
   const isGoogleLinked = profile?.linkedProviders?.includes('google') ?? false
+  const canConfirmDelete =
+    profile !== null &&
+    deleteConfirmEmail.trim().toLowerCase() === profile.email.toLowerCase()
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!canConfirmDelete || deleting) return
+
+    setDeleteError(null)
+    setDeleting(true)
+    try {
+      await apiClient.fetch<{ deleted: boolean }>('/v1/profile', {
+        method: 'DELETE',
+        body: JSON.stringify({ confirmEmail: deleteConfirmEmail.trim() }),
+      })
+      toast.success('Your account has been permanently deleted.')
+      setUser(null)
+      setDeleteDialogOpen(false)
+      closeProfileModal()
+      window.location.href = '/login'
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to delete account'
+      setDeleteError(msg)
+      toast.error(msg)
+      setDeleting(false)
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -384,6 +424,102 @@ export function ProfileDetailsTab({
           </div>
         </div>
       )}
+
+      {!isLocalMode() && !isSetup && profile && (
+        <div className="pt-4 border-t border-border space-y-3">
+          <div>
+            <h3 className="text-sm font-medium text-destructive">Danger Zone</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Permanently delete your account and all associated financial data.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium text-foreground">Delete Account</p>
+              <p className="text-xs text-muted-foreground">
+                Removes your profile, statements, transactions, invoices, net worth, and salary data permanently.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="shrink-0"
+              onClick={() => {
+                setDeleteConfirmEmail('')
+                setDeleteError(null)
+                setDeleteDialogOpen(true)
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+              Delete Account
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <AlertDialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          if (deleting) return
+          setDeleteDialogOpen(open)
+          if (!open) {
+            setDeleteConfirmEmail('')
+            setDeleteError(null)
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <form onSubmit={handleDeleteAccount} className="space-y-4">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete account permanently?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. Your account and all associated data—including bank accounts, statements, transactions, invoices, net worth snapshots, salary records, and Gmail connections—will be permanently deleted.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            <div className="space-y-2">
+              <Label htmlFor="delete-confirm-email" className="text-xs font-medium">
+                Type <span className="font-mono text-foreground">{profile?.email}</span> to confirm
+              </Label>
+              <Input
+                id="delete-confirm-email"
+                type="email"
+                value={deleteConfirmEmail}
+                onChange={(e) => {
+                  setDeleteConfirmEmail(e.target.value)
+                  if (deleteError) setDeleteError(null)
+                }}
+                placeholder={profile?.email ?? 'you@example.com'}
+                autoComplete="off"
+                disabled={deleting}
+                className="bg-background border-border"
+              />
+              {deleteError && <p className="text-xs text-destructive">{deleteError}</p>}
+            </div>
+
+            <AlertDialogFooter>
+              <AlertDialogCancel type="button" disabled={deleting}>
+                Cancel
+              </AlertDialogCancel>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={!canConfirmDelete || deleting}
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    Deleting...
+                  </>
+                ) : (
+                  'Permanently Delete Account'
+                )}
+              </Button>
+            </AlertDialogFooter>
+          </form>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
