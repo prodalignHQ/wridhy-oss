@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { Mail, RefreshCw, Unplug, Link2, AlertCircle, Users } from 'lucide-react'
+import { Mail, RefreshCw, Unplug, Link2, AlertCircle, Users, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -41,7 +40,7 @@ interface GmailStatusData {
   sharedHouseholds: SharedHousehold[]
 }
 
-export default function GmailSettingsPage() {
+export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: () => void }) {
   const [status, setStatus] = useState<GmailStatusData | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -58,12 +57,6 @@ export default function GmailSettingsPage() {
 
   useEffect(() => {
     loadStatus()
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('connected') === '1') {
-      toast.success('Gmail connected (read-only) successfully')
-    } else if (params.get('error')) {
-      toast.error(`Gmail connection failed: ${params.get('error')}`)
-    }
   }, [])
 
   const handleConnect = async () => {
@@ -99,66 +92,72 @@ export default function GmailSettingsPage() {
   }
 
   if (loading) {
-    return <div className="text-sm text-muted-foreground p-6">Loading Gmail integration...</div>
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted-foreground py-8">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading connectors...
+      </div>
+    )
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Gmail Statement Sync</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Optional, read-only Gmail access to automatically fetch and tag bank &amp; credit card statements.
-          </p>
-        </div>
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-lg font-semibold text-foreground">Connectors</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Connect external accounts to automatically fetch bank &amp; credit card statements.
+        </p>
       </div>
 
       {!status?.oauthConfigured && (
-        <Card className="p-4 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-sm flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
+        <Card className="p-4 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-3">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
             <p className="font-medium">Google OAuth credentials not configured</p>
-            <p className="text-xs opacity-90 mt-0.5">
+            <p className="opacity-90 mt-0.5">
               Set <code className="font-mono">GOOGLE_CLIENT_ID</code> and <code className="font-mono">GOOGLE_CLIENT_SECRET</code> in <code className="font-mono">apps/api/.env</code> to enable connecting Gmail accounts.
             </p>
           </div>
         </Card>
       )}
 
-      {/* Your Opt-in Gmail Connection */}
-      <Card className="p-6 bg-card border-border space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Gmail Connector */}
+      <Card className="p-4 bg-card border-border space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+            <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
               <Mail className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-semibold text-foreground">Your Gmail Account (Opt-In)</h2>
-              <p className="text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-foreground">Gmail Statement Sync</h3>
+                <Badge variant="outline" className="text-[10px]">Read-only</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {status?.selfConnection
                   ? status.selfConnection.needsReconnect
                     ? `Authorization expired for ${status.selfConnection.googleEmail}. Please reconnect.`
-                    : `Connected as ${status.selfConnection.googleEmail} (read-only)`
-                  : 'Not connected. Connecting is completely optional.'}
+                    : `Connected as ${status.selfConnection.googleEmail}`
+                  : 'Optional. Connect Gmail to auto-fetch PDF statements.'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {status?.selfConnection?.needsReconnect && (
-              <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-2 bg-amber-600 hover:bg-amber-700 text-white">
-                <RefreshCw className="h-4 w-4" />
-                Reconnect Gmail
+              <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white">
+                <RefreshCw className="h-3.5 w-3.5" />
+                Reconnect
               </Button>
             )}
             {status?.selfConnection ? (
-              <Button variant="outline" size="sm" onClick={handleDisconnect} className="gap-2 text-rose-500 hover:text-rose-600">
-                <Unplug className="h-4 w-4" />
+              <Button variant="outline" size="sm" onClick={handleDisconnect} className="gap-1.5 text-rose-500 hover:text-rose-600">
+                <Unplug className="h-3.5 w-3.5" />
                 Disconnect
               </Button>
             ) : (
-              <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-2">
-                <Mail className="h-4 w-4" />
+              <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-1.5">
+                <Mail className="h-3.5 w-3.5" />
                 Connect Gmail
               </Button>
             )}
@@ -167,40 +166,38 @@ export default function GmailSettingsPage() {
       </Card>
 
       {/* Household Gmail Sources */}
-      <Card className="p-6 bg-card border-border space-y-4">
-        <div className="flex items-center justify-between">
+      <Card className="p-4 bg-card border-border space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-semibold text-foreground flex items-center gap-2">
+            <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
               <Users className="h-4 w-4 text-primary" />
               Household Gmail Sources
-            </h2>
+            </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Family members link their own Wridhy profile and opt in once—you can then pull statements without logging into their account.
+              Linked household members can opt in to share statement PDFs.
             </p>
           </div>
-          <Link href="/settings/owners">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-              <Link2 className="h-3.5 w-3.5" />
-              Manage Household
-            </Button>
-          </Link>
+          <Button variant="outline" size="sm" onClick={onSwitchToHousehold} className="gap-1.5 text-xs shrink-0">
+            <Link2 className="h-3.5 w-3.5" />
+            Manage Household
+          </Button>
         </div>
 
         <div className="divide-y divide-border">
           {status?.householdSources.map((src) => (
-            <div key={src.ownerId} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div key={src.ownerId} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-medium text-sm text-foreground">{src.name}</span>
                   {src.isDefault ? (
                     <Badge variant="outline" className="text-[10px]">You</Badge>
                   ) : src.isLinked ? (
                     <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
-                      Linked Wridhy User
+                      Linked Profile
                     </Badge>
                   ) : (
                     <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-400 border-amber-500/30">
-                      Unlinked (Legacy)
+                      Unlinked
                     </Badge>
                   )}
                   {src.needsReconnect && (
@@ -213,7 +210,7 @@ export default function GmailSettingsPage() {
                   {src.isDefault
                     ? (src.hasGmailConnected ? `Syncing ${src.googleEmail}` : 'Gmail not connected')
                     : !src.isLinked
-                      ? 'Link this member to a Wridhy profile in Household settings to enable Gmail sync.'
+                      ? 'Link this member in Household to enable Gmail sync.'
                       : !src.gmailSyncShared
                         ? 'Linked, but household Gmail sharing is not opted in.'
                         : src.hasGmailConnected
@@ -222,8 +219,8 @@ export default function GmailSettingsPage() {
                 </p>
               </div>
               {src.lastSyncedAt && (
-                <span className="text-[11px] text-muted-foreground">
-                  Last synced: {new Date(src.lastSyncedAt).toLocaleString()}
+                <span className="text-[11px] text-muted-foreground shrink-0">
+                  Last synced: {new Date(src.lastSyncedAt).toLocaleDateString()}
                 </span>
               )}
             </div>
@@ -231,13 +228,13 @@ export default function GmailSettingsPage() {
         </div>
       </Card>
 
-      {/* Households you are sharing with (if invited by someone else) */}
+      {/* Households you are sharing with */}
       {(status?.sharedHouseholds.length ?? 0) > 0 && (
-        <Card className="p-6 bg-card border-border space-y-3">
-          <h2 className="font-semibold text-foreground text-sm">Households You Share Statements With</h2>
+        <Card className="p-4 bg-card border-border space-y-3">
+          <h3 className="font-semibold text-foreground text-sm">Households You Share Statements With</h3>
           <div className="divide-y divide-border">
             {status!.sharedHouseholds.map((sh) => (
-              <div key={sh.ownerId} className="py-3 flex items-center justify-between gap-4">
+              <div key={sh.ownerId} className="py-2.5 flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-foreground">
                     {sh.householdOwnerName}&apos;s Household <span className="text-muted-foreground">({sh.memberName})</span>

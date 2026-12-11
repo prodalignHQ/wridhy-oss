@@ -1,0 +1,459 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Plus, Trash2, Lock, Pencil, Link2, Copy, Check, Mail, Loader2 } from 'lucide-react'
+import { z } from 'zod'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
+import { apiClient } from '@/lib/api'
+
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+
+interface Owner {
+  id: string
+  name: string
+  notes: string | null
+  color: string
+  isDefault: boolean
+  linkedUserId?: string | null
+  gmailSyncShared?: boolean
+  linkedUser?: { id: string; name: string; email: string } | null
+  hasGmailConnected?: boolean
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length >= 2 && parts[0] && parts[1]) {
+    return (parts[0][0]! + parts[1][0]!).toUpperCase()
+  }
+  return name.slice(0, 2).toUpperCase()
+}
+
+const colorMap: Record<string, string> = {
+  indigo: 'bg-primary/20 text-primary border-primary/30',
+  emerald: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
+  rose: 'bg-rose-500/20 text-rose-700 dark:text-rose-400 border-rose-500/30',
+  amber: 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30',
+  sky: 'bg-sky-500/20 text-sky-700 dark:text-sky-400 border-sky-500/30',
+  violet: 'bg-violet-500/20 text-violet-700 dark:text-violet-400 border-violet-500/30',
+}
+
+const ownerSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  notes: z.string().max(40, 'Notes must be 40 characters or less').optional(),
+})
+
+type OwnerFormValues = z.infer<typeof ownerSchema>
+
+export function HouseholdTab() {
+  const [owners, setOwners] = useState<Owner[]>([])
+  const [loading, setLoading] = useState(true)
+  const [isAddOpen, setIsAddOpen] = useState(false)
+  const [ownerToDelete, setOwnerToDelete] = useState<Owner | null>(null)
+  const [ownerToEdit, setOwnerToEdit] = useState<Owner | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editError, setEditError] = useState<string | null>(null)
+  const [isSavingEdit, setIsSavingEdit] = useState(false)
+  const [inviteDialog, setInviteDialog] = useState<{ ownerName: string; inviteUrl: string } | null>(null)
+  const [copiedInvite, setCopiedInvite] = useState(false)
+
+  const { register, handleSubmit, formState: { errors }, reset } = useForm<OwnerFormValues>({
+    resolver: zodResolver(ownerSchema),
+    defaultValues: { name: '', notes: '' },
+  })
+
+  useEffect(() => {
+    if (isAddOpen) {
+      reset({ name: '', notes: '' })
+    }
+  }, [isAddOpen, reset])
+
+  useEffect(() => {
+    fetchOwners()
+  }, [])
+
+  const fetchOwners = async () => {
+    try {
+      const data = await apiClient.fetch<Owner[]>('/v1/owners')
+      setOwners(data)
+    } catch {
+      toast.error('Failed to load household members')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGenerateInvite = async (owner: Owner) => {
+    try {
+      const data = await apiClient.fetch<{ inviteUrl: string }>(`/v1/owners/${owner.id}/invite`, {
+        method: 'POST',
+      })
+      setCopiedInvite(false)
+      setInviteDialog({ ownerName: owner.name, inviteUrl: data.inviteUrl })
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to generate invite link')
+    }
+  }
+
+  const handleCopyInvite = async () => {
+    if (!inviteDialog) return
+    await navigator.clipboard.writeText(inviteDialog.inviteUrl)
+    setCopiedInvite(true)
+    toast.success('Invite link copied to clipboard')
+  }
+
+  const handleOpenEdit = (owner: Owner) => {
+    setOwnerToEdit(owner)
+    setEditName(owner.name)
+    setEditError(null)
+  }
+
+  const onSubmitEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!ownerToEdit) return
+
+    const trimmed = editName.trim()
+    if (!trimmed) {
+      setEditError('Name is required')
+      return
+    }
+
+    setIsSavingEdit(true)
+    try {
+      const updated = await apiClient.fetch<Owner>(`/v1/owners/${ownerToEdit.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: trimmed }),
+      })
+      setOwners((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
+      toast.success('Name updated successfully')
+      setOwnerToEdit(null)
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to update name')
+    } finally {
+      setIsSavingEdit(false)
+    }
+  }
+
+  const onSubmitAdd = async (values: OwnerFormValues) => {
+    try {
+      await apiClient.fetch('/v1/owners', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      })
+      toast.success('Household member added')
+      setIsAddOpen(false)
+      reset()
+      fetchOwners()
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to add member')
+    }
+  }
+
+  const onDeleteConfirm = async () => {
+    if (!ownerToDelete) return
+    try {
+      await apiClient.fetch(`/v1/owners/${ownerToDelete.id}`, { method: 'DELETE' })
+      toast.success('Member removed')
+      setOwners((prev) => prev.filter((o) => o.id !== ownerToDelete.id))
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to remove member')
+    } finally {
+      setOwnerToDelete(null)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted-foreground py-8">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading household members...
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Household</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Manage people and linked profiles for splitting transactions and sharing statements.
+          </p>
+        </div>
+        <Button size="sm" onClick={() => setIsAddOpen(true)} className="gap-1.5 shrink-0">
+          <Plus className="h-3.5 w-3.5" />
+          Add Person
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {owners.map((owner) => (
+          <Card
+            key={owner.id}
+            className="relative group bg-card border-border rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-primary/30"
+          >
+            {!owner.isDefault && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-2 right-2 h-7 w-7 text-muted-foreground hover:text-rose-400 hover:bg-rose-950/20 opacity-0 group-hover:opacity-100 transition-all rounded-full shrink-0"
+                onClick={(e) => {
+                  e.preventDefault()
+                  setOwnerToDelete(owner)
+                }}
+                title="Remove member"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            )}
+
+            {owner.isDefault && (
+              <div className="absolute top-2 right-2 flex items-center gap-0.5">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-all rounded-full shrink-0"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    handleOpenEdit(owner)
+                  }}
+                  title="Change name"
+                  aria-label="Change name"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger className="h-7 w-7 flex items-center justify-center text-muted-foreground/40 cursor-default">
+                      <Lock size={13} />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">This is you (Default)</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+            )}
+
+            <div
+              className={cn(
+                'w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm border-2 mb-3 shrink-0',
+                colorMap[owner.color] || colorMap['indigo']
+              )}
+            >
+              {getInitials(owner.name)}
+            </div>
+
+            <div className="w-full">
+              {owner.isDefault ? (
+                <button
+                  type="button"
+                  onClick={() => handleOpenEdit(owner)}
+                  className="group/name inline-flex items-center justify-center gap-1.5 max-w-full px-2 py-0.5 rounded-lg hover:bg-muted/60 transition-colors cursor-pointer"
+                  title="Click to change name"
+                >
+                  <h3 className="font-semibold text-foreground text-sm tracking-tight truncate group-hover/name:text-primary transition-colors">
+                    {owner.name}
+                  </h3>
+                  <Pencil className="h-3 w-3 text-muted-foreground/70 group-hover/name:text-primary transition-colors shrink-0" />
+                </button>
+              ) : (
+                <h3 className="font-semibold text-foreground text-sm tracking-tight truncate">{owner.name}</h3>
+              )}
+              {owner.notes && (
+                <p className="text-xs text-muted-foreground mt-1 italic line-clamp-2 leading-relaxed px-1">
+                  {owner.notes}
+                </p>
+              )}
+
+              {!owner.isDefault && (
+                <div className="mt-3 pt-2.5 border-t border-border/60 w-full flex flex-col items-center gap-1.5">
+                  {owner.linkedUser ? (
+                    <>
+                      <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                        Linked · {owner.linkedUser.name}
+                      </Badge>
+                      {owner.gmailSyncShared && owner.hasGmailConnected && (
+                        <span className="inline-flex items-center gap-1 text-[10px] text-primary">
+                          <Mail className="h-3 w-3" /> Gmail Sync Shared
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGenerateInvite(owner)}
+                      className="h-7 text-[11px] gap-1.5"
+                    >
+                      <Link2 className="h-3 w-3" />
+                      Link Profile
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          </Card>
+        ))}
+
+        <button
+          type="button"
+          onClick={() => setIsAddOpen(true)}
+          className="group relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border p-4 min-h-[150px] text-center hover:border-primary/50 hover:bg-primary/5 transition-all duration-200 cursor-pointer"
+        >
+          <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-muted border border-muted-foreground/15 group-hover:bg-primary/10 group-hover:border-primary/25 transition-colors">
+            <Plus className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+          </div>
+          <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">Add Person</span>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">Split Expenses</p>
+        </button>
+      </div>
+
+      {/* Add Owner Modal */}
+      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+        <DialogContent className="sm:max-w-[400px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle>Add Household Member</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Add someone you split expenses with.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit(onSubmitAdd)} className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <Label htmlFor="household-add-name">Name</Label>
+              <Input id="household-add-name" placeholder="e.g. Priya" className="bg-background border-border" {...register('name')} />
+              {errors.name && <p className="text-rose-400 text-xs">{errors.name.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="household-add-notes">Notes</Label>
+              <Input
+                id="household-add-notes"
+                placeholder="Short note (max 40 chars)"
+                className="bg-background border-border"
+                {...register('notes')}
+              />
+              {errors.notes && <p className="text-rose-400 text-xs">{errors.notes.message}</p>}
+            </div>
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="ghost" onClick={() => setIsAddOpen(false)}>Cancel</Button>
+              <Button type="submit">Add Member</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Household Invite Link Modal */}
+      <Dialog open={Boolean(inviteDialog)} onOpenChange={(open) => !open && setInviteDialog(null)}>
+        <DialogContent className="sm:max-w-[460px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle>Link {inviteDialog?.ownerName} to a Profile</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Share this link with {inviteDialog?.ownerName}. They can sign in or create their own account, connect their Gmail (opt-in), and allow household statement sync.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2 pt-2">
+            <Input readOnly value={inviteDialog?.inviteUrl ?? ''} className="bg-background border-border text-xs font-mono" />
+            <Button type="button" variant="outline" size="icon" onClick={handleCopyInvite}>
+              {copiedInvite ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+            </Button>
+          </div>
+          <DialogFooter className="pt-2">
+            <Button type="button" onClick={() => setInviteDialog(null)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Change Name Modal (Default Owner) */}
+      <Dialog
+        open={!!ownerToEdit}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOwnerToEdit(null)
+            setEditError(null)
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-[400px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle>Change Name</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Update your household display name.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmitEdit} className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <Label htmlFor="household-edit-name">Name</Label>
+              <Input
+                id="household-edit-name"
+                value={editName}
+                onChange={(e) => {
+                  setEditName(e.target.value)
+                  if (editError) setEditError(null)
+                }}
+                placeholder="e.g. Rohan"
+                className="bg-background border-border"
+                autoFocus
+              />
+              {editError && <p className="text-rose-400 text-xs">{editError}</p>}
+            </div>
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setOwnerToEdit(null)}
+                disabled={isSavingEdit}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSavingEdit}>
+                {isSavingEdit ? 'Saving...' : 'Save'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!ownerToDelete} onOpenChange={() => setOwnerToDelete(null)}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {ownerToDelete?.name}?</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              This will remove them from your household. Any transactions previously assigned to them will be reassigned to you ({owners.find((o) => o.isDefault)?.name || 'Self'}).
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-muted text-foreground hover:bg-secondary hover:text-white border-border">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={onDeleteConfirm} className="bg-rose-500 hover:bg-rose-600 text-white">
+              Confirm Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}

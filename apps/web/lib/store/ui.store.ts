@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+export type ProfileModalTab = 'profile' | 'connectors' | 'household'
+
 interface UIState {
   isSidebarCollapsed: boolean
   toggleSidebar: () => void
@@ -8,6 +10,11 @@ interface UIState {
   isPrivacyMode: boolean
   togglePrivacyMode: () => void
   setPrivacyMode: (enabled: boolean) => void
+  isProfileModalOpen: boolean
+  profileModalTab: ProfileModalTab
+  openProfileModal: (tab?: ProfileModalTab) => void
+  closeProfileModal: () => void
+  setProfileModalTab: (tab: ProfileModalTab) => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -19,9 +26,19 @@ export const useUIStore = create<UIState>()(
       isPrivacyMode: false,
       togglePrivacyMode: () => set((state) => ({ isPrivacyMode: !state.isPrivacyMode })),
       setPrivacyMode: (enabled) => set({ isPrivacyMode: enabled }),
+      isProfileModalOpen: false,
+      profileModalTab: 'profile',
+      openProfileModal: (tab = 'profile') =>
+        set({ isProfileModalOpen: true, profileModalTab: tab }),
+      closeProfileModal: () => set({ isProfileModalOpen: false }),
+      setProfileModalTab: (tab) => set({ profileModalTab: tab }),
     }),
     {
       name: 'momoney-ui-storage',
+      partialize: (state) => ({
+        isSidebarCollapsed: state.isSidebarCollapsed,
+        isPrivacyMode: state.isPrivacyMode,
+      }),
     }
   )
 )

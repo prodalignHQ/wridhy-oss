@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Link2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
@@ -15,7 +15,7 @@ interface InviteDetails {
   expiresAt: string
 }
 
-export default function LinkHouseholdPage() {
+function LinkHouseholdContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const token = searchParams.get('token') ?? ''
@@ -53,7 +53,7 @@ export default function LinkHouseholdPage() {
         body: JSON.stringify({ token, shareGmailSync }),
       })
       toast.success('Household profile linked!')
-      router.push('/settings/gmail')
+      router.push('/dashboard?profile=connectors')
     } catch (err: any) {
       toast.error(err?.message || 'Failed to accept invite')
     } finally {
@@ -84,7 +84,7 @@ export default function LinkHouseholdPage() {
           <Link2 className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-lg font-semibold text-foreground">Link Your Wridhy Profile</h1>
+          <h1 className="text-lg font-semibold text-foreground">Link Your Profile</h1>
           <p className="text-xs text-muted-foreground">
             {invite.inviterName} ({invite.inviterEmail}) invited you to link as <strong>{invite.ownerName}</strong>.
           </p>
@@ -103,18 +103,26 @@ export default function LinkHouseholdPage() {
             Allow {invite.inviterName} to sync statements from my connected Gmail (Opt-In)
           </span>
           <span className="text-muted-foreground block">
-            If you connect your Gmail in Settings, {invite.inviterName} can pull your bank &amp; credit card statement PDFs into the shared household without needing to log into your account. You can revoke this anytime.
+            If you connect your Gmail in Profile → Connectors, {invite.inviterName} can pull your bank &amp; credit card statement PDFs into the shared household without needing to log into your account. You can revoke this anytime.
           </span>
         </div>
       </label>
 
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={() => router.push('/settings')}>Cancel</Button>
+        <Button variant="ghost" onClick={() => router.push('/dashboard')}>Cancel</Button>
         <Button onClick={handleAccept} disabled={submitting} className="gap-2">
           <CheckCircle2 className="h-4 w-4" />
           {submitting ? 'Linking...' : 'Accept & Link Profile'}
         </Button>
       </div>
     </Card>
+  )
+}
+
+export default function LinkHouseholdPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading invite...</div>}>
+      <LinkHouseholdContent />
+    </Suspense>
   )
 }

@@ -117,7 +117,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
       setAccountByKey(nextAccounts)
 
       if (data.sourcesScanned === 0) {
-        toast.info('No Gmail accounts connected. Connect Gmail in Settings first.')
+        toast.info('No Gmail accounts connected. Connect Gmail in Profile → Connectors first.')
       } else if (data.candidates.length === 0) {
         toast.info(`No "Statement" emails with PDF attachments found for ${month}.`)
       }

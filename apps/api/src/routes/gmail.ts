@@ -26,23 +26,23 @@ gmailRoute.get('/callback', async (c) => {
   const error = c.req.query('error')
 
   if (error) {
-    return c.redirect(`${webUrl}/settings/gmail?error=${encodeURIComponent(error)}`)
+    return c.redirect(`${webUrl}/dashboard?profile=connectors&error=${encodeURIComponent(error)}`)
   }
   if (!code || !state) {
-    return c.redirect(`${webUrl}/settings/gmail?error=missing_code`)
+    return c.redirect(`${webUrl}/dashboard?profile=connectors&error=missing_code`)
   }
 
   const parsedState = verifyOAuthState<{ userId: string }>(state)
   if (!parsedState?.userId) {
-    return c.redirect(`${webUrl}/settings/gmail?error=invalid_state`)
+    return c.redirect(`${webUrl}/dashboard?profile=connectors&error=invalid_state`)
   }
 
   try {
     await exchangeCodeAndSaveConnection(parsedState.userId, code)
-    return c.redirect(`${webUrl}/settings/gmail?connected=1`)
+    return c.redirect(`${webUrl}/dashboard?profile=connectors&connected=1`)
   } catch (err: any) {
     console.error('Gmail OAuth callback error:', err)
-    return c.redirect(`${webUrl}/settings/gmail?error=${encodeURIComponent(err?.message ?? 'oauth_failed')}`)
+    return c.redirect(`${webUrl}/dashboard?profile=connectors&error=${encodeURIComponent(err?.message ?? 'oauth_failed')}`)
   }
 })
 

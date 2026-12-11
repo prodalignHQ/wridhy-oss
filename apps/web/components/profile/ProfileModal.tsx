@@ -1,0 +1,160 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { User, Plug, Users } from 'lucide-react'
+import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
+import { useUIStore, type ProfileModalTab } from '@/lib/store/ui.store'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { ProfileDetailsTab } from './ProfileDetailsTab'
+import { ConnectorsTab } from './ConnectorsTab'
+import { HouseholdTab } from './HouseholdTab'
+
+const categories: Array<{
+  id: ProfileModalTab
+  label: string
+  icon: React.ElementType
+}> = [
+  { id: 'profile', label: 'Profile', icon: User },
+  { id: 'connectors', label: 'Connectors', icon: Plug },
+  { id: 'household', label: 'Household', icon: Users },
+]
+
+export function ProfileModal() {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  const {
+    isProfileModalOpen,
+    profileModalTab,
+    openProfileModal,
+    closeProfileModal,
+    setProfileModalTab,
+  } = useUIStore()
+  const [isProfileSetup, setIsProfileSetup] = useState(false)
+
+  useEffect(() => {
+    const profileParam = searchParams.get('profile')
+    const connectedParam = searchParams.get('connected')
+    const errorParam = searchParams.get('error')
+    const setupParam = searchParams.get('setup')
+
+    if (!profileParam && !connectedParam && !errorParam && !setupParam) return
+
+    if (setupParam === '1') {
+      setIsProfileSetup(true)
+    }
+
+    if (profileParam === 'profile' || profileParam === 'connectors' || profileParam === 'household') {
+      openProfileModal(profileParam)
+    } else if (connectedParam || errorParam) {
+      openProfileModal('connectors')
+    } else if (setupParam === '1') {
+      openProfileModal('profile')
+    }
+
+    if (connectedParam === '1') {
+      toast.success('Gmail connected (read-only) successfully')
+    } else if (errorParam) {
+      if (profileParam === 'profile') {
+        const lowerErr = errorParam.toLowerCase()
+        if (
+          lowerErr.includes('different_email') ||
+          lowerErr.includes('email_doesn') ||
+          lowerErr.includes('linking_different_emails')
+        ) {
+          toast.error('Please select the Google account matching your MoMoney email on file.')
+        } else {
+          toast.error(`Failed to link Google account: ${errorParam}`)
+        }
+      } else {
+        toast.error(`Gmail connection failed: ${errorParam}`)
+      }
+    }
+
+    const next = new URLSearchParams(searchParams.toString())
+    next.delete('profile')
+    next.delete('connected')
+    next.delete('error')
+    next.delete('setup')
+    const qs = next.toString()
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+  }, [pathname, router, searchParams, openProfileModal])
+
+  return (
+    <Dialog
+      open={isProfileModalOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          setIsProfileSetup(false)
+          closeProfileModal()
+        }
+      }}
+    >
+      <DialogContent className="sm:max-w-4xl w-[94vw] h-[min(640px,86vh)] p-0 gap-0 overflow-hidden bg-background border-border flex flex-col sm:flex-row">
+        <DialogDescription className="sr-only">
+          Manage your profile details, connectors, and household members.
+        </DialogDescription>
+
+        {/* Left Sidebar Categories */}
+        <aside className="sm:w-56 shrink-0 border-b sm:border-b-0 sm:border-r border-border bg-muted/30 p-3 flex flex-col gap-1">
+          <DialogTitle className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Account
+          </DialogTitle>
+          <nav className="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-x-visible">
+            {categories.map((cat) => {
+              const Icon = cat.icon
+              const active = profileModalTab === cat.id
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setProfileModalTab(cat.id)}
+                  className={cn(
+                    'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap text-left cursor-pointer',
+                    active
+                      ? 'bg-primary/12 text-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )}
+                >
+                  <Icon
+                    size={16}
+                    className={cn(
+                      'shrink-0',
+                      active ? 'text-primary' : 'text-muted-foreground'
+                    )}
+                  />
+                  <span>{cat.label}</span>
+                </button>
+              )
+            })}
+          </nav>
+        </aside>
+
+        {/* Right Content Pane */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-6">
+          {profileModalTab === 'profile' && (
+            <ProfileDetailsTab
+              isSetup={isProfileSetup}
+              onSetupComplete={() => {
+                setIsProfileSetup(false)
+                closeProfileModal()
+              }}
+            />
+          )}
+          {profileModalTab === 'connectors' && (
+            <ConnectorsTab onSwitchToHousehold={() => setProfileModalTab('household')} />
+          )}
+          {profileModalTab === 'household' && <HouseholdTab />}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

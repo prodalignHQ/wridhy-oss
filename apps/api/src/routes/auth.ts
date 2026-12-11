@@ -1,9 +1,16 @@
 import { Hono } from 'hono'
 import { auth } from '@momoney/db/auth'
-import { isSqlite } from '@momoney/db'
+import { db, isSqlite, users } from '@momoney/db'
 import { ensureLocalUserAndSeed, LOCAL_USER_ID, LOCAL_USER_EMAIL } from '@momoney/db/local-seed'
+import { eq } from 'drizzle-orm'
 
 export const authRoute = new Hono()
+
+authRoute.get('/providers', (c) => {
+  return c.json({
+    google: Boolean(process.env['GOOGLE_CLIENT_ID'] && process.env['GOOGLE_CLIENT_SECRET']),
+  })
+})
 
 authRoute.get('/get-session', async (c) => {
   const res = await auth.handler(c.req.raw)
@@ -16,12 +23,17 @@ authRoute.get('/get-session', async (c) => {
 
   if (isSqlite || process.env['MOMONEY_LOCAL_MODE'] === 'true') {
     await ensureLocalUserAndSeed()
+    const localUserRow = await db.query.users.findFirst({
+      where: eq(users.id, LOCAL_USER_ID),
+      columns: { id: true, email: true, name: true, emailVerified: true, image: true },
+    })
     return c.json({
-      user: {
+      user: localUserRow ?? {
         id: LOCAL_USER_ID,
         email: LOCAL_USER_EMAIL,
         name: 'Local User',
         emailVerified: true,
+        image: null,
       },
       session: {
         id: 'local-session',
