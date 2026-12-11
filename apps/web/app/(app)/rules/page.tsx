@@ -294,6 +294,7 @@ export default function RulesPage() {
   const [previewLoading, setPreviewLoading] = useState(false)
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
   const [priorityPopoverOpen, setPriorityPopoverOpen] = useState(false)
+  const [selectCreatedCategoryForRule, setSelectCreatedCategoryForRule] = useState(false)
   const [categorySearchQuery, setCategorySearchQuery] = useState('')
   const categorySearchInputRef = useRef<HTMLInputElement>(null)
 
@@ -429,7 +430,7 @@ export default function RulesPage() {
 
     setCategoryLoading(true)
     try {
-      await apiClient.fetch('/v1/categories', {
+      const created = await apiClient.fetch<Category>('/v1/categories', {
         method: 'POST',
         body: JSON.stringify({
           name: categoryName.trim(),
@@ -442,7 +443,11 @@ export default function RulesPage() {
       setCategoryName('')
       setCategoryType('expense')
       setCategoryDialogOpen(false)
-      fetchData()
+      if (selectCreatedCategoryForRule && created?.id) {
+        setFormCategoryId(created.id)
+        setSelectCreatedCategoryForRule(false)
+      }
+      await fetchData()
     } catch (err) {
       console.error('Failed to create category:', err)
       toast.error('Failed to create category')
@@ -903,12 +908,35 @@ export default function RulesPage() {
                           </button>
                         )
                       })}
-                      {filteredFormCategories.length === 0 && (
+                      {filteredFormCategories.length === 0 && !categorySearchQuery.trim() && (
                         <p className="text-xs text-muted-foreground text-center py-4">
                           No categories found
                         </p>
                       )}
                     </div>
+                    {categorySearchQuery.trim() &&
+                      !categories.some(
+                        (c) => c.name.trim().toLowerCase() === categorySearchQuery.trim().toLowerCase()
+                      ) && (
+                        <div className="pt-1.5 mt-1.5 border-t border-border">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCategoryName(categorySearchQuery.trim())
+                              setCategoryType('expense')
+                              setSelectCreatedCategoryForRule(true)
+                              setCategoryPickerOpen(false)
+                              setCategoryDialogOpen(true)
+                            }}
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-primary hover:bg-primary/10 transition-colors text-left cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">
+                              Create &ldquo;{categorySearchQuery.trim()}&rdquo;
+                            </span>
+                          </button>
+                        </div>
+                      )}
                   </PopoverContent>
                 </Popover>
               </div>
@@ -1085,29 +1113,62 @@ export default function RulesPage() {
       />
 
       {/* Category Dialog */}
-      <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
-        <DialogContent className="max-w-md bg-card border-border text-foreground">
-          <DialogHeader>
-            <DialogTitle>New Category</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Create a custom category for your rules
+      <Dialog
+        open={categoryDialogOpen}
+        onOpenChange={(open) => {
+          setCategoryDialogOpen(open)
+          if (!open) {
+            setSelectCreatedCategoryForRule(false)
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-[520px] grid-cols-[minmax(0,1fr)] overflow-hidden bg-card border-border text-foreground p-6 gap-5">
+          <DialogHeader className="pb-4 border-b border-border -mx-6 px-6">
+            <DialogTitle className="font-serif text-xl font-semibold tracking-tight">
+              New Category
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground text-sm">
+              Create a custom category for your rules and transactions.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
+          <div className="space-y-5 min-w-0">
+            {/* Category Name + Live Preview */}
             <div className="space-y-2">
-              <label className="text-sm text-muted-foreground">Category Name</label>
+              <div className="flex items-center justify-between gap-3">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Category Name
+                </label>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs text-muted-foreground shrink-0">Preview:</span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container border border-border text-xs max-w-[220px]">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: categoryColor }}
+                    />
+                    <span className="text-foreground font-medium truncate">
+                      {categoryName.trim() || 'Category Name'}
+                    </span>
+                    {categoryType !== 'expense' && (
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground font-medium uppercase tracking-wide shrink-0">
+                        {categoryType}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </div>
               <Input
                 value={categoryName}
                 onChange={(e) => setCategoryName(e.target.value)}
                 placeholder="e.g. Gifts, Mutual Funds, Salary"
-                className="bg-muted border-border"
+                className="h-10 bg-surface-container-lowest/80 dark:bg-background/70 border-border text-sm"
               />
             </div>
 
+            {/* Category Type 2x2 Cards */}
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
-                <label className="text-sm text-muted-foreground">Category Type</label>
+                <label className="text-xs font-medium text-muted-foreground">Category Type</label>
                 <Popover>
                   <PopoverTrigger
                     type="button"
@@ -1157,49 +1218,95 @@ export default function RulesPage() {
                   </PopoverContent>
                 </Popover>
               </div>
-              <Select
-                value={categoryType}
-                onValueChange={(v) => setCategoryType((v as 'expense' | 'investment' | 'income' | 'transfer') || 'expense')}
-              >
-                <SelectTrigger className="bg-muted border-border">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border">
-                  <SelectItem value="expense" className="text-foreground/90">
-                    Expense (Default)
-                  </SelectItem>
-                  <SelectItem value="investment" className="text-foreground/90">
-                    Investment / Savings (Tracked separately in Invoices & Insights)
-                  </SelectItem>
-                  <SelectItem value="income" className="text-foreground/90">
-                    Income
-                  </SelectItem>
-                  <SelectItem value="transfer" className="text-foreground/90">
-                    Transfer
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {(
+                  [
+                    {
+                      value: 'expense',
+                      title: 'Expense',
+                      description: 'Counts toward monthly spending',
+                    },
+                    {
+                      value: 'investment',
+                      title: 'Investment / Savings',
+                      description: 'Tracked as wealth, not spending',
+                    },
+                    {
+                      value: 'income',
+                      title: 'Income',
+                      description: 'Counts toward earnings & inflows',
+                    },
+                    {
+                      value: 'transfer',
+                      title: 'Transfer',
+                      description: 'Internal move, neutral to totals',
+                    },
+                  ] as const
+                ).map((option) => {
+                  const selected = categoryType === option.value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setCategoryType(option.value)}
+                      className={cn(
+                        'relative rounded-xl border p-3.5 text-left transition-all cursor-pointer',
+                        selected
+                          ? 'border-primary/80 bg-surface-container-high/50 dark:bg-surface-container-high/40 shadow-xs'
+                          : 'border-border bg-surface-container-low/50 dark:bg-surface-container/30 hover:bg-muted/40'
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-medium text-foreground">
+                          {option.title}
+                        </span>
+                        {selected && (
+                          <span className="w-4 h-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 mt-0.5">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {option.description}
+                      </p>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm text-muted-foreground">Color</label>
-              <div className="flex flex-wrap gap-2">
-                {PRESET_COLORS.map(color => (
-                  <button
-                    key={color}
-                    className={cn(
-                      "w-8 h-8 rounded-full border-2 transition-all",
-                      categoryColor === color ? "border-white scale-110" : "border-transparent"
-                    )}
-                    style={{ backgroundColor: color }}
-                    onClick={() => setCategoryColor(color)}
-                  />
-                ))}
+            {/* Badge Color */}
+            <div className="space-y-2.5">
+              <label className="text-xs font-medium text-muted-foreground block">
+                Badge Color
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                {PRESET_COLORS.map((color) => {
+                  const selected = categoryColor === color
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setCategoryColor(color)}
+                      aria-label={`Select color ${color}`}
+                      className={cn(
+                        'w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer',
+                        selected
+                          ? 'ring-2 ring-primary ring-offset-2 ring-offset-card scale-105'
+                          : 'hover:scale-105 opacity-90 hover:opacity-100'
+                      )}
+                      style={{ backgroundColor: color }}
+                    >
+                      {selected && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="-mx-6 -mb-6 px-6 py-4 border-t border-border flex flex-row items-center justify-end gap-2">
             <Button
               variant="outline"
               onClick={() => setCategoryDialogOpen(false)}
@@ -1209,8 +1316,8 @@ export default function RulesPage() {
             </Button>
             <Button
               onClick={handleCreateCategory}
-              disabled={!categoryName || categoryLoading}
-              className="bg-primary hover:bg-primary"
+              disabled={!categoryName.trim() || categoryLoading}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {categoryLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Create Category
