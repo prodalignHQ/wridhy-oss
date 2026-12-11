@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, isSqlite, users, accounts } from '@momoney/db'
+import { db, isSqlite, users, accounts, gmailConnections } from '@momoney/db'
 import { auth } from '@momoney/db/auth'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
@@ -138,6 +138,13 @@ profileRoute.patch('/', zValidator('json', updateProfileSchema), async (c) => {
       { success: false, error: { code: 'NOT_FOUND', message: 'User profile not found' } },
       404
     )
+  }
+
+  if (emailChanged) {
+    await Promise.all([
+      db.delete(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, 'google'))),
+      db.delete(gmailConnections).where(eq(gmailConnections.userId, userId)),
+    ])
   }
 
   if (requiresVerification) {

@@ -117,7 +117,13 @@ export function ProfileDetailsTab({
           image: trimmedImage || null,
         }),
       })
-      setProfile(updated)
+      setProfile((prev) => ({
+        ...updated,
+        linkedProviders: updated.emailChanged
+          ? (prev?.linkedProviders ?? []).filter((p) => p !== 'google')
+          : prev?.linkedProviders,
+        googleOAuthConfigured: prev?.googleOAuthConfigured,
+      }))
       setName(updated.name)
       setEmail(updated.email)
       setImage(updated.image ?? '')
@@ -140,7 +146,11 @@ export function ProfileDetailsTab({
         onSetupComplete?.()
       } else {
         router.refresh()
-        toast.success('Profile updated')
+        toast.success(
+          updated.emailChanged
+            ? 'Email updated. Google sign-in link and Gmail consent were reset.'
+            : 'Profile updated'
+        )
       }
     } catch (err: any) {
       const msg = err?.message || 'Failed to update profile'
@@ -279,7 +289,7 @@ export function ProfileDetailsTab({
           />
           {profile && email.trim().toLowerCase() !== profile.email.toLowerCase() && (
             <p className="text-[11px] text-amber-600 dark:text-amber-400">
-              Changing your email address will require verifying your new email before continuing.
+              Changing your email address will require re-verifying your new email and reconnecting Google / Gmail.
             </p>
           )}
         </div>
