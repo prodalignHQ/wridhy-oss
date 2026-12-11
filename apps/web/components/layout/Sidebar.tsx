@@ -10,14 +10,12 @@ import {
   TrendingUp,
   Landmark,
   Sliders,
-  Settings,
   Receipt,
   History,
   Lock,
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Users as UserGroupIcon,
   LineChart,
   Briefcase,
 } from "lucide-react"
@@ -40,12 +38,10 @@ const financeNavItems = [
   { href: "/income-growth", label: "Income Growth", icon: LineChart },
   { href: "/salary-progress", label: "Salary Progress", icon: Briefcase },
   { href: "/accounts", label: "Accounts", icon: Landmark },
-  { href: "/settings/owners", label: "Household", icon: UserGroupIcon },
 ]
 
 const toolNavItems = [
   { href: "/rules", label: "Rules", icon: Sliders },
-  { href: "/settings", label: "Settings", icon: Settings },
 ]
 
 function NavItem({
@@ -122,23 +118,28 @@ type SidebarProps = {
   user: {
     email: string
     name: string
+    image?: string | null
   }
   emailVerified: boolean
 }
 
 export function Sidebar({ user, emailVerified }: SidebarProps) {
   const pathname = usePathname()
+  const authUser = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
-  const { isSidebarCollapsed, toggleSidebar } = useUIStore()
+  const { isSidebarCollapsed, toggleSidebar, openProfileModal } = useUIStore()
+
+  const activeUser = authUser ?? user
+  const isEmailVerified = authUser?.emailVerified ?? emailVerified
 
   const initials =
-    user.name
+    (activeUser.name || "")
       .split(" ")
       .filter(Boolean)
       .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
+      .map((part: string) => part[0]?.toUpperCase())
       .join("") ||
-    user.email[0]?.toUpperCase() ||
+    activeUser.email?.[0]?.toUpperCase() ||
     "A"
 
   return (
@@ -187,7 +188,7 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
                 key={item.href}
                 {...item}
                 isCollapsed={isSidebarCollapsed}
-                disabled={!emailVerified && item.href !== "/dashboard"}
+                disabled={!isEmailVerified && item.href !== "/dashboard"}
                 active={
                   item.href === "/invoices"
                     ? pathname === "/invoices"
@@ -213,7 +214,7 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
                 key={item.href}
                 {...item}
                 isCollapsed={isSidebarCollapsed}
-                disabled={!emailVerified}
+                disabled={!isEmailVerified}
                 active={
                   item.href === "/invoices"
                     ? pathname === "/invoices"
@@ -226,7 +227,7 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
       </nav>
 
       <div className="space-y-3 border-t border-sidebar-border px-3 py-4">
-        {!emailVerified && !isSidebarCollapsed ? (
+        {!isEmailVerified && !isSidebarCollapsed ? (
           <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-700 dark:text-amber-100">
             Verify your email to unlock the rest of the app.
           </div>
@@ -236,25 +237,53 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
           <ThemeToggle isCollapsed={isSidebarCollapsed} />
           <PrivacyToggle isCollapsed={isSidebarCollapsed} />
 
-          <div
-            className={cn(
-              "flex items-center rounded-lg bg-muted/60 px-2 py-2 transition-all duration-300",
-              isSidebarCollapsed ? "justify-center px-1.5" : "gap-3"
-            )}
-          >
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-secondary">
-              <span className="text-xs font-semibold text-secondary-foreground">{initials}</span>
-            </div>
-            <div
-              className={cn(
-                "overflow-hidden transition-all duration-300 ease-in-out min-w-0",
-                isSidebarCollapsed ? "w-0 opacity-0" : "w-[200px] opacity-100 flex-1"
-              )}
-            >
-              <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-            </div>
-          </div>
+          {(() => {
+            const profileButton = (
+              <button
+                type="button"
+                onClick={() => openProfileModal("profile")}
+                className={cn(
+                  "flex w-full items-center rounded-lg bg-muted/60 px-2 py-2 text-left transition-all duration-300 hover:bg-muted cursor-pointer",
+                  isSidebarCollapsed ? "justify-center px-1.5" : "gap-3"
+                )}
+              >
+                {activeUser.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={activeUser.image}
+                    alt={activeUser.name || "Profile"}
+                    className="h-8 w-8 flex-shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-secondary">
+                    <span className="text-xs font-semibold text-secondary-foreground">{initials}</span>
+                  </div>
+                )}
+                <div
+                  className={cn(
+                    "overflow-hidden transition-all duration-300 ease-in-out min-w-0",
+                    isSidebarCollapsed ? "w-0 opacity-0" : "w-[200px] opacity-100 flex-1"
+                  )}
+                >
+                  <p className="truncate text-sm font-medium text-foreground">{activeUser.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{activeUser.email}</p>
+                </div>
+              </button>
+            )
+
+            if (isSidebarCollapsed) {
+              return (
+                <Tooltip>
+                  <TooltipTrigger render={profileButton} />
+                  <TooltipContent side="right" className="font-medium">
+                    Profile ({activeUser.name})
+                  </TooltipContent>
+                </Tooltip>
+              )
+            }
+
+            return profileButton
+          })()}
 
           <Button
             type="button"

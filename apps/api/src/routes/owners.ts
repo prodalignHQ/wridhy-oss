@@ -189,7 +189,7 @@ ownersRoute.post('/:id/invite', async (c) => {
   })
 
   const webUrl = (process.env['WEB_URL'] ?? process.env['NEXT_PUBLIC_APP_URL'] ?? 'http://localhost:3000').replace(/\/$/, '')
-  const inviteUrl = `${webUrl}/settings/link-household?token=${encodeURIComponent(token)}`
+  const inviteUrl = `${webUrl}/link-household?token=${encodeURIComponent(token)}`
 
   return c.json({ success: true, data: { token, inviteUrl, expiresAt: expiresAt.toISOString() } }, 201)
 })
