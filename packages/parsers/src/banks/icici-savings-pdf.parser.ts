@@ -1,5 +1,5 @@
 import { PDFParse } from 'pdf-parse'
-import type { BankParser, ParsedTransaction } from '../base.parser.js'
+import { throwIfPasswordError, type BankParser, type ParsedTransaction, type ParseOptions } from '../base.parser.js'
 import { createParserLogger } from '../logger.js'
 
 const log = createParserLogger('icici_savings_pdf')
@@ -12,11 +12,14 @@ export const iciciSavingsPdfParser: BankParser = {
   bankId: 'icici_savings_pdf',
   displayName: 'ICICI Bank Savings Account (PDF)',
 
-  async parse(buffer: ArrayBuffer): Promise<ParsedTransaction[]> {
+  async parse(buffer: ArrayBuffer, options?: ParseOptions): Promise<ParsedTransaction[]> {
     log.debug(`Starting parse on buffer of size ${buffer.byteLength} bytes`)
 
     try {
-      const parser = new PDFParse({ data: buffer })
+      const parser = new PDFParse({
+        data: buffer,
+        ...(options?.password ? { password: options.password } : {}),
+      })
       const result = await parser.getText()
       const lines = result.text.split('\n')
       log.debug(`Extracted PDF text length: ${result.text.length} chars, total lines: ${lines.length}`)
@@ -169,6 +172,7 @@ export const iciciSavingsPdfParser: BankParser = {
 
       return transactions
     } catch (e) {
+      throwIfPasswordError(e)
       log.error('PDF parsing error:', e)
       return []
     }

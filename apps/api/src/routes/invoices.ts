@@ -89,6 +89,9 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
       investmentTotal: number
       regularInvestmentTotal: number
       oneTimeInvestmentTotal: number
+      incomeTotal: number
+      regularIncomeTotal: number
+      oneTimeIncomeTotal: number
       categories: Map<
         string,
         {
@@ -124,28 +127,31 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
     const categoryName = transaction.category?.name ?? 'Uncategorized'
     const categoryId = transaction.category?.id ?? null
     const categoryColor = transaction.category?.color ?? null
+    const isUncategorized = !categoryId || categoryName.toLowerCase() === 'uncategorized'
     const rawType = transaction.category?.type ?? (isCredit ? 'income' : 'expense')
 
     const upperDesc = (transaction.description || '').toUpperCase()
-    const isPaymentTransfer = isCredit && (
-      upperDesc.includes('PAYMENT RECEIVED') ||
-      upperDesc.includes('BBPS') ||
-      upperDesc.includes('AUTOPAY') ||
-      upperDesc.includes('AUTO DEBIT') ||
-      upperDesc.includes('BILLDESK') ||
-      upperDesc.includes('NEFT') ||
-      upperDesc.includes('IMPS') ||
-      upperDesc.includes('UPI') ||
-      upperDesc.includes('CHEQUE PAYMENT')
-    )
+    const isPaymentTransfer =
+      isUncategorized &&
+      isCredit &&
+      (upperDesc.includes('PAYMENT RECEIVED') ||
+        upperDesc.includes('BBPS') ||
+        upperDesc.includes('AUTOPAY') ||
+        upperDesc.includes('AUTO DEBIT') ||
+        upperDesc.includes('BILLDESK') ||
+        upperDesc.includes('NEFT') ||
+        upperDesc.includes('IMPS') ||
+        upperDesc.includes('UPI') ||
+        upperDesc.includes('CHEQUE PAYMENT'))
 
     const categoryType = isPaymentTransfer ? 'transfer' : rawType
 
     // Internal transfers (such as credit card bill payments and account settlements)
-    // are balance movements, not living spending, investments, or owner shares.
+    // are balance movements, not living spending, investments, income, or owner shares.
     if (categoryType === 'transfer') continue
 
     const isInvestment = categoryType === 'investment'
+    const isIncome = categoryType === 'income'
     const isOneTime = Boolean(transaction.isOneTime)
 
     const totalTxnAmount = Math.abs(parseFloat(transaction.amount))
@@ -172,8 +178,16 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
     for (const owner of effectiveOwners) {
       const ownerKey = owner.ownerId ?? 'unassigned'
       const amount = Math.abs(parseFloat(owner.amount))
-      const isExpenseRefund = isCredit && categoryType === 'expense' && categoryName.toLowerCase() !== 'uncategorized' && categoryId !== null
-      const adjustedAmount = isCredit ? (isExpenseRefund ? -amount : 0) : amount
+      const isExpenseRefund = isCredit && categoryType === 'expense' && !isUncategorized
+      const adjustedAmount = isIncome
+        ? isCredit
+          ? amount
+          : -amount
+        : isCredit
+          ? isExpenseRefund
+            ? -amount
+            : 0
+          : amount
 
       if (!ownerTotals.has(ownerKey)) {
         ownerTotals.set(ownerKey, {
@@ -187,26 +201,37 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
           investmentTotal: 0,
           regularInvestmentTotal: 0,
           oneTimeInvestmentTotal: 0,
+          incomeTotal: 0,
+          regularIncomeTotal: 0,
+          oneTimeIncomeTotal: 0,
           categories: new Map(),
         })
       }
 
       const ownerBucket = ownerTotals.get(ownerKey)!
-      ownerBucket.total += adjustedAmount
-
-      if (isInvestment) {
-        ownerBucket.investmentTotal += adjustedAmount
+      if (isIncome) {
+        ownerBucket.incomeTotal += adjustedAmount
         if (isOneTime) {
-          ownerBucket.oneTimeInvestmentTotal += adjustedAmount
+          ownerBucket.oneTimeIncomeTotal += adjustedAmount
         } else {
-          ownerBucket.regularInvestmentTotal += adjustedAmount
+          ownerBucket.regularIncomeTotal += adjustedAmount
         }
       } else {
-        ownerBucket.spendingTotal += adjustedAmount
-        if (isOneTime) {
-          ownerBucket.oneTimeSpendingTotal += adjustedAmount
+        ownerBucket.total += adjustedAmount
+        if (isInvestment) {
+          ownerBucket.investmentTotal += adjustedAmount
+          if (isOneTime) {
+            ownerBucket.oneTimeInvestmentTotal += adjustedAmount
+          } else {
+            ownerBucket.regularInvestmentTotal += adjustedAmount
+          }
         } else {
-          ownerBucket.regularSpendingTotal += adjustedAmount
+          ownerBucket.spendingTotal += adjustedAmount
+          if (isOneTime) {
+            ownerBucket.oneTimeSpendingTotal += adjustedAmount
+          } else {
+            ownerBucket.regularSpendingTotal += adjustedAmount
+          }
         }
       }
 
@@ -265,6 +290,9 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
       investmentTotal: owner.investmentTotal,
       regularInvestmentTotal: owner.regularInvestmentTotal,
       oneTimeInvestmentTotal: owner.oneTimeInvestmentTotal,
+      incomeTotal: owner.incomeTotal,
+      regularIncomeTotal: owner.regularIncomeTotal,
+      oneTimeIncomeTotal: owner.oneTimeIncomeTotal,
       categories: Array.from(owner.categories.values()).sort((a, b) => b.total - a.total),
     }))
     .sort((a, b) => {
@@ -282,6 +310,9 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
   const totalInvestments = ownerBreakdown.reduce((acc, o) => acc + o.investmentTotal, 0)
   const regularInvestments = ownerBreakdown.reduce((acc, o) => acc + o.regularInvestmentTotal, 0)
   const oneTimeInvestments = ownerBreakdown.reduce((acc, o) => acc + o.oneTimeInvestmentTotal, 0)
+  const totalIncome = ownerBreakdown.reduce((acc, o) => acc + o.incomeTotal, 0)
+  const regularIncome = ownerBreakdown.reduce((acc, o) => acc + o.regularIncomeTotal, 0)
+  const oneTimeIncome = ownerBreakdown.reduce((acc, o) => acc + o.oneTimeIncomeTotal, 0)
   const totalOutflow = ownerBreakdown.reduce((acc, o) => acc + o.total, 0)
 
   return {
@@ -291,6 +322,9 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
     totalInvestments,
     regularInvestments,
     oneTimeInvestments,
+    totalIncome,
+    regularIncome,
+    oneTimeIncome,
     totalOutflow,
     ownerTotals: ownerBreakdown.map((owner) => ({
       ownerId: owner.ownerId,
@@ -303,6 +337,9 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
       investmentTotal: owner.investmentTotal,
       regularInvestmentTotal: owner.regularInvestmentTotal,
       oneTimeInvestmentTotal: owner.oneTimeInvestmentTotal,
+      incomeTotal: owner.incomeTotal,
+      regularIncomeTotal: owner.regularIncomeTotal,
+      oneTimeIncomeTotal: owner.oneTimeIncomeTotal,
     })),
     ownerCategoryTotals: ownerBreakdown,
     categoryTotals,
@@ -448,6 +485,7 @@ function buildSummaryFromTransactions(txns: InvoiceTransactionPayload[]) {
     regularSpend: analysis.regularSpend,
     oneTimeSpend: analysis.oneTimeSpend,
     totalInvestments: analysis.totalInvestments,
+    totalIncome: analysis.totalIncome,
     totalOutflow: analysis.totalOutflow,
     transactionCount: txns.length,
     ownerTotals: analysis.ownerTotals.map((o) => ({
@@ -457,6 +495,7 @@ function buildSummaryFromTransactions(txns: InvoiceTransactionPayload[]) {
       total: o.total,
       spendingTotal: o.spendingTotal,
       investmentTotal: o.investmentTotal,
+      incomeTotal: o.incomeTotal,
     })),
   }
 }

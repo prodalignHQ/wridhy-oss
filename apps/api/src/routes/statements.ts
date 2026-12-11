@@ -1,13 +1,12 @@
 import { Hono } from 'hono'
 import { db } from '@momoney/db'
-import { statements, transactions, financialAccounts, categories, categorizationRules, merchants } from '@momoney/db'
-import { eq, and, desc, isNull, or } from 'drizzle-orm'
+import { statements, transactions, financialAccounts } from '@momoney/db'
+import { eq, and, desc } from 'drizzle-orm'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { createHash } from 'crypto'
-import { getParser, listParsers } from '@momoney/parsers'
-import { categorize, getDefaultMerchants } from '@momoney/rules-engine'
+import { getParser, listParsers, StatementPasswordError } from '@momoney/parsers'
 import { authMiddleware } from '../middleware/auth.js'
+import { importParsedStatement } from '../services/statement-import.service.js'
 
 export const statementsRoute = new Hono<{
   Variables: { userId: string }
@@ -15,17 +14,27 @@ export const statementsRoute = new Hono<{
 
 statementsRoute.use('*', authMiddleware)
 
-// Helper: compute a stable dedup hash per transaction
-function computeDedupHash(
-  accountId: string,
-  date: Date,
-  amount: number,
-  description: string,
-  type?: 'debit' | 'credit'
-): string {
-  const signedAmount = type === 'credit' ? -Math.abs(amount) : Math.abs(amount)
-  const key = `${accountId}|${date.toISOString()}|${signedAmount.toFixed(2)}|${description.slice(0, 50)}`
-  return createHash('sha256').update(key).digest('hex')
+// Helper: return a structured error response for statement parse failures
+function parseErrorResponse(c: any, err: unknown, fallbackMessage: string) {
+  if (err instanceof StatementPasswordError) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: err.reason === 'required' ? 'PASSWORD_REQUIRED' : 'INVALID_PASSWORD',
+          message: err.message,
+        },
+      },
+      422
+    )
+  }
+  return c.json(
+    {
+      success: false,
+      error: { code: 'PARSE_ERROR', message: fallbackMessage },
+    },
+    422
+  )
 }
 
 // ─── GET /v1/statements ───────────────────────────────────────────────────────
@@ -61,6 +70,7 @@ statementsRoute.post('/preview', async (c) => {
   const body = await c.req.parseBody()
   const file = body['file']
   const bankId = String(body['bankId'] ?? '').trim()
+  const password = typeof body['password'] === 'string' && body['password'] ? body['password'] : undefined
 
   if (!file || typeof file === 'string') {
     return c.json(
@@ -102,7 +112,7 @@ statementsRoute.post('/preview', async (c) => {
   }
 
   try {
-    const parsedTxns = await parser.parse(buffer)
+    const parsedTxns = await parser.parse(buffer, password ? { password } : undefined)
     if (parsedTxns.length === 0) {
       console.warn(
         `[Statements] Preview failed: parser "${bankId}" returned 0 transactions for file "${(file as File).name}" (${buffer.byteLength} bytes).`
@@ -129,13 +139,7 @@ statementsRoute.post('/preview', async (c) => {
     })
   } catch (err) {
     console.error('Preview parse error:', err)
-    return c.json(
-      {
-        success: false,
-        error: { code: 'PARSE_ERROR', message: 'Failed to parse statement file for preview.' },
-      },
-      422
-    )
+    return parseErrorResponse(c, err, 'Failed to parse statement file for preview.')
   }
 })
 
@@ -150,6 +154,7 @@ statementsRoute.post('/upload', async (c) => {
   const bankId = String(body['bankId'] ?? '').trim()
   const accountId = String(body['accountId'] ?? '').trim()
   const providedStatementMonth = String(body['statementMonth'] ?? '').trim()
+  const password = typeof body['password'] === 'string' && body['password'] ? body['password'] : undefined
 
   if (!file || typeof file === 'string') {
     return c.json(
@@ -209,13 +214,10 @@ statementsRoute.post('/upload', async (c) => {
 
   let parsedTxns
   try {
-    parsedTxns = await parser.parse(buffer)
+    parsedTxns = await parser.parse(buffer, password ? { password } : undefined)
   } catch (err) {
     console.error('Parse error:', err)
-    return c.json(
-      { success: false, error: { code: 'PARSE_ERROR', message: 'Failed to parse statement file. Check the file format.' } },
-      422
-    )
+    return parseErrorResponse(c, err, 'Failed to parse statement file. Check the file format.')
   }
 
   const parsedCount = parsedTxns.length
@@ -231,145 +233,17 @@ statementsRoute.post('/upload', async (c) => {
   }
 
 
-  // Fetch categories for categorization
-  const allCategories = await db.query.categories.findMany({
-    where: or(eq(categories.userId, userId), isNull(categories.userId)),
-  })
-
-  // Fetch rules for categorization
-  const allRules = await db.query.categorizationRules.findMany({
-    where: or(eq(categorizationRules.userId, userId), isNull(categorizationRules.userId)),
-    orderBy: (table, { asc, desc }) => [desc(table.source), asc(table.priority)],
-  })
-
-  // Fetch user merchants (system merchants are built into the rules-engine)
-  const userMerchants = await db.query.merchants.findMany({
-    where: and(eq(merchants.userId, userId), eq(merchants.isSystem, false)),
-  })
-
-  // Convert DB categories to rules-engine format
-  const categoryMap = new Map(allCategories.map((cat) => [cat.id, { id: cat.id, name: cat.name, color: cat.color }]))
-
-  // Compute dedup hashes for all parsed transactions
-  const withHashes = parsedTxns.map((txn) => ({
-    ...txn,
-    amount: Math.abs(txn.amount),
-    dedupHash: computeDedupHash(accountId, txn.date, txn.amount, txn.description, txn.type),
-  }))
-
-  // Derive statementMonth from user input or from earliest transaction date
-  let statementMonth: string
-  if (providedStatementMonth) {
-    statementMonth = providedStatementMonth // Already in YYYY-MM-DD format from frontend
-  } else {
-    const sortedByDate = [...withHashes].sort((a, b) => a.date.getTime() - b.date.getTime())
-    const earliestDate = sortedByDate[0]?.date
-    statementMonth = earliestDate
-      ? `${earliestDate.getFullYear()}-${String(earliestDate.getMonth() + 1).padStart(2, '0')}-01`
-      : `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`
-  }
-
-  // Import within a DB transaction
-  let importedCount = 0
-  let duplicatesSkipped = 0
-  let statementId: string
-
-  await db.transaction(async (tx) => {
-    // Create the statement record first
-    const [stmt] = await tx
-      .insert(statements)
-      .values({
-        userId,
-        accountId,
-        bankId,
-        statementMonth,
-        parsedCount,
-        importedCount: 0, // will update
-        duplicatesSkipped: 0,
-      })
-      .returning()
-
-    statementId = stmt!.id
-
-    // Insert transactions one by one (checking dedup)
-    for (const txnData of withHashes) {
-      // Try inserting — skip on unique constraint violation (dedup)
-      try {
-        // Auto-categorize the transaction
-        const categorizationResult = categorize(
-          {
-            date: txnData.date,
-            description: txnData.description,
-            amount: txnData.amount,
-            type: txnData.type,
-          },
-          allRules.map((r) => ({
-            id: r.id,
-            userId: r.userId,
-            matchField: r.matchField,
-            matchType: r.matchType,
-            matchValue: r.matchValue,
-            categoryId: r.categoryId,
-            priority: r.priority,
-            source: r.source,
-            isActive: r.isActive,
-          })),
-          Array.from(categoryMap.values()),
-          userMerchants.map((m) => ({
-            id: m.id,
-            userId: m.userId,
-            rawPatterns: m.rawPatterns,
-            normalizedName: m.normalizedName,
-            defaultCategoryId: m.defaultCategoryId,
-            isSystem: m.isSystem,
-          })),
-          getDefaultMerchants()
-        )
-
-        const [inserted] = await tx
-          .insert(transactions)
-          .values({
-            userId,
-            accountId,
-            statementId: stmt!.id,
-            date: txnData.date,
-            description: txnData.description,
-            merchant: null,
-            amount: Math.abs(txnData.amount).toFixed(2),
-            type: txnData.type,
-            categoryId: categorizationResult.categoryId || null,
-            dedupHash: txnData.dedupHash,
-          })
-          .onConflictDoNothing({ target: transactions.dedupHash })
-          .returning()
-
-        if (inserted) {
-          // No auto-assignment — transactions start as Unassigned
-          importedCount++
-        } else {
-          duplicatesSkipped++
-        }
-      } catch (err) {
-        console.error('Failed to insert transaction:', err)
-        duplicatesSkipped++
-      }
-    }
-
-    // Update the statement with final counts
-    await tx
-      .update(statements)
-      .set({ importedCount, duplicatesSkipped })
-      .where(eq(statements.id, stmt!.id))
+  const result = await importParsedStatement({
+    userId,
+    accountId,
+    bankId,
+    parsedTxns,
+    ...(providedStatementMonth ? { providedStatementMonth } : {}),
   })
 
   return c.json({
     success: true,
-    data: {
-      statementId: statementId!,
-      parsedCount,
-      importedCount,
-      duplicatesSkipped,
-    },
+    data: result,
   }, 201)
 })
 

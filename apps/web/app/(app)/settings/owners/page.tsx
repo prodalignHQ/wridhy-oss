@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, Lock, Users, Pencil } from 'lucide-react'
+import { Plus, Trash2, Lock, Users, Pencil, Link2, Copy, Check, Mail } from 'lucide-react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -41,6 +41,10 @@ interface Owner {
   notes: string | null
   color: string
   isDefault: boolean
+  linkedUserId?: string | null
+  gmailSyncShared?: boolean
+  linkedUser?: { id: string; name: string; email: string } | null
+  hasGmailConnected?: boolean
 }
 
 function getInitials(name: string): string {
@@ -76,6 +80,27 @@ export default function OwnersPage() {
   const [editName, setEditName] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
+  const [inviteDialog, setInviteDialog] = useState<{ ownerName: string; inviteUrl: string } | null>(null)
+  const [copiedInvite, setCopiedInvite] = useState(false)
+
+  const handleGenerateInvite = async (owner: Owner) => {
+    try {
+      const data = await apiClient.fetch<{ inviteUrl: string }>(`/v1/owners/${owner.id}/invite`, {
+        method: 'POST',
+      })
+      setCopiedInvite(false)
+      setInviteDialog({ ownerName: owner.name, inviteUrl: data.inviteUrl })
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to generate invite link')
+    }
+  }
+
+  const handleCopyInvite = async () => {
+    if (!inviteDialog) return
+    await navigator.clipboard.writeText(inviteDialog.inviteUrl)
+    setCopiedInvite(true)
+    toast.success('Invite link copied to clipboard')
+  }
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm<z.infer<typeof ownerSchema>>({
     resolver: zodResolver(ownerSchema),
@@ -257,6 +282,34 @@ export default function OwnersPage() {
                   </p>
                 )}
                 {!owner.notes && <p className="text-[10px] text-muted-foreground mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-widest font-blue">Member</p>}
+
+                {!owner.isDefault && (
+                  <div className="mt-3 pt-3 border-t border-border/60 w-full flex flex-col items-center gap-1.5">
+                    {owner.linkedUser ? (
+                      <>
+                        <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                          Linked · {owner.linkedUser.name}
+                        </Badge>
+                        {owner.gmailSyncShared && owner.hasGmailConnected && (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-primary">
+                            <Mail className="h-3 w-3" /> Gmail Sync Shared
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleGenerateInvite(owner)}
+                        className="h-7 text-[11px] gap-1.5"
+                      >
+                        <Link2 className="h-3 w-3" />
+                        Link Wridhy Profile
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             </Card>
           ))}
@@ -309,6 +362,27 @@ export default function OwnersPage() {
               <Button type="submit" className="bg-primary hover:bg-primary text-white">Add Member</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Household Invite Link Modal */}
+      <Dialog open={Boolean(inviteDialog)} onOpenChange={(open) => !open && setInviteDialog(null)}>
+        <DialogContent className="sm:max-w-[460px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle>Link {inviteDialog?.ownerName} to a Wridhy Profile</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Share this link with {inviteDialog?.ownerName}. They can sign in or create their own Wridhy account, connect their Gmail (opt-in), and allow household statement sync.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2 pt-2">
+            <Input readOnly value={inviteDialog?.inviteUrl ?? ''} className="bg-background border-border text-xs font-mono" />
+            <Button type="button" variant="outline" size="icon" onClick={handleCopyInvite}>
+              {copiedInvite ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+            </Button>
+          </div>
+          <DialogFooter className="pt-2">
+            <Button type="button" onClick={() => setInviteDialog(null)}>Done</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

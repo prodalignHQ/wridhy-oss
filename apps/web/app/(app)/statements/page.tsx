@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { UploadDropzone } from '@/components/statements/upload-dropzone'
+import { GmailSyncModal } from '@/components/statements/GmailSyncModal'
 import { apiClient } from '@/lib/api'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { AmountBadge } from '@/components/ui/custom/AmountBadge'
@@ -289,6 +290,7 @@ export default function StatementsPage() {
   const [isImporting, setIsImporting] = useState(false)
   const [selectedMonth, setSelectedMonth] = useState('')
   const [parseError, setParseError] = useState<ParseErrorState | null>(null)
+  const [isGmailSyncOpen, setIsGmailSyncOpen] = useState(false)
 
   // Derived bankId from selected account
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId)
@@ -342,11 +344,11 @@ export default function StatementsPage() {
           throw new Error('No transactions found in this statement file.')
         }
 
-        // Derive default month from earliest transaction
+        // Derive default month from latest transaction (e.g. Nov 12 - Dec 12 cycle -> December)
         if (rows.length > 0) {
           const sorted = [...rows].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-          const earliest = new Date(sorted[0].date)
-          const month = `${earliest.getFullYear()}-${String(earliest.getMonth() + 1).padStart(2, '0')}`
+          const latest = new Date(sorted[sorted.length - 1]!.date)
+          const month = `${latest.getFullYear()}-${String(latest.getMonth() + 1).padStart(2, '0')}`
           setSelectedMonth(month)
         }
 
@@ -463,6 +465,14 @@ export default function StatementsPage() {
           <p className="text-sm text-muted-foreground mt-0.5">Upload bank statements to import transactions</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setIsGmailSyncOpen(true)}
+            className="gap-2"
+          >
+            <Mail className="h-4 w-4" />
+            Sync from Gmail
+          </Button>
           <PrivacyFlip />
         </div>
       </div>
@@ -690,6 +700,14 @@ export default function StatementsPage() {
           <p className="text-xs text-muted-foreground/70">Your statement import history will appear here</p>
         </div>
       )}
+      <GmailSyncModal
+        open={isGmailSyncOpen}
+        onOpenChange={setIsGmailSyncOpen}
+        accounts={accounts}
+        onImported={() => {
+          apiClient.fetch<Statement[]>('/v1/statements').then(setStatements).catch(console.error)
+        }}
+      />
     </div>
   )
 }

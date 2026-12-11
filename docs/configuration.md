@@ -62,6 +62,34 @@ When running in multi-tenant PostgreSQL mode, MoMoney can send email verificatio
 
 ---
 
+### Gmail Statement Sync (Optional Opt-In)
+
+MoMoney supports optional, read-only Gmail access to automatically fetch and import bank/credit card statement PDFs (auto-tagging each statement to the month of its last transaction).
+
+| Variable | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `GOOGLE_CLIENT_ID` | String | *None* | Google Cloud OAuth 2.0 Client ID. Required to enable the **Connect Gmail** flow. |
+| `GOOGLE_CLIENT_SECRET` | String | *None* | Google Cloud OAuth 2.0 Client Secret. |
+| `GOOGLE_REDIRECT_URI` | String (URL) | `${BETTER_AUTH_URL}/v1/gmail/callback` | Authorized redirect URI registered in Google Cloud Console. |
+| `WEB_URL` | String (URL) | `http://localhost:3000` | Frontend base URL used for post-OAuth redirects and generating household invite links. |
+| `ENCRYPTION_KEY` | String | Falls back to `BETTER_AUTH_SECRET` | Secret used to derive the AES-256-GCM key for encrypting stored Gmail OAuth tokens and saved account PDF passwords. |
+
+#### Google Cloud Console Setup
+
+1. Create a project in [Google Cloud Console](https://console.cloud.google.com/) and enable the **Gmail API**.
+2. Configure the **OAuth consent screen**:
+   - Add the `https://www.googleapis.com/auth/gmail.readonly` and `https://www.googleapis.com/auth/userinfo.email` scopes.
+   - For personal or family self-hosted deployments, keep the app in **Testing** mode and add your family members' Gmail addresses under **Test users** (no Google app verification required).
+3. Create an **OAuth 2.0 Client ID** (Web application) and add `http://localhost:3001/v1/gmail/callback` (or your production `GOOGLE_REDIRECT_URI`) to **Authorized redirect URIs**.
+4. Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and `WEB_URL` to `apps/api/.env` (if using PostgreSQL, run `pnpm --filter @momoney/db exec drizzle-kit push` after pulling schema updates).
+
+#### Multi-User Household Sync
+
+- Each household member signs into their own Wridhy profile, connects their Gmail (opt-in) under **Settings → Gmail Statement Sync**, and accepts the household link generated from **Settings → Household → Link Wridhy Profile**.
+- Once linked and opted in, clicking **Sync Statements Now** pulls statements from all opted-in household Gmail inboxes without needing to log into anyone else's account.
+
+---
+
 ### Frontend Build & Client Settings
 
 | Variable | Type | Default | Description |

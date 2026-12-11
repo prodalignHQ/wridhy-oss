@@ -11,11 +11,14 @@ if (typeof (globalThis as any).ImageData === 'undefined') {
   ;(globalThis as any).ImageData = class ImageData {}
 }
 
-export type { ParsedTransaction, BankParser } from './base.parser.js'
+export type { ParsedTransaction, BankParser, ParseOptions } from './base.parser.js'
+export { StatementPasswordError, throwIfPasswordError } from './base.parser.js'
 export { getParser, listParsers } from './parser-registry.js'
 export { setDebug, isDebugEnabled, createParserLogger } from './logger.js'
 export { iciciSavingsParser } from './banks/icici-savings.parser.js'
 export { iciciCreditParser } from './banks/icici-credit.parser.js'
+export { iciciCreditPdfParser } from './banks/icici-credit-pdf.parser.js'
+export { iciciCreditCsvParser } from './banks/icici-credit-csv.parser.js'
 export { hdfcSavingsParser } from './banks/hdfc-savings.parser.js'
 export { hdfcCreditParser } from './banks/hdfc-credit.parser.js'
 

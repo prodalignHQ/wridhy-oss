@@ -79,10 +79,52 @@ export const verifications = sqliteTable('verifications', {
 export const owners = sqliteTable('owners', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  linkedUserId: text('linked_user_id').references(() => users.id, { onDelete: 'set null' }),
+  gmailSyncShared: integer('gmail_sync_shared', { mode: 'boolean' }).notNull().default(false),
   name: text('name').notNull(),
   notes: text('notes'),
   color: text('color').notNull().default('indigo'),
   isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+})
+
+export const ownerLinkInvites = sqliteTable('owner_link_invites', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  ownerId: text('owner_id').notNull().references(() => owners.id, { onDelete: 'cascade' }),
+  createdByUserId: text('created_by_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+  acceptedAt: integer('accepted_at', { mode: 'timestamp' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+})
+
+// ─── Gmail Connections ────────────────────────────────────────────────────────
+
+export const gmailConnections = sqliteTable('gmail_connections', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  googleEmail: text('google_email').notNull(),
+  accessToken: text('access_token').notNull(),
+  refreshToken: text('refresh_token').notNull(),
+  tokenExpiresAt: integer('token_expires_at', { mode: 'timestamp' }).notNull(),
+  scope: text('scope').notNull(),
+  isEnabled: integer('is_enabled', { mode: 'boolean' }).notNull().default(true),
+  needsReconnect: integer('needs_reconnect', { mode: 'boolean' }).notNull().default(false),
+  lastSyncedAt: integer('last_synced_at', { mode: 'timestamp' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+})
+
+export const gmailProcessedMessages = sqliteTable('gmail_processed_messages', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  gmailConnectionId: text('gmail_connection_id').notNull().references(() => gmailConnections.id, { onDelete: 'cascade' }),
+  messageId: text('message_id').notNull(),
+  subject: text('subject'),
+  fromEmail: text('from_email'),
+  receivedAt: integer('received_at', { mode: 'timestamp' }),
+  status: text('status').notNull(),
+  statementId: text('statement_id').references(() => statements.id, { onDelete: 'set null' }),
+  errorMessage: text('error_message'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })
 
@@ -95,6 +137,10 @@ export const financialAccounts = sqliteTable('financial_accounts', {
   accountType: text('account_type', { enum: accountTypeValues }).notNull(),
   bankId: text('bank_id').notNull(),
   bankName: text('bank_name').notNull(),
+  cardKind: text('card_kind'),
+  cardFirst4: text('card_first4'),
+  cardLast4: text('card_last4'),
+  pdfPassword: text('pdf_password'),
   currency: text('currency').notNull().default('INR'),
   isDeleted: integer('is_deleted', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),

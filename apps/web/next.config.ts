@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   output: isExport ? 'export' : undefined,
   images: { unoptimized: true },
   transpilePackages: ['@momoney/parsers', '@momoney/db', '@momoney/types', '@momoney/utils'],
+  experimental: {
+    proxyTimeout: 120_000,
+  },
   ...(isExport
     ? {}
     : {

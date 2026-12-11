@@ -32,6 +32,10 @@ export const accountSchema = z.object({
   accountType: z.enum(['bank', 'credit_card', 'wallet', 'investment']),
   bankId: z.string().min(1, 'Please select a bank'),
   bankName: z.string().min(1, 'Bank name is required'),
+  cardKind: z.string().max(40).optional(),
+  cardFirst4: z.string().regex(/^(\d{4})?$/, 'Must be 4 digits').optional(),
+  cardLast4: z.string().regex(/^(\d{4})?$/, 'Must be 4 digits').optional(),
+  pdfPassword: z.string().optional(),
   currency: z.string(),
 })
 
@@ -53,6 +57,10 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
       accountType: 'bank',
       bankId: '',
       bankName: '',
+      cardKind: '',
+      cardFirst4: '',
+      cardLast4: '',
+      pdfPassword: '',
       currency: 'INR'
     }
   })
@@ -62,7 +70,17 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
 
   useEffect(() => {
     if (open) {
-      reset({ accountName: '', accountType: 'bank', bankId: '', bankName: '', currency: 'INR' })
+      reset({
+        accountName: '',
+        accountType: 'bank',
+        bankId: '',
+        bankName: '',
+        cardKind: '',
+        cardFirst4: '',
+        cardLast4: '',
+        pdfPassword: '',
+        currency: 'INR',
+      })
       setIsSubmitting(false)
     }
   }, [open, reset])
@@ -70,9 +88,16 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
   const onSubmit = async (values: AccountFormValues) => {
     setIsSubmitting(true)
     try {
+      const payload = {
+        ...values,
+        cardKind: values.cardKind?.trim() || null,
+        cardFirst4: values.cardFirst4?.trim() || null,
+        cardLast4: values.cardLast4?.trim() || null,
+        pdfPassword: values.pdfPassword?.trim() || null,
+      }
       const result = await apiClient.fetch<any>('/v1/accounts', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify(payload),
       })
       toast.success('Account created successfully')
       onOpenChange(false)
@@ -158,6 +183,59 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
               className="bg-background border-border focus-visible:ring-primary font-mono" 
               {...register('currency')} 
             />
+          </div>
+
+          <div className="pt-2 border-t border-border space-y-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              Gmail Statement Matching (Optional)
+            </p>
+            {(watchedAccountType === 'credit_card' || watchedAccountType === 'bank') && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="cardFirst4" className="text-xs">First 4 Digits</Label>
+                  <Input
+                    id="cardFirst4"
+                    maxLength={4}
+                    placeholder="e.g. 4315"
+                    className="bg-background border-border font-mono text-xs"
+                    {...register('cardFirst4')}
+                  />
+                  {errors.cardFirst4 && <p className="text-rose-400 text-[11px]">{errors.cardFirst4.message}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cardLast4" className="text-xs">Last 4 Digits</Label>
+                  <Input
+                    id="cardLast4"
+                    maxLength={4}
+                    placeholder="e.g. 8012"
+                    className="bg-background border-border font-mono text-xs"
+                    {...register('cardLast4')}
+                  />
+                  {errors.cardLast4 && <p className="text-rose-400 text-[11px]">{errors.cardLast4.message}</p>}
+                </div>
+              </div>
+            )}
+            {watchedAccountType === 'credit_card' && (
+              <div className="space-y-1.5">
+                <Label htmlFor="cardKind" className="text-xs">Card Variant / Kind</Label>
+                <Input
+                  id="cardKind"
+                  placeholder="e.g. Amazon Pay, Rubyx, Regalia"
+                  className="bg-background border-border text-xs"
+                  {...register('cardKind')}
+                />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="pdfPassword" className="text-xs">Statement PDF Password</Label>
+              <Input
+                id="pdfPassword"
+                type="password"
+                placeholder="Stored encrypted for auto-sync"
+                className="bg-background border-border text-xs"
+                {...register('pdfPassword')}
+              />
+            </div>
           </div>
 
           <DialogFooter className="pt-3">

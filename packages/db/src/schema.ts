@@ -79,10 +79,52 @@ export const verifications = pgTable('verifications', {
 export const owners = pgTable('owners', {
   id: uuid('id').defaultRandom().primaryKey(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  linkedUserId: uuid('linked_user_id').references(() => users.id, { onDelete: 'set null' }),
+  gmailSyncShared: boolean('gmail_sync_shared').notNull().default(false),
   name: text('name').notNull(),
   notes: text('notes'),
   color: text('color').notNull().default('indigo'), // from fixed palette
   isDefault: boolean('is_default').notNull().default(false), // true for "Self"
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+export const ownerLinkInvites = pgTable('owner_link_invites', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  ownerId: uuid('owner_id').notNull().references(() => owners.id, { onDelete: 'cascade' }),
+  createdByUserId: uuid('created_by_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+  acceptedAt: timestamp('accepted_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+// ─── Gmail Connections ────────────────────────────────────────────────────────
+
+export const gmailConnections = pgTable('gmail_connections', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  googleEmail: text('google_email').notNull(),
+  accessToken: text('access_token').notNull(), // encrypted
+  refreshToken: text('refresh_token').notNull(), // encrypted
+  tokenExpiresAt: timestamp('token_expires_at').notNull(),
+  scope: text('scope').notNull(),
+  isEnabled: boolean('is_enabled').notNull().default(true),
+  needsReconnect: boolean('needs_reconnect').notNull().default(false),
+  lastSyncedAt: timestamp('last_synced_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+export const gmailProcessedMessages = pgTable('gmail_processed_messages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  gmailConnectionId: uuid('gmail_connection_id').notNull().references(() => gmailConnections.id, { onDelete: 'cascade' }),
+  messageId: text('message_id').notNull(),
+  subject: text('subject'),
+  fromEmail: text('from_email'),
+  receivedAt: timestamp('received_at'),
+  status: text('status').notNull(), // 'imported' | 'locked' | 'skipped' | 'failed'
+  statementId: uuid('statement_id').references(() => statements.id, { onDelete: 'set null' }),
+  errorMessage: text('error_message'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
@@ -95,6 +137,10 @@ export const financialAccounts = pgTable('financial_accounts', {
   accountType: accountTypeEnum('account_type').notNull(),
   bankId: text('bank_id').notNull(), // e.g. "icici_savings", "icici_credit"
   bankName: text('bank_name').notNull(),
+  cardKind: text('card_kind'), // e.g. "Amazon Pay", "Rubyx"
+  cardFirst4: text('card_first4'),
+  cardLast4: text('card_last4'),
+  pdfPassword: text('pdf_password'), // encrypted
   currency: text('currency').notNull().default('INR'),
   isDeleted: boolean('is_deleted').notNull().default(false),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -381,6 +427,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
 
 export const ownersRelations = relations(owners, ({ one, many }) => ({
   user: one(users, { fields: [owners.userId], references: [users.id] }),
+  linkedUser: one(users, { fields: [owners.linkedUserId], references: [users.id] }),
   transactionOwners: many(transactionOwners),
   assets: many(assets),
   liabilities: many(liabilities),
@@ -388,6 +435,22 @@ export const ownersRelations = relations(owners, ({ one, many }) => ({
   netWorthDrafts: many(netWorthDrafts),
   financialYearIncomes: many(financialYearIncomes),
   salarySources: many(salarySources),
+}))
+
+export const gmailConnectionsRelations = relations(gmailConnections, ({ one, many }) => ({
+  user: one(users, { fields: [gmailConnections.userId], references: [users.id] }),
+  processedMessages: many(gmailProcessedMessages),
+}))
+
+export const gmailProcessedMessagesRelations = relations(gmailProcessedMessages, ({ one }) => ({
+  connection: one(gmailConnections, {
+    fields: [gmailProcessedMessages.gmailConnectionId],
+    references: [gmailConnections.id],
+  }),
+  statement: one(statements, {
+    fields: [gmailProcessedMessages.statementId],
+    references: [statements.id],
+  }),
 }))
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
