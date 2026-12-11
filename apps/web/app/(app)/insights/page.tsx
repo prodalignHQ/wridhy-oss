@@ -46,20 +46,20 @@ const COLOR_MAP: Record<string, string> = {
 
 export default function InsightsPage() {
   const { adapter } = useStorageMode()
-  
+
   // Filters
   const [accountingMode, setAccountingMode] = useState<AccountingMode>('invoice')
   const [selectedOwners, setSelectedOwners] = useState<string[]>([])
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7)) // YYYY-MM
   const [year, setYear] = useState(new Date().getFullYear())
-  
+
   // Data
   const [owners, setOwners] = useState<Owner[]>([])
   const [monthlyData, setMonthlyData] = useState<MonthlyInsight | null>(null)
   const [yearlyData, setYearlyData] = useState<YearlyInsight | null>(null)
   const [categoryComparison, setCategoryComparison] = useState<CategoryComparison | null>(null)
   const [categoryAverages, setCategoryAverages] = useState<CategoryAverage | null>(null)
-  
+
   // Loading/Error states
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -114,7 +114,7 @@ export default function InsightsPage() {
   }, [adapter, month, year, selectedOwners, accountingMode])
 
   const toggleOwner = (ownerId: string) => {
-    setSelectedOwners(prev => 
+    setSelectedOwners(prev =>
       prev.includes(ownerId) ? prev.filter(id => id !== ownerId) : [...prev, ownerId]
     )
   }
@@ -140,7 +140,7 @@ export default function InsightsPage() {
           <h1 className="text-2xl font-semibold text-foreground">Insights Dashboard</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Track your spending patterns and category performance</p>
         </div>
-        
+
         <div className="flex flex-wrap items-center gap-3">
           <PrivacyFlip />
 
@@ -206,7 +206,7 @@ export default function InsightsPage() {
               </button>
             ))}
             {selectedOwners.length > 0 && (
-              <button 
+              <button
                 onClick={() => setSelectedOwners([])}
                 className="text-[10px] text-muted-foreground hover:text-primary underline px-1 transition-colors"
               >
@@ -267,15 +267,15 @@ export default function InsightsPage() {
         </div>
       ) : (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out">
-          
+
           {/* ── Summary Cards ── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="bg-card/40 backdrop-blur-sm border-border/50 hover:bg-card/60 transition-colors">
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider">
-                  <TrendingUp size={14} className="text-emerald-500" /> Total Income
+                  <TrendingUp size={14} className="text-emerald-600 dark:text-emerald-400" /> Total Income
                 </CardDescription>
-                <CardTitle className="text-2xl font-bold tabular-nums text-emerald-400 pt-1">
+                <CardTitle className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400 pt-1">
                   {formatINR(monthlyData?.totalIncome || '0')}
                 </CardTitle>
               </CardHeader>
@@ -283,9 +283,9 @@ export default function InsightsPage() {
             <Card className="bg-card/40 backdrop-blur-sm border-border/50 hover:bg-card/60 transition-colors">
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider">
-                  <TrendingDown size={14} className="text-rose-500" /> Living Spending
+                  <TrendingDown size={14} className="text-rose-600 dark:text-rose-400" /> Living Spending
                 </CardDescription>
-                <CardTitle className="text-2xl font-bold tabular-nums text-rose-400 pt-1">
+                <CardTitle className="text-2xl font-bold tabular-nums text-rose-700 dark:text-rose-400 pt-1">
                   {formatINR(monthlyData?.totalSpend || '0')}
                 </CardTitle>
               </CardHeader>
@@ -293,9 +293,9 @@ export default function InsightsPage() {
             <Card className="bg-card/40 backdrop-blur-sm border-border/50 hover:bg-card/60 transition-colors">
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider">
-                  <TrendingUp size={14} className="text-emerald-400" /> Savings & Investments
+                  <TrendingUp size={14} className="text-emerald-600 dark:text-emerald-400" /> Savings & Investments
                 </CardDescription>
-                <CardTitle className="text-2xl font-bold tabular-nums text-emerald-400 pt-1">
+                <CardTitle className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400 pt-1">
                   {formatINR(monthlyData?.totalInvestments || '0')}
                 </CardTitle>
               </CardHeader>
@@ -307,7 +307,7 @@ export default function InsightsPage() {
                 </CardDescription>
                 <CardTitle className={cn(
                   "text-2xl font-bold tabular-nums pt-1",
-                  parseFloat(monthlyData?.netFlow || '0') >= 0 ? "text-primary" : "text-rose-400"
+                  parseFloat(monthlyData?.netFlow || '0') >= 0 ? "text-primary" : "text-rose-700 dark:text-rose-400"
                 )}>
                   {formatINR(monthlyData?.netFlow || '0')}
                 </CardTitle>
@@ -354,13 +354,13 @@ export default function InsightsPage() {
 
           {/* ── Footer Info ── */}
           {monthlyData && monthlyData.uncategorizedCount > 0 && (
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 shadow-sm">
-              <div className="bg-amber-500/10 p-2 rounded-lg">
-                <AlertCircle size={18} className="text-amber-500" />
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 shadow-sm">
+              <div className="bg-amber-500/15 p-2 rounded-lg">
+                <AlertCircle size={18} className="text-amber-700 dark:text-amber-400" />
               </div>
-              <p className="text-sm text-amber-500/90 leading-tight">
-                You have <span className="font-bold underline cursor-pointer decoration-amber-500/50 hover:decoration-amber-500">{monthlyData.uncategorizedCount} uncategorized transactions</span> this month. 
-                <span className="opacity-70 ml-1">Assign categories to improve the accuracy of these insights.</span>
+              <p className="text-sm text-amber-950 dark:text-amber-200 leading-tight">
+                You have <span className="font-bold underline cursor-pointer decoration-amber-700/60 hover:decoration-amber-700 dark:decoration-amber-400/60 dark:hover:decoration-amber-400">{monthlyData.uncategorizedCount} uncategorized transactions</span> this month.
+                <span className="text-amber-900/80 dark:text-amber-200/80 ml-1">Assign categories to improve the accuracy of these insights.</span>
               </p>
             </div>
           )}

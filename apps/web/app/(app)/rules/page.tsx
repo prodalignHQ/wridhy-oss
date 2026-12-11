@@ -53,6 +53,25 @@ function isProtectedCategory(cat: Category): boolean {
   )
 }
 
+function getCategoryTypeBadgeClass(type: Category['type'], withBorder = true): string {
+  if (type === 'investment') {
+    return cn(
+      'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
+      withBorder && 'border border-emerald-600/30 dark:border-emerald-500/30'
+    )
+  }
+  if (type === 'income') {
+    return cn(
+      'bg-sky-500/15 text-sky-800 dark:text-sky-300',
+      withBorder && 'border border-sky-600/30 dark:border-sky-500/30'
+    )
+  }
+  return cn(
+    'bg-purple-500/15 text-purple-800 dark:text-purple-300',
+    withBorder && 'border border-purple-600/30 dark:border-purple-500/30'
+  )
+}
+
 interface Rule {
   id: string
   matchField: 'merchant' | 'description' | 'amount'
@@ -678,8 +697,7 @@ export default function RulesPage() {
                 {cat.type && cat.type !== 'expense' && (
                   <span className={cn(
                     "text-[10px] px-1.5 py-0.2 rounded font-medium uppercase tracking-wider",
-                    cat.type === 'investment' ? "bg-emerald-500/15 text-emerald-300" :
-                    cat.type === 'income' ? "bg-sky-500/15 text-sky-300" : "bg-purple-500/15 text-purple-300"
+                    getCategoryTypeBadgeClass(cat.type, false)
                   )}>
                     {cat.type}
                   </span>
@@ -783,9 +801,7 @@ export default function RulesPage() {
                         {selectedCategory.type && selectedCategory.type !== 'expense' && (
                           <span className={cn(
                             "text-[9px] px-1 py-0.2 rounded font-medium uppercase ml-1",
-                            selectedCategory.type === 'investment' ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" :
-                            selectedCategory.type === 'income' ? "bg-sky-500/15 text-sky-300 border border-sky-500/30" :
-                            "bg-purple-500/15 text-purple-300 border border-purple-500/30"
+                            getCategoryTypeBadgeClass(selectedCategory.type)
                           )}>
                             {selectedCategory.type === 'investment' ? 'Invest' : selectedCategory.type}
                           </span>
@@ -839,9 +855,7 @@ export default function RulesPage() {
                               {cat.type && cat.type !== 'expense' && (
                                 <span className={cn(
                                   "text-[9px] px-1 py-0.2 rounded font-medium uppercase",
-                                  cat.type === 'investment' ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" :
-                                  cat.type === 'income' ? "bg-sky-500/15 text-sky-300 border border-sky-500/30" :
-                                  "bg-purple-500/15 text-purple-300 border border-purple-500/30"
+                                  getCategoryTypeBadgeClass(cat.type)
                                 )}>
                                   {cat.type === 'investment' ? 'Invest' : cat.type}
                                 </span>
@@ -999,19 +1013,19 @@ export default function RulesPage() {
                         </span>
                       </div>
                       <div className="rounded p-1.5 bg-emerald-500/10 border border-emerald-500/20">
-                        <span className="font-semibold text-emerald-400">Investment: </span>
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">Investment: </span>
                         <span className="text-muted-foreground">
                           Wealth-building savings (SIPs, stocks, PPF). Tracked separately so investments don’t falsely inflate your living expenses or distort roommate/partner splits.
                         </span>
                       </div>
                       <div className="rounded p-1.5 bg-sky-500/10 border border-sky-500/20">
-                        <span className="font-semibold text-sky-400">Income: </span>
+                        <span className="font-semibold text-sky-700 dark:text-sky-400">Income: </span>
                         <span className="text-muted-foreground">
                           Earnings and inflows (salary, freelancing, interest). Counted towards positive cash flow and savings rate.
                         </span>
                       </div>
                       <div className="rounded p-1.5 bg-purple-500/10 border border-purple-500/20">
-                        <span className="font-semibold text-purple-400">Transfer: </span>
+                        <span className="font-semibold text-purple-700 dark:text-purple-400">Transfer: </span>
                         <span className="text-muted-foreground">
                           Internal money movement between your own accounts or CC bill payments. Excluded from expense totals to avoid double-counting.
                         </span>
@@ -1119,8 +1133,8 @@ export default function RulesPage() {
             </div>
           ) : categoryUsage && categoryUsage.transactionCount > 0 ? (
             <div className="space-y-4 py-2">
-              <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-sm space-y-1">
-                <p className="font-semibold text-amber-300 flex items-center gap-1.5">
+              <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-sm space-y-1">
+                <p className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                   <span>⚠️</span> {categoryUsage.transactionCount} Transaction{categoryUsage.transactionCount > 1 ? 's' : ''} Affected
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
