@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, isSqlite, users } from '@momoney/db'
+import { db, isSqlite, users, accounts } from '@momoney/db'
 import { auth } from '@momoney/db/auth'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
@@ -30,18 +30,24 @@ const updateProfileSchema = z.object({
 profileRoute.get('/', async (c) => {
   const userId = c.get('userId')
 
-  const user = await db.query.users.findFirst({
-    where: eq(users.id, userId),
-    columns: {
-      id: true,
-      name: true,
-      email: true,
-      emailVerified: true,
-      image: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  })
+  const [user, userAccounts] = await Promise.all([
+    db.query.users.findFirst({
+      where: eq(users.id, userId),
+      columns: {
+        id: true,
+        name: true,
+        email: true,
+        emailVerified: true,
+        image: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
+    db.query.accounts.findMany({
+      where: eq(accounts.userId, userId),
+      columns: { providerId: true },
+    }),
+  ])
 
   if (!user) {
     return c.json(
@@ -50,7 +56,14 @@ profileRoute.get('/', async (c) => {
     )
   }
 
-  return c.json({ success: true, data: user })
+  return c.json({
+    success: true,
+    data: {
+      ...user,
+      linkedProviders: userAccounts.map((a) => a.providerId),
+      googleOAuthConfigured: Boolean(process.env['GOOGLE_CLIENT_ID'] && process.env['GOOGLE_CLIENT_SECRET']),
+    },
+  })
 })
 
 profileRoute.patch('/', zValidator('json', updateProfileSchema), async (c) => {

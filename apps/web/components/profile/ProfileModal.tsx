@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { User, Plug, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -38,18 +38,26 @@ export function ProfileModal() {
     closeProfileModal,
     setProfileModalTab,
   } = useUIStore()
+  const [isProfileSetup, setIsProfileSetup] = useState(false)
 
   useEffect(() => {
     const profileParam = searchParams.get('profile')
     const connectedParam = searchParams.get('connected')
     const errorParam = searchParams.get('error')
+    const setupParam = searchParams.get('setup')
 
-    if (!profileParam && !connectedParam && !errorParam) return
+    if (!profileParam && !connectedParam && !errorParam && !setupParam) return
+
+    if (setupParam === '1') {
+      setIsProfileSetup(true)
+    }
 
     if (profileParam === 'profile' || profileParam === 'connectors' || profileParam === 'household') {
       openProfileModal(profileParam)
     } else if (connectedParam || errorParam) {
       openProfileModal('connectors')
+    } else if (setupParam === '1') {
+      openProfileModal('profile')
     }
 
     if (connectedParam === '1') {
@@ -62,6 +70,7 @@ export function ProfileModal() {
     next.delete('profile')
     next.delete('connected')
     next.delete('error')
+    next.delete('setup')
     const qs = next.toString()
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
   }, [pathname, router, searchParams, openProfileModal])
@@ -70,7 +79,10 @@ export function ProfileModal() {
     <Dialog
       open={isProfileModalOpen}
       onOpenChange={(open) => {
-        if (!open) closeProfileModal()
+        if (!open) {
+          setIsProfileSetup(false)
+          closeProfileModal()
+        }
       }}
     >
       <DialogContent className="sm:max-w-4xl w-[94vw] h-[min(640px,86vh)] p-0 gap-0 overflow-hidden bg-background border-border flex flex-col sm:flex-row">
@@ -115,7 +127,15 @@ export function ProfileModal() {
 
         {/* Right Content Pane */}
         <div className="flex-1 min-h-0 overflow-y-auto p-6">
-          {profileModalTab === 'profile' && <ProfileDetailsTab />}
+          {profileModalTab === 'profile' && (
+            <ProfileDetailsTab
+              isSetup={isProfileSetup}
+              onSetupComplete={() => {
+                setIsProfileSetup(false)
+                closeProfileModal()
+              }}
+            />
+          )}
           {profileModalTab === 'connectors' && (
             <ConnectorsTab onSwitchToHousehold={() => setProfileModalTab('household')} />
           )}

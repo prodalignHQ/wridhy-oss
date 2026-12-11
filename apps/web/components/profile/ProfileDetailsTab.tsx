@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { CheckCircle2, Loader2, Mail, ShieldAlert, User as UserIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
+import { authClient } from '@/lib/auth.client'
+import { isLocalMode } from '@/lib/local-mode'
 import { useAuthStore } from '@/lib/store/auth.store'
 import { useUIStore } from '@/lib/store/ui.store'
 import { Button } from '@/components/ui/button'
@@ -22,6 +24,8 @@ interface UserProfile {
   updatedAt: string
   emailChanged?: boolean
   requiresVerification?: boolean
+  linkedProviders?: string[]
+  googleOAuthConfigured?: boolean
 }
 
 function getInitials(name: string, email: string): string {
@@ -32,7 +36,13 @@ function getInitials(name: string, email: string): string {
   return email[0]?.toUpperCase() || 'U'
 }
 
-export function ProfileDetailsTab() {
+export function ProfileDetailsTab({
+  isSetup = false,
+  onSetupComplete,
+}: {
+  isSetup?: boolean
+  onSetupComplete?: () => void
+}) {
   const router = useRouter()
   const authUser = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
@@ -41,6 +51,7 @@ export function ProfileDetailsTab() {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [linkingGoogle, setLinkingGoogle] = useState(false)
 
   const [name, setName] = useState(authUser?.name ?? '')
   const [email, setEmail] = useState(authUser?.email ?? '')
@@ -123,6 +134,10 @@ export function ProfileDetailsTab() {
         toast.success('Email updated. Please verify your new email address to continue.')
         router.replace('/dashboard?verification=required')
         router.refresh()
+      } else if (isSetup) {
+        router.refresh()
+        toast.success('MoMoney profile setup complete!')
+        onSetupComplete?.()
       } else {
         router.refresh()
         toast.success('Profile updated')
@@ -148,14 +163,45 @@ export function ProfileDetailsTab() {
   const initials = getInitials(name || profile?.name || '', email || profile?.email || '')
   const validPreviewImage = image.trim() && /^https?:\/\//i.test(image.trim()) ? image.trim() : null
 
+  const handleLinkGoogle = async () => {
+    setLinkingGoogle(true)
+    try {
+      const origin = window.location.origin
+      const { error: linkError } = await authClient.linkSocial({
+        provider: 'google',
+        callbackURL: `${origin}/dashboard?profile=profile`,
+      })
+      if (linkError) {
+        toast.error(linkError.message || 'Failed to link Google account')
+        setLinkingGoogle(false)
+      }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to link Google account')
+      setLinkingGoogle(false)
+    }
+  }
+
+  const isGoogleLinked = profile?.linkedProviders?.includes('google') ?? false
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Profile</h2>
+        <h2 className="text-lg font-semibold text-foreground">
+          {isSetup ? 'Set Up Your MoMoney Profile' : 'Profile'}
+        </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Manage your personal details and account information.
+          {isSetup
+            ? 'Welcome to MoMoney! Confirm your name and profile details to get started.'
+            : 'Manage your personal details and account information.'}
         </p>
       </div>
+
+      {isSetup && (
+        <div className="rounded-xl border border-primary/25 bg-primary/10 px-4 py-3 text-xs text-foreground">
+          Your Google account is connected. Review your display name and email below, then click{' '}
+          <span className="font-semibold">Complete Setup</span>.
+        </div>
+      )}
 
       {/* Identity Header */}
       <div className="flex items-center gap-4 rounded-xl border border-border bg-muted/30 p-4">
@@ -276,18 +322,57 @@ export function ProfileDetailsTab() {
           >
             Reset
           </Button>
-          <Button type="submit" size="sm" disabled={!isDirty || saving}>
+          <Button type="submit" size="sm" disabled={saving || (!isDirty && !isSetup)}>
             {saving ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                 Saving...
               </>
+            ) : isSetup ? (
+              'Complete Setup'
             ) : (
               'Save Changes'
             )}
           </Button>
         </div>
       </form>
+
+      {!isLocalMode() && profile?.googleOAuthConfigured && (
+        <div className="pt-4 border-t border-border space-y-3">
+          <div>
+            <h3 className="text-sm font-medium text-foreground">Sign-In Methods</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Link Google to sign in with one click using the same MoMoney profile.
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3.5">
+            <div className="flex items-center gap-2.5">
+              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+              </svg>
+              <span className="text-sm font-medium text-foreground">Google</span>
+            </div>
+            {isGoogleLinked ? (
+              <Badge variant="outline" className="text-[11px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                Linked
+              </Badge>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={linkingGoogle}
+                onClick={handleLinkGoogle}
+              >
+                {linkingGoogle ? 'Linking...' : 'Link Google Account'}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

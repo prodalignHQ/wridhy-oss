@@ -6,6 +6,12 @@ import { eq } from 'drizzle-orm'
 
 export const authRoute = new Hono()
 
+authRoute.get('/providers', (c) => {
+  return c.json({
+    google: Boolean(process.env['GOOGLE_CLIENT_ID'] && process.env['GOOGLE_CLIENT_SECRET']),
+  })
+})
+
 authRoute.get('/get-session', async (c) => {
   const res = await auth.handler(c.req.raw)
   if (res.ok) {

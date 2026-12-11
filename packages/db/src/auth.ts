@@ -20,6 +20,9 @@ function getTrustedOrigins() {
   return ['http://localhost:3000', 'http://127.0.0.1:3000']
 }
 
+const googleClientId = process.env['GOOGLE_CLIENT_ID']
+const googleClientSecret = process.env['GOOGLE_CLIENT_SECRET']
+
 export const auth = betterAuth({
   baseURL: process.env['BETTER_AUTH_URL'] ?? process.env['AUTH_BASE_URL'] ?? 'http://localhost:3001',
   trustedOrigins: getTrustedOrigins(),
@@ -33,6 +36,22 @@ export const auth = betterAuth({
     schema: isSqlite ? (sqliteSchema as any) : schema,
     usePlural: true,
   }),
+  ...(googleClientId && googleClientSecret
+    ? {
+        socialProviders: {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        },
+      }
+    : {}),
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['google'],
+    },
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false,

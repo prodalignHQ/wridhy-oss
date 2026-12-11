@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/lib/store/auth.store'
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
 
 const signupSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -141,6 +142,9 @@ export default function SignupPage() {
               {loading ? 'Creating account...' : 'Sign up'}
             </Button>
           </form>
+          <div className="mt-4">
+            <GoogleSignInButton label="Sign up with Google" />
+          </div>
         </CardContent>
         <CardFooter className="flex justify-center border-t border-border pt-6">
           <p className="text-sm text-muted-foreground">

@@ -14,6 +14,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/lib/store/auth.store'
 import { isLocalMode } from '@/lib/local-mode'
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -130,6 +131,9 @@ function LoginForm() {
               {loading ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
+          <div className="mt-4">
+            <GoogleSignInButton label="Sign in with Google" />
+          </div>
         </CardContent>
         <CardFooter className="flex justify-center border-t border-border pt-6">
           <p className="text-sm text-muted-foreground">
