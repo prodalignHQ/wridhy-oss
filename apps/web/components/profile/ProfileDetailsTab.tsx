@@ -180,6 +180,7 @@ export function ProfileDetailsTab({
       const { error: linkError } = await authClient.linkSocial({
         provider: 'google',
         callbackURL: `${origin}/dashboard?profile=profile`,
+        errorCallbackURL: `${origin}/dashboard?profile=profile`,
       })
       if (linkError) {
         toast.error(linkError.message || 'Failed to link Google account')
@@ -352,7 +353,7 @@ export function ProfileDetailsTab({
           <div>
             <h3 className="text-sm font-medium text-foreground">Sign-In Methods</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Link Google to sign in with one click using the same MoMoney profile.
+              Link Google to sign in with one click. Must match your email on file ({profile.email}).
             </p>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3.5">

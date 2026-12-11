@@ -63,7 +63,20 @@ export function ProfileModal() {
     if (connectedParam === '1') {
       toast.success('Gmail connected (read-only) successfully')
     } else if (errorParam) {
-      toast.error(`Gmail connection failed: ${errorParam}`)
+      if (profileParam === 'profile') {
+        const lowerErr = errorParam.toLowerCase()
+        if (
+          lowerErr.includes('different_email') ||
+          lowerErr.includes('email_doesn') ||
+          lowerErr.includes('linking_different_emails')
+        ) {
+          toast.error('Please select the Google account matching your MoMoney email on file.')
+        } else {
+          toast.error(`Failed to link Google account: ${errorParam}`)
+        }
+      } else {
+        toast.error(`Gmail connection failed: ${errorParam}`)
+      }
     }
 
     const next = new URLSearchParams(searchParams.toString())
