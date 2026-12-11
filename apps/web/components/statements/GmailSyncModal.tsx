@@ -25,6 +25,9 @@ interface FinancialAccount {
   bankId: string
   bankName: string
   hasPdfPassword?: boolean
+  isFamilyAccount?: boolean
+  isReadOnly?: boolean
+  ownerName?: string | null
 }
 
 interface ScanCandidate {
@@ -142,17 +145,19 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
       .filter((c) => selectedKeys.has(itemKey(c)))
       .map((c) => {
         const k = itemKey(c)
+        const targetAccId = accountByKey[k] || ''
+        const targetAcc = accounts.find((a) => a.id === targetAccId)
         return {
           connectionId: c.connectionId,
           messageId: c.messageId,
           attachmentId: c.attachmentId,
           filename: c.filename,
-          accountId: accountByKey[k] || '',
+          accountId: targetAccId,
           subject: c.subject,
           fromEmail: c.fromEmail,
           receivedAt: c.receivedAt,
           ...(passwordByKey[k]?.trim() ? { password: passwordByKey[k].trim() } : {}),
-          savePassword: savePasswordByKey[k] ?? true,
+          savePassword: targetAcc?.isReadOnly ? false : (savePasswordByKey[k] ?? true),
         }
       })
 
@@ -235,6 +240,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                 {accounts.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
                     {a.accountName}
+                    {a.isFamilyAccount && a.ownerName ? ` (${a.ownerName})` : ''}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -316,6 +322,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                         {accounts.map((a) => (
                           <SelectItem key={a.id} value={a.id} className="text-xs">
                             {a.accountName} ({a.bankName})
+                            {a.isFamilyAccount && a.ownerName ? ` · ${a.ownerName}` : ''}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -330,14 +337,16 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                           onChange={(e) => setPasswordByKey((prev) => ({ ...prev, [k]: e.target.value }))}
                           className="h-8 text-xs bg-background border-border max-w-[160px]"
                         />
-                        <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={savePasswordByKey[k] ?? true}
-                            onChange={(e) => setSavePasswordByKey((prev) => ({ ...prev, [k]: e.target.checked }))}
-                          />
-                          Save
-                        </label>
+                        {!targetAcc?.isReadOnly && (
+                          <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={savePasswordByKey[k] ?? true}
+                              onChange={(e) => setSavePasswordByKey((prev) => ({ ...prev, [k]: e.target.checked }))}
+                            />
+                            Save
+                          </label>
+                        )}
                       </div>
                     )}
                   </div>

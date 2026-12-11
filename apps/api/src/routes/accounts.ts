@@ -6,6 +6,7 @@ import { zValidator } from '@hono/zod-validator'
 import { eq, and } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
 import { encryptSecret } from '../lib/crypto.js'
+import { getHouseholdAccessibleAccounts, type AccessibleAccountMeta } from '../lib/household-accounts.js'
 
 export const accountsRoute = new Hono<{
   Variables: {
@@ -30,10 +31,17 @@ const insertAccountSchema = z.object({
 
 const updateAccountSchema = insertAccountSchema.partial()
 
-function sanitizeAccount(account: typeof financialAccounts.$inferSelect) {
+function sanitizeAccount(
+  account: typeof financialAccounts.$inferSelect & Partial<AccessibleAccountMeta>
+) {
   const { pdfPassword, accountNumber, ...rest } = account
   return {
     ...rest,
+    isFamilyAccount: account.isFamilyAccount ?? false,
+    isReadOnly: account.isReadOnly ?? false,
+    ownerId: account.ownerId ?? null,
+    ownerName: account.ownerName ?? null,
+    ownerColor: account.ownerColor ?? null,
     hasPdfPassword: Boolean(pdfPassword),
     hasAccountNumber: Boolean(accountNumber),
   }
@@ -41,10 +49,7 @@ function sanitizeAccount(account: typeof financialAccounts.$inferSelect) {
 
 accountsRoute.get('/', async (c) => {
   const userId = c.get('userId')
-  const accounts = await db.query.financialAccounts.findMany({
-    where: and(eq(financialAccounts.userId, userId), eq(financialAccounts.isDeleted, false)),
-    orderBy: (accounts, { desc }) => [desc(accounts.createdAt)],
-  })
+  const accounts = await getHouseholdAccessibleAccounts(userId)
   return c.json({ success: true, data: accounts.map(sanitizeAccount) })
 })
 

@@ -5,6 +5,7 @@ import { db, gmailConnections, owners, financialAccounts } from '@momoney/db'
 import { eq, and, inArray } from 'drizzle-orm'
 import { getParser, StatementPasswordError } from '@momoney/parsers'
 import { decryptSecret, encryptSecret, signOAuthState } from '../lib/crypto.js'
+import { getHouseholdAccessibleAccounts } from '../lib/household-accounts.js'
 import { buildStatementSearchQuery } from '../config/gmail-senders.js'
 import { importParsedStatement } from './statement-import.service.js'
 
@@ -339,9 +340,7 @@ export async function scanHouseholdGmailForMonth(params: {
     return { candidates: [], sourcesScanned: 0, needsReconnectEmails: [] }
   }
 
-  const allAccounts = await db.query.financialAccounts.findMany({
-    where: and(eq(financialAccounts.userId, householdUserId), eq(financialAccounts.isDeleted, false)),
-  })
+  const allAccounts = await getHouseholdAccessibleAccounts(householdUserId)
   const targetAccounts = accountId ? allAccounts.filter((a) => a.id === accountId) : allAccounts
 
   const candidates: GmailScanCandidate[] = []
@@ -487,9 +486,7 @@ export async function importSelectedGmailAttachments(
   const eligibleConnections = await getEligibleConnections(householdUserId)
   const connMap = new Map(eligibleConnections.map((c) => [c.id, c]))
 
-  const userAccounts = await db.query.financialAccounts.findMany({
-    where: and(eq(financialAccounts.userId, householdUserId), eq(financialAccounts.isDeleted, false)),
-  })
+  const userAccounts = await getHouseholdAccessibleAccounts(householdUserId)
   const accountMap = new Map(userAccounts.map((a) => [a.id, a]))
 
   const results: GmailImportItemResult[] = []
@@ -556,7 +553,7 @@ export async function importSelectedGmailAttachments(
         continue
       }
 
-      if (item.password?.trim() && item.savePassword) {
+      if (item.password?.trim() && item.savePassword && account.userId === householdUserId) {
         await db
           .update(financialAccounts)
           .set({ pdfPassword: encryptSecret(item.password.trim()), updatedAt: new Date() })

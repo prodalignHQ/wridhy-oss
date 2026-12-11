@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Landmark, CreditCard, Plus, Trash2, Pencil, Lock, Hash } from 'lucide-react'
+import { Landmark, CreditCard, Plus, Trash2, Pencil, Lock, Hash, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
 import { useUIStore } from '@/lib/store/ui.store'
@@ -42,6 +42,11 @@ interface Account {
   cardLast4?: string | null
   hasPdfPassword?: boolean
   currency: string
+  isFamilyAccount?: boolean
+  isReadOnly?: boolean
+  ownerId?: string | null
+  ownerName?: string | null
+  ownerColor?: string | null
 }
 
 type FilterTab = 'all' | 'credit_card' | 'bank'
@@ -89,6 +94,56 @@ function EmvChip() {
       <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1px] bg-white/30" />
       <div className="absolute inset-y-0 left-1/3 w-[1px] bg-white/30" />
       <div className="absolute inset-y-0 right-1/3 w-[1px] bg-white/30" />
+    </div>
+  )
+}
+
+function FamilyAccountBadge({ ownerName }: { ownerName?: string | null }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300">
+      <Users className="h-3 w-3" />
+      {ownerName ? `${ownerName}'s account` : 'Family account'}
+    </span>
+  )
+}
+
+function AccountCardActions({
+  account,
+  onEdit,
+  onDelete,
+}: {
+  account: Account
+  onEdit: (acc: Account) => void
+  onDelete: (id: string) => void
+}) {
+  if (account.isReadOnly) {
+    return (
+      <span className="text-[11px] text-muted-foreground">
+        Managed by {account.ownerName ?? 'owner'}
+      </span>
+    )
+  }
+
+  return (
+    <div className="flex items-center gap-1">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="text-muted-foreground hover:text-foreground"
+        title="Edit account details"
+        onClick={() => onEdit(account)}
+      >
+        <Pencil size={14} />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="text-muted-foreground hover:text-rose-500"
+        title="Delete account"
+        onClick={() => onDelete(account.id)}
+      >
+        <Trash2 size={14} />
+      </Button>
     </div>
   )
 }
@@ -375,6 +430,9 @@ export default function AccountsPage() {
                             <CreditCard className="h-3 w-3 text-muted-foreground" />
                             Credit Card
                           </span>
+                          {account.isFamilyAccount && (
+                            <FamilyAccountBadge ownerName={account.ownerName} />
+                          )}
                           {account.hasPdfPassword && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                               <Lock className="h-3 w-3" />
@@ -383,26 +441,11 @@ export default function AccountsPage() {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-muted-foreground hover:text-foreground"
-                            title="Edit account details"
-                            onClick={() => openEdit(account)}
-                          >
-                            <Pencil size={14} />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-muted-foreground hover:text-rose-500"
-                            title="Delete account"
-                            onClick={() => setAccountToDelete(account.id)}
-                          >
-                            <Trash2 size={14} />
-                          </Button>
-                        </div>
+                        <AccountCardActions
+                          account={account}
+                          onEdit={openEdit}
+                          onDelete={(id) => setAccountToDelete(id)}
+                        />
                       </div>
                     </div>
                   )
@@ -483,6 +526,9 @@ export default function AccountsPage() {
                             <Landmark className="h-3 w-3 text-muted-foreground" />
                             Savings Account
                           </span>
+                          {account.isFamilyAccount && (
+                            <FamilyAccountBadge ownerName={account.ownerName} />
+                          )}
                           {account.hasPdfPassword && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                               <Lock className="h-3 w-3" />
@@ -491,26 +537,11 @@ export default function AccountsPage() {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-muted-foreground hover:text-foreground"
-                            title="Edit account details"
-                            onClick={() => openEdit(account)}
-                          >
-                            <Pencil size={14} />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-muted-foreground hover:text-rose-500"
-                            title="Delete account"
-                            onClick={() => setAccountToDelete(account.id)}
-                          >
-                            <Trash2 size={14} />
-                          </Button>
-                        </div>
+                        <AccountCardActions
+                          account={account}
+                          onEdit={openEdit}
+                          onDelete={(id) => setAccountToDelete(id)}
+                        />
                       </div>
                     </div>
                   )

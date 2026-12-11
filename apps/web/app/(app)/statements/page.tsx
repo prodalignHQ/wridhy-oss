@@ -21,6 +21,10 @@ interface FinancialAccount {
   accountType: string
   bankId: string
   bankName: string
+  hasPdfPassword?: boolean
+  isFamilyAccount?: boolean
+  isReadOnly?: boolean
+  ownerName?: string | null
 }
 
 interface Statement {
@@ -529,6 +533,7 @@ export default function StatementsPage() {
                   {accounts.map((a) => (
                     <SelectItem key={a.id} value={a.id} className="text-foreground/90 focus:bg-muted">
                       {a.accountName} — {a.bankName} ({a.accountType === 'credit_card' ? 'Credit Card' : 'Bank'})
+                      {a.isFamilyAccount && a.ownerName ? ` · ${a.ownerName}` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
