@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -15,6 +15,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/lib/store/auth.store'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
+import { buildAuthPathWithRedirect } from '@/lib/redirect'
 
 const signupSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -28,8 +29,10 @@ const signupSchema = z.object({
 
 type SignupValues = z.infer<typeof signupSchema>
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectParam = searchParams.get('redirect')
   const setUser = useAuthStore((state) => state.setUser)
   const [loading, setLoading] = useState(false)
 
@@ -143,13 +146,13 @@ export default function SignupPage() {
             </Button>
           </form>
           <div className="mt-4">
-            <GoogleSignInButton label="Sign up with Google" />
+            <GoogleSignInButton label="Sign up with Google" redirectTo={redirectParam} />
           </div>
         </CardContent>
         <CardFooter className="flex justify-center border-t border-border pt-6">
           <p className="text-sm text-muted-foreground">
             Already have an account?{' '}
-            <Link href="/login" className="text-primary hover:text-primary font-medium">
+            <Link href={buildAuthPathWithRedirect('/login', redirectParam)} className="text-primary hover:text-primary font-medium">
               Sign in
             </Link>
           </p>
@@ -157,5 +160,13 @@ export default function SignupPage() {
       </Card>
       )}
     </div>
+  )
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background p-4 text-muted-foreground">Loading...</div>}>
+      <SignupForm />
+    </Suspense>
   )
 }

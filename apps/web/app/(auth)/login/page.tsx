@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/lib/store/auth.store'
 import { isLocalMode } from '@/lib/local-mode'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
+import { buildAuthPathWithRedirect, getSafeRedirectPath } from '@/lib/redirect'
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -31,6 +32,8 @@ function LoginForm() {
 
   const prefilledEmail = searchParams.get('email') ?? ''
   const verificationState = searchParams.get('verification')
+  const redirectParam = searchParams.get('redirect')
+  const safeRedirect = getSafeRedirectPath(redirectParam, '/dashboard')
 
   const {
     register,
@@ -72,7 +75,7 @@ function LoginForm() {
 
       if (sessionData) {
         setUser(sessionData.user)
-        router.push('/dashboard')
+        router.push(safeRedirect)
         router.refresh()
       }
     } catch (error: unknown) {
@@ -132,13 +135,13 @@ function LoginForm() {
             </Button>
           </form>
           <div className="mt-4">
-            <GoogleSignInButton label="Sign in with Google" />
+            <GoogleSignInButton label="Sign in with Google" redirectTo={redirectParam} />
           </div>
         </CardContent>
         <CardFooter className="flex justify-center border-t border-border pt-6">
           <p className="text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}
-            <Link href="/signup" className="text-primary hover:text-primary font-medium">
+            <Link href={buildAuthPathWithRedirect('/signup', redirectParam)} className="text-primary hover:text-primary font-medium">
               Sign up
             </Link>
           </p>

@@ -5,8 +5,15 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { authClient } from '@/lib/auth.client'
 import { Button } from '@/components/ui/button'
+import { getSafeRedirectPath } from '@/lib/redirect'
 
-export function GoogleSignInButton({ label = 'Continue with Google' }: { label?: string }) {
+export function GoogleSignInButton({
+  label = 'Continue with Google',
+  redirectTo,
+}: {
+  label?: string
+  redirectTo?: string | null
+}) {
   const [enabled, setEnabled] = useState(false)
   const [loading, setLoading] = useState(false)
 
@@ -40,10 +47,16 @@ export function GoogleSignInButton({ label = 'Continue with Google' }: { label?:
     setLoading(true)
     try {
       const origin = window.location.origin
+      const safeRedirect = getSafeRedirectPath(redirectTo, '')
+      const callbackURL = safeRedirect ? `${origin}${safeRedirect}` : `${origin}/dashboard`
+      const newUserCallbackURL = safeRedirect
+        ? `${origin}${safeRedirect}`
+        : `${origin}/dashboard?profile=profile&setup=1`
+
       const { error } = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: `${origin}/dashboard`,
-        newUserCallbackURL: `${origin}/dashboard?profile=profile&setup=1`,
+        callbackURL,
+        newUserCallbackURL,
       })
 
       if (error) {
