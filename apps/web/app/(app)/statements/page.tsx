@@ -172,11 +172,10 @@ function PreviewTable({ rows, totalCount }: { rows: PreviewRow[]; totalCount: nu
                 </td>
                 <td className="px-4 py-2.5 text-center">
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                      row.type === 'debit'
-                        ? 'bg-rose-500/15 text-rose-400'
-                        : 'bg-emerald-500/15 text-emerald-400'
-                    }`}
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${row.type === 'debit'
+                      ? 'bg-rose-500/15 text-rose-400'
+                      : 'bg-emerald-500/15 text-emerald-400'
+                      }`}
                   >
                     {row.type === 'debit' ? '↑ Debit' : '↓ Credit'}
                   </span>
@@ -344,9 +343,8 @@ function InlineImportedTransactions({
                 )}
               </div>
               <span
-                className={`font-mono tabular-nums shrink-0 ${
-                  txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'
-                }`}
+                className={`font-mono tabular-nums shrink-0 ${txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'
+                  }`}
               >
                 {txn.type === 'debit' ? '-' : '+'}
                 {formatINRWithDecimals(txn.amount)}
@@ -508,11 +506,10 @@ function StatementHistory({
                               <button
                                 type="button"
                                 onClick={() => togglePanel(s.id, 'imported')}
-                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
-                                  activePanel === 'imported'
-                                    ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30'
-                                    : 'text-foreground/90 hover:bg-muted border border-transparent hover:border-border'
-                                }`}
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${activePanel === 'imported'
+                                  ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30'
+                                  : 'text-foreground/90 hover:bg-muted border border-transparent hover:border-border'
+                                  }`}
                                 title="Show imported transactions"
                               >
                                 {s.importedCount} imported
@@ -526,11 +523,10 @@ function StatementHistory({
                               <button
                                 type="button"
                                 onClick={() => togglePanel(s.id, 'skipped')}
-                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border transition-colors cursor-pointer ${
-                                  activePanel === 'skipped'
-                                    ? 'bg-rose-600/25 text-rose-400 border-rose-500/50'
-                                    : 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25'
-                                }`}
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border transition-colors cursor-pointer ${activePanel === 'skipped'
+                                  ? 'bg-rose-600/25 text-rose-400 border-rose-500/50'
+                                  : 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25'
+                                  }`}
                                 title="Show skipped transactions and reasons"
                               >
                                 {s.duplicatesSkipped} skipped
@@ -770,9 +766,9 @@ export default function StatementsPage() {
       const { importedCount, duplicatesSkipped } = result.data
       toast.success(
         `Imported ${importedCount} transaction${importedCount !== 1 ? 's' : ''}` +
-          (duplicatesSkipped > 0
-            ? ` · ${duplicatesSkipped} duplicate${duplicatesSkipped !== 1 ? 's' : ''} skipped`
-            : '')
+        (duplicatesSkipped > 0
+          ? ` · ${duplicatesSkipped} duplicate${duplicatesSkipped !== 1 ? 's' : ''} skipped`
+          : '')
       )
 
       handleClearFile()
@@ -842,30 +838,6 @@ export default function StatementsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Gmail Linked / Not Linked status pill */}
-          <div className="inline-flex items-center rounded-lg border border-border bg-card/70 p-0.5 text-xs">
-            <span
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                isGmailLinked ? 'bg-muted text-foreground shadow-2xs' : 'text-muted-foreground'
-              }`}
-            >
-              Gmail Linked
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                if (!isGmailLinked) void handleConnectGmail()
-              }}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                !isGmailLinked
-                  ? 'bg-muted text-foreground shadow-2xs cursor-pointer'
-                  : 'text-muted-foreground cursor-default'
-              }`}
-            >
-              Not Linked
-            </button>
-          </div>
-
           <Button
             variant="outline"
             onClick={() => setIsUploadOpen(true)}
