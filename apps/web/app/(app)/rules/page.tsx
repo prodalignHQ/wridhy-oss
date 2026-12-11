@@ -4,7 +4,8 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import {
   Plus, Trash2, Edit2, Lock, ArrowRight, Search,
-  Sliders, Check, Loader2, RefreshCw, X, ChevronsUpDown, Info
+  Sliders, Check, Loader2, RefreshCw, X, ChevronsUpDown, ChevronDown,
+  Info, Eye, ListFilter
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -86,10 +87,21 @@ interface Rule {
 
 interface Transaction {
   id: string
-  date: Date
+  date: Date | string
   description: string
   amount: string
   type: 'debit' | 'credit'
+  accountName?: string | null
+}
+
+function formatPreviewDate(dateValue: Date | string): string {
+  const date = new Date(dateValue)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 interface PreviewResult {
@@ -281,6 +293,7 @@ export default function RulesPage() {
   const [preview, setPreview] = useState<PreviewResult | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
+  const [priorityPopoverOpen, setPriorityPopoverOpen] = useState(false)
   const [categorySearchQuery, setCategorySearchQuery] = useState('')
   const categorySearchInputRef = useRef<HTMLInputElement>(null)
 
@@ -728,68 +741,91 @@ export default function RulesPage() {
         if (!open) {
           setEditingRule(null)
           setCategoryPickerOpen(false)
+          setPriorityPopoverOpen(false)
         }
       }}>
-        <DialogContent className="max-w-2xl bg-card border-border text-foreground">
-          <DialogHeader>
-            <DialogTitle>
+        <DialogContent className="sm:max-w-[640px] max-h-[90vh] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-card border-border text-foreground p-6 gap-5">
+          <DialogHeader className="pb-4 border-b border-border -mx-6 px-6 shrink-0">
+            <DialogTitle className="font-serif text-xl font-semibold tracking-tight">
               {editingRule ? 'Edit Rule' : 'Create New Rule'}
             </DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Define a pattern to automatically categorize transactions
+            <DialogDescription className="text-muted-foreground text-sm">
+              Automatically categorize matching transactions as they arrive.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid grid-cols-2 gap-6">
-            {/* Left: Form */}
-            <div className="space-y-4">
-              {/* Match Field */}
+          <div className="flex-1 min-h-0 min-w-0 overflow-y-auto space-y-5">
+          {/* Rule Condition Card */}
+          <div className="rounded-xl border border-border bg-surface-container-low/60 dark:bg-surface-container/40 p-4 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* If Field */}
               <div className="space-y-2">
-                <label className="text-sm text-muted-foreground">Match Field</label>
-                <Select value={formMatchField} onValueChange={(v) => setFormMatchField(v || 'description')}>
-                  <SelectTrigger className="bg-muted border-border">
-                    <SelectValue placeholder="Select field" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card border-border">
-                    <SelectItem value="description" className="text-foreground/90">Description</SelectItem>
-                    <SelectItem value="amount" className="text-foreground/90">Amount</SelectItem>
-                  </SelectContent>
-                </Select>
+                <label className="text-xs font-medium text-muted-foreground block">If Field</label>
+                <div className="grid grid-cols-2 p-1 rounded-lg bg-surface-container-lowest/80 dark:bg-background/70 border border-border">
+                  {(['description', 'amount'] as const).map((field) => {
+                    const active = formMatchField === field
+                    return (
+                      <button
+                        key={field}
+                        type="button"
+                        onClick={() => setFormMatchField(field)}
+                        className={cn(
+                          'h-8 rounded-md text-xs font-medium capitalize transition-all cursor-pointer',
+                          active
+                            ? 'bg-surface-container-high dark:bg-secondary text-foreground shadow-xs border border-border/60'
+                            : 'text-muted-foreground hover:text-foreground'
+                        )}
+                      >
+                        {field}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
-              {/* Match Type */}
+              {/* Condition */}
               <div className="space-y-2">
-                <label className="text-sm text-muted-foreground">Match Type</label>
-                <Select value={formMatchType} onValueChange={(v) => setFormMatchType(v || 'contains')}>
-                  <SelectTrigger className="bg-muted border-border">
-                    <SelectValue placeholder="Select match type" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card border-border">
-                    <SelectItem value="contains" className="text-foreground/90">Contains</SelectItem>
-                    <SelectItem value="equals" className="text-foreground/90">Equals</SelectItem>
-                    <SelectItem value="regex" className="text-foreground/90">Regex</SelectItem>
-                  </SelectContent>
-                </Select>
+                <label className="text-xs font-medium text-muted-foreground block">Condition</label>
+                <div className="grid grid-cols-3 p-1 rounded-lg bg-surface-container-lowest/80 dark:bg-background/70 border border-border">
+                  {(['contains', 'equals', 'regex'] as const).map((type) => {
+                    const active = formMatchType === type
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setFormMatchType(type)}
+                        className={cn(
+                          'h-8 rounded-md text-xs font-medium capitalize transition-all cursor-pointer',
+                          active
+                            ? 'bg-surface-container-high dark:bg-secondary text-foreground shadow-xs border border-border/60'
+                            : 'text-muted-foreground hover:text-foreground'
+                        )}
+                      >
+                        {type}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
               {/* Match Value */}
               <div className="space-y-2">
-                <label className="text-sm text-muted-foreground">Match Value</label>
+                <label className="text-xs font-medium text-muted-foreground block">Match Value</label>
                 <Input
                   value={formMatchValue}
                   onChange={(e) => setFormMatchValue(e.target.value)}
                   placeholder={formMatchType === 'regex' ? '.*NETFLIX.*' : 'NETFLIX'}
-                  className="bg-muted border-border font-mono"
+                  className="h-10 bg-surface-container-lowest/80 dark:bg-background/70 border-border font-mono text-sm"
                 />
               </div>
 
-              {/* Category */}
+              {/* Then Assign Category */}
               <div className="space-y-2">
-                <label className="text-sm text-muted-foreground">Assign Category</label>
+                <label className="text-xs font-medium text-muted-foreground block">Then Assign Category</label>
                 <Popover open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
                   <PopoverTrigger
                     type="button"
-                    className="w-full flex h-9 items-center justify-between rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground/90 shadow-xs hover:bg-muted/80 focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                    className="w-full flex h-10 items-center justify-between rounded-md border border-border bg-surface-container-lowest/80 dark:bg-background/70 px-3 py-2 text-sm text-foreground/90 shadow-xs hover:bg-muted/60 focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                   >
                     {selectedCategory ? (
                       <span className="flex items-center gap-2 truncate">
@@ -810,7 +846,7 @@ export default function RulesPage() {
                     ) : (
                       <span className="text-muted-foreground">Select Category</span>
                     )}
-                    <ChevronsUpDown className="w-4 h-4 text-muted-foreground shrink-0 opacity-60 ml-2" />
+                    <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 opacity-70 ml-2" />
                   </PopoverTrigger>
                   <PopoverContent
                     className="w-(--anchor-width) min-w-[260px] p-2 bg-card border-border shadow-lg"
@@ -876,78 +912,165 @@ export default function RulesPage() {
                   </PopoverContent>
                 </Popover>
               </div>
-
-              {/* Priority */}
-              <div className="space-y-2">
-                <label className="text-sm text-muted-foreground">Priority (1-999)</label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={999}
-                  value={formPriority}
-                  onChange={(e) => setFormPriority(parseInt(e.target.value) || 100)}
-                  className="bg-muted border-border w-24"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Lower = higher priority. User rules override system rules.
-                </p>
-              </div>
             </div>
 
-            {/* Right: Preview */}
-            <div className="bg-background rounded-lg p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-foreground/80">Preview</span>
-                {previewLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+            {/* Priority Row */}
+            <div className="pt-3.5 border-t border-border flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <ListFilter className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span>
+                  Priority: <strong className="font-semibold text-foreground">{formPriority}</strong>{' '}
+                  <span>(custom rules override system rules)</span>
+                </span>
               </div>
 
+              <Popover open={priorityPopoverOpen} onOpenChange={setPriorityPopoverOpen}>
+                <PopoverTrigger
+                  type="button"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-surface-container-lowest/80 dark:bg-background/70 text-xs font-medium text-foreground/90 hover:bg-muted/70 transition-colors cursor-pointer"
+                >
+                  <span>Adjust (1–100)</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-60 p-3 bg-card border-border shadow-lg space-y-3"
+                  align="end"
+                  side="bottom"
+                  sideOffset={4}
+                >
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">Rule Priority (1–999)</label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={999}
+                      value={formPriority}
+                      onChange={(e) => {
+                        const parsed = parseInt(e.target.value, 10)
+                        setFormPriority(Number.isNaN(parsed) ? 100 : Math.min(999, Math.max(1, parsed)))
+                      }}
+                      className="h-8 bg-muted border-border text-xs font-mono"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Lower number = higher priority.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {[10, 25, 50, 100].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setFormPriority(preset)
+                          setPriorityPopoverOpen(false)
+                        }}
+                        className={cn(
+                          'flex-1 h-7 rounded text-xs font-mono border transition-colors cursor-pointer',
+                          formPriority === preset
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-muted/60 text-muted-foreground border-border hover:text-foreground'
+                        )}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+
+          {/* Matching Transactions Preview */}
+          <div className="space-y-2.5 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Eye className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-foreground">Matching Transactions</span>
+                {previewLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+              </div>
+              {preview && !previewLoading && (
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-surface-container border border-border text-muted-foreground">
+                  {preview.count} {preview.count === 1 ? 'match' : 'matches'}
+                </span>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-border bg-surface-container-low/60 dark:bg-surface-container/30 overflow-hidden min-w-0">
               {previewLoading ? (
-                <div className="h-32 flex items-center justify-center">
-                  <div className="w-6 h-6 border-2 border-border border-t-primary rounded-full animate-spin" />
+                <div className="h-28 flex items-center justify-center">
+                  <div className="w-5 h-5 border-2 border-border border-t-primary rounded-full animate-spin" />
                 </div>
-              ) : preview ? (
-                <>
-                  <p className="text-sm">
-                    <span className="font-semibold text-foreground/90">{preview.count}</span>
-                    <span className="text-muted-foreground"> transactions would match</span>
+              ) : !formMatchValue.trim() ? (
+                <div className="py-8 flex flex-col items-center justify-center text-center px-4">
+                  <Search className="w-6 h-6 text-muted-foreground/50 mb-2" />
+                  <p className="text-xs text-muted-foreground">
+                    Enter a match value to preview matching transactions
                   </p>
-                  {preview.samples.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground uppercase tracking-wide">Sample matches</p>
-                      {preview.samples.slice(0, 3).map(txn => (
-                        <div
-                          key={txn.id}
-                          className="text-xs bg-card rounded p-2 flex justify-between"
-                        >
-                          <span className="text-muted-foreground truncate flex-1">{txn.description}</span>
-                          <span className="text-muted-foreground font-mono ml-2">
-                            ₹{parseFloat(txn.amount).toLocaleString('en-IN')}
+                </div>
+              ) : preview && preview.samples.length > 0 ? (
+                <div className="max-h-52 overflow-y-auto divide-y divide-border min-w-0">
+                  {preview.samples.slice(0, 5).map((txn) => (
+                    <div
+                      key={txn.id}
+                      className="px-4 py-3 flex items-center justify-between gap-4 min-w-0"
+                    >
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <p className="font-mono text-xs sm:text-sm text-foreground truncate">
+                          {txn.description}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                          {formatPreviewDate(txn.date)}
+                          {txn.accountName ? ` · ${txn.accountName}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="font-mono text-xs sm:text-sm tabular-nums text-foreground">
+                          {txn.type === 'debit' ? '−' : '+'} ₹{Math.abs(parseFloat(txn.amount)).toLocaleString('en-IN')}
+                        </span>
+                        {selectedCategory && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container border border-border text-xs text-foreground/90">
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: selectedCategory.color }}
+                            />
+                            <span className="truncate max-w-[110px]">{selectedCategory.name}</span>
                           </span>
-                        </div>
-                      ))}
+                        )}
+                      </div>
                     </div>
-                  )}
-                </>
+                  ))}
+                </div>
               ) : (
-                <div className="h-32 flex flex-col items-center justify-center text-center">
-                  <Search className="w-8 h-8 text-muted-foreground/60 mb-2" />
-                  <p className="text-sm text-muted-foreground">Enter a match value to see preview</p>
+                <div className="py-8 text-center px-4">
+                  <p className="text-xs text-muted-foreground">
+                    No existing transactions match this rule yet
+                  </p>
                 </div>
               )}
             </div>
           </div>
+          </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)} className="border-border text-foreground/80">
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSave}
-              disabled={!formMatchValue || !formCategoryId}
-              className="bg-primary hover:bg-primary"
-            >
-              {editingRule ? 'Save Changes' : 'Create Rule'}
-            </Button>
+          <DialogFooter className="-mx-6 -mb-6 px-6 py-4 border-t border-border shrink-0 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              Applies to new &amp; uncategorized transactions
+            </p>
+            <div className="flex items-center gap-2 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                className="border-border text-foreground/80"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSave}
+                disabled={!formMatchValue.trim() || !formCategoryId}
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                {editingRule ? 'Save Changes' : 'Create Rule'}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

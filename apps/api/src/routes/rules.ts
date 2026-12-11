@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { db } from '@momoney/db'
-import { categorizationRules, categories, transactions } from '@momoney/db'
+import { categorizationRules, categories, transactions, financialAccounts } from '@momoney/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { and, eq, isNull, or, desc, sql } from 'drizzle-orm'
@@ -216,9 +216,12 @@ rulesRoute.post('/preview', zValidator('json', previewRuleSchema), async (c) => 
       description: transactions.description,
       amount: transactions.amount,
       type: transactions.type,
+      accountName: financialAccounts.accountName,
     })
     .from(transactions)
+    .leftJoin(financialAccounts, eq(transactions.accountId, financialAccounts.id))
     .where(whereClause)
+    .orderBy(desc(transactions.date))
     .limit(10)
 
   const countResult = await db
