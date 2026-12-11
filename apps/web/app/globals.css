@@ -26,6 +26,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -34,93 +35,185 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-icici-crimson: var(--icici-crimson);
+  --color-on-icici-crimson: var(--on-icici-crimson);
+  --color-card-obsidian: var(--card-obsidian);
+  --color-on-card-obsidian: var(--on-card-obsidian);
+  --color-card-ruby: var(--card-ruby);
+  --color-on-card-ruby: var(--on-card-ruby);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-/* ─── MoMoney Theme Tokens ───────────────────────────────────────────────── */
+/* ─── Wridhy / MoMoney Theme Tokens (DESIGN.md) ───────────────────────────── */
 
 :root {
-  /* Core backgrounds */
-  --background: #faf5e8;
-  --foreground: #18181b;
+  color-scheme: light;
 
-  /* Cards & surfaces */
-  --card: #faf5e8;
-  --card-foreground: #18181b;
-  --popover: #faf5e8;
-  --popover-foreground: #18181b;
+  /* Core backgrounds & surfaces */
+  --background: #F5F4F0;
+  --foreground: #1A1B1E;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #EFECE6;
+  --surface-container: #E8E5DD;
+  --surface-container-high: #DFDCD3;
+  --surface-container-highest: #D6D2C7;
 
-  /* Primary = navy blue */
-  --primary: #1b365d;
-  --primary-foreground: #ffffff;
+  /* Cards & popovers */
+  --card: #FFFFFF;
+  --card-foreground: #1A1B1E;
+  --popover: #FFFFFF;
+  --popover-foreground: #1A1B1E;
 
-  /* Secondary surfaces */
-  --secondary: #eef2ff;
-  --secondary-foreground: #1b365d;
+  /* Primary = deep midnight navy */
+  --primary: #051635;
+  --primary-foreground: #FFFFFF;
+  --primary-container: #1C2B4B;
+  --on-primary-container: #D9E2FF;
+
+  /* Secondary */
+  --secondary: #F2E3A3;
+  --secondary-foreground: #393002;
 
   /* Muted */
-  --muted: #efe7d2;
-  --muted-foreground: #71717a;
+  --muted: #EFECE6;
+  --muted-foreground: #45464E;
 
   /* Accent / hover */
-  --accent: #efe7d2;
-  --accent-foreground: #18181b;
+  --accent: #E8E5DD;
+  --accent-foreground: #1A1B1E;
 
   /* Borders & inputs */
-  --border: #c8b99d;
-  --input: #c8b99d;
-  --ring: #1b365d;
+  --border: #D5D2C8;
+  --input: #D5D2C8;
+  --outline: #75777F;
+  --outline-variant: #D5D2C8;
+  --ring: #051635;
 
-  /* Destructive = rose */
-  --destructive: #f43f5e;
+  /* Semantic status */
+  --destructive: #BA1A1A;
+  --destructive-foreground: #FFFFFF;
+  --error-container: #FFDAD6;
+  --on-error-container: #93000A;
+  --success: #236B4E;
+  --on-success: #FFFFFF;
+  --success-container: #E3F2EB;
+  --on-success-container: #164A35;
+
+  /* Bank & physical card accents */
+  --icici-crimson: #9A2526;
+  --on-icici-crimson: #FFFFFF;
+  --card-obsidian: #1A1E29;
+  --on-card-obsidian: #F8FAFC;
+  --card-ruby: #5C1B2A;
+  --on-card-ruby: #FFF5F7;
 
   /* Charts */
-  --chart-1: #1b365d;
-  --chart-2: #10b981;
-  --chart-3: #f43f5e;
-  --chart-4: #f59e0b;
-  --chart-5: #0ea5e9;
+  --chart-1: #051635;
+  --chart-2: #236B4E;
+  --chart-3: #BA1A1A;
+  --chart-4: #695E2B;
+  --chart-5: #1C2B4B;
 
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
   /* Sidebar */
-  --sidebar: #faf5e8;
-  --sidebar-foreground: #18181b;
-  --sidebar-primary: #1b365d;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #efe7d2;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #c8b99d;
-  --sidebar-ring: #1b365d;
+  --sidebar: #F5F4F0;
+  --sidebar-foreground: #1A1B1E;
+  --sidebar-primary: #051635;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E8E5DD;
+  --sidebar-accent-foreground: #1A1B1E;
+  --sidebar-border: #D5D2C8;
+  --sidebar-ring: #051635;
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #18181b;
-  --card-foreground: #fafafa;
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
-  --secondary: #27272a;
-  --secondary-foreground: #fafafa;
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
-  --border: #27272a;
-  --input: #27272a;
-  --sidebar: #18181b;
-  --sidebar-foreground: #fafafa;
-  --sidebar-accent: #27272a;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
+  color-scheme: dark;
+
+  /* Core backgrounds & surfaces */
+  --background: #181300;
+  --foreground: #F2E3A3;
+  --surface-container-lowest: #120E00;
+  --surface-container-low: #211B00;
+  --surface-container: #261F00;
+  --surface-container-high: #322A00;
+  --surface-container-highest: #3D3505;
+
+  /* Cards & popovers */
+  --card: #211B00;
+  --card-foreground: #F2E3A3;
+  --popover: #211B00;
+  --popover-foreground: #F2E3A3;
+
+  /* Primary */
+  --primary: #B7C6EE;
+  --primary-foreground: #213050;
+  --primary-container: #1C2B4B;
+  --on-primary-container: #8493B8;
+
+  /* Secondary */
+  --secondary: #504716;
+  --secondary-foreground: #C3B579;
+
+  /* Muted */
+  --muted: #261F00;
+  --muted-foreground: #C5C6CF;
+
+  /* Accent / hover */
+  --accent: #322A00;
+  --accent-foreground: #F2E3A3;
+
+  /* Borders & inputs */
+  --border: #45464E;
+  --input: #45464E;
+  --outline: #8F9098;
+  --outline-variant: #45464E;
+  --ring: #B7C6EE;
+
+  /* Semantic status */
+  --destructive: #FFB4AB;
+  --destructive-foreground: #690005;
+  --error-container: #93000A;
+  --on-error-container: #FFDAD6;
+
+  /* Charts */
+  --chart-1: #B7C6EE;
+  --chart-2: #236B4E;
+  --chart-3: #FFB4AB;
+  --chart-4: #D5C789;
+  --chart-5: #8493B8;
+
+  /* Sidebar */
+  --sidebar: #120E00;
+  --sidebar-foreground: #F2E3A3;
+  --sidebar-primary: #B7C6EE;
+  --sidebar-primary-foreground: #213050;
+  --sidebar-accent: #261F00;
+  --sidebar-accent-foreground: #F2E3A3;
+  --sidebar-border: #45464E;
+  --sidebar-ring: #B7C6EE;
 }
 
 @layer base {
@@ -133,7 +226,6 @@
   }
   html {
     @apply font-sans;
-    color-scheme: light;
   }
 }
 

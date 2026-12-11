@@ -57,7 +57,7 @@ function getBankBadge(bankName: string) {
     return { label: 'HDFC', className: 'bg-[#004C8F] text-white' }
   }
   if (upper.includes('ICICI')) {
-    return { label: 'ICICI', className: 'bg-[#B02A30] text-white' }
+    return { label: 'ICICI', className: 'bg-[#9A2526] text-white' }
   }
   return {
     label: bankName.substring(0, 2).toUpperCase(),
@@ -72,19 +72,19 @@ function getCreditCardTheme(account: Account) {
 
   if (kind.includes('amazon') || name.includes('amazon')) {
     return {
-      surface: 'bg-gradient-to-br from-[#0f172a] via-[#111c33] to-[#0b1324]',
-      pill: 'bg-[#1d3557] text-sky-200 border border-sky-400/20',
+      surface: 'bg-gradient-to-br from-[#1A1E29] via-[#1C2B4B] to-[#1A1E29] text-[#F8FAFC]',
+      pill: 'bg-[#1C2B4B] text-[#D9E2FF] border border-[#D9E2FF]/20',
     }
   }
   if (bank.includes('HDFC')) {
     return {
-      surface: 'bg-gradient-to-br from-[#0a1f3d] via-[#0f2d56] to-[#133b6e]',
-      pill: 'bg-white text-[#0a1f3d]',
+      surface: 'bg-gradient-to-br from-[#051635] via-[#1C2B4B] to-[#051635] text-white',
+      pill: 'bg-white text-[#051635]',
     }
   }
   return {
-    surface: 'bg-gradient-to-br from-[#42101b] via-[#531523] to-[#63192a]',
-    pill: 'bg-white text-[#42101b]',
+    surface: 'bg-gradient-to-br from-[#5C1B2A] via-[#6B2133] to-[#5C1B2A] text-[#FFF5F7]',
+    pill: 'bg-[#FFF5F7] text-[#5C1B2A]',
   }
 }
 
