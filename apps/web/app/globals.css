@@ -66,19 +66,19 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-/* ─── Wridhy / MoMoney Theme Tokens (DESIGN.md) ───────────────────────────── */
+/* ─── Wealth Ledger / MoMoney Theme Tokens (DESIGN.md) ────────────────────── */
 
 :root {
   color-scheme: light;
 
   /* Core backgrounds & surfaces */
-  --background: #F5F4F0;
+  --background: #F4F5F7;
   --foreground: #1A1B1E;
   --surface-container-lowest: #FFFFFF;
-  --surface-container-low: #EFECE6;
-  --surface-container: #E8E5DD;
-  --surface-container-high: #DFDCD3;
-  --surface-container-highest: #D6D2C7;
+  --surface-container-low: #F9FAFB;
+  --surface-container: #EDEFF2;
+  --surface-container-high: #E4E7EC;
+  --surface-container-highest: #D8DCE3;
 
   /* Cards & popovers */
   --card: #FFFFFF;
@@ -93,22 +93,22 @@
   --on-primary-container: #D9E2FF;
 
   /* Secondary */
-  --secondary: #F2E3A3;
-  --secondary-foreground: #393002;
+  --secondary: #E5E7EB;
+  --secondary-foreground: #1F2937;
 
   /* Muted */
-  --muted: #EFECE6;
+  --muted: #EDEFF2;
   --muted-foreground: #45464E;
 
   /* Accent / hover */
-  --accent: #E8E5DD;
+  --accent: #E4E7EC;
   --accent-foreground: #1A1B1E;
 
   /* Borders & inputs */
-  --border: #D5D2C8;
-  --input: #D5D2C8;
+  --border: #D0D5DD;
+  --input: #D0D5DD;
   --outline: #75777F;
-  --outline-variant: #D5D2C8;
+  --outline-variant: #D0D5DD;
   --ring: #051635;
 
   /* Semantic status */
@@ -133,19 +133,19 @@
   --chart-1: #051635;
   --chart-2: #236B4E;
   --chart-3: #BA1A1A;
-  --chart-4: #695E2B;
+  --chart-4: #4B5563;
   --chart-5: #1C2B4B;
 
   --radius: 0.625rem;
 
   /* Sidebar */
-  --sidebar: #F5F4F0;
+  --sidebar: #F4F5F7;
   --sidebar-foreground: #1A1B1E;
   --sidebar-primary: #051635;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E8E5DD;
+  --sidebar-accent: #EDEFF2;
   --sidebar-accent-foreground: #1A1B1E;
-  --sidebar-border: #D5D2C8;
+  --sidebar-border: #D0D5DD;
   --sidebar-ring: #051635;
 }
 
@@ -153,43 +153,43 @@
   color-scheme: dark;
 
   /* Core backgrounds & surfaces */
-  --background: #181300;
-  --foreground: #F2E3A3;
-  --surface-container-lowest: #120E00;
-  --surface-container-low: #211B00;
-  --surface-container: #261F00;
-  --surface-container-high: #322A00;
-  --surface-container-highest: #3D3505;
+  --background: #121316;
+  --foreground: #F1F3F5;
+  --surface-container-lowest: #0E0F11;
+  --surface-container-low: #181A1E;
+  --surface-container: #1F2127;
+  --surface-container-high: #272A31;
+  --surface-container-highest: #30343D;
 
   /* Cards & popovers */
-  --card: #211B00;
-  --card-foreground: #F2E3A3;
-  --popover: #211B00;
-  --popover-foreground: #F2E3A3;
+  --card: #181A1E;
+  --card-foreground: #F1F3F5;
+  --popover: #1F2127;
+  --popover-foreground: #F1F3F5;
 
   /* Primary */
   --primary: #B7C6EE;
-  --primary-foreground: #213050;
+  --primary-foreground: #121A2E;
   --primary-container: #1C2B4B;
-  --on-primary-container: #8493B8;
+  --on-primary-container: #D9E2FF;
 
   /* Secondary */
-  --secondary: #504716;
-  --secondary-foreground: #C3B579;
+  --secondary: #2B303A;
+  --secondary-foreground: #E2E6EE;
 
   /* Muted */
-  --muted: #261F00;
-  --muted-foreground: #C5C6CF;
+  --muted: #1F2127;
+  --muted-foreground: #A1A7B3;
 
   /* Accent / hover */
-  --accent: #322A00;
-  --accent-foreground: #F2E3A3;
+  --accent: #272A31;
+  --accent-foreground: #F1F3F5;
 
   /* Borders & inputs */
-  --border: #45464E;
-  --input: #45464E;
-  --outline: #8F9098;
-  --outline-variant: #45464E;
+  --border: #2E323B;
+  --input: #2E323B;
+  --outline: #6E7582;
+  --outline-variant: #2E323B;
   --ring: #B7C6EE;
 
   /* Semantic status */
@@ -202,17 +202,17 @@
   --chart-1: #B7C6EE;
   --chart-2: #236B4E;
   --chart-3: #FFB4AB;
-  --chart-4: #D5C789;
-  --chart-5: #8493B8;
+  --chart-4: #C4C9D4;
+  --chart-5: #D9E2FF;
 
   /* Sidebar */
-  --sidebar: #120E00;
-  --sidebar-foreground: #F2E3A3;
+  --sidebar: #0E0F11;
+  --sidebar-foreground: #F1F3F5;
   --sidebar-primary: #B7C6EE;
-  --sidebar-primary-foreground: #213050;
-  --sidebar-accent: #261F00;
-  --sidebar-accent-foreground: #F2E3A3;
-  --sidebar-border: #45464E;
+  --sidebar-primary-foreground: #121A2E;
+  --sidebar-accent: #1F2127;
+  --sidebar-accent-foreground: #F1F3F5;
+  --sidebar-border: #2E323B;
   --sidebar-ring: #B7C6EE;
 }
 
