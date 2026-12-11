@@ -232,11 +232,14 @@ statementsRoute.post('/upload', async (c) => {
   }
 
 
+  const uploadedFileName = (file as File).name
   const result = await importParsedStatement({
     userId,
     accountId,
     bankId,
     parsedTxns,
+    source: 'manual',
+    ...(uploadedFileName ? { fileName: uploadedFileName } : {}),
     ...(providedStatementMonth ? { providedStatementMonth } : {}),
   })
 

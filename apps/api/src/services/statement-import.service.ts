@@ -37,6 +37,8 @@ export interface ImportStatementParams {
   bankId: string
   parsedTxns: ParsedTransaction[]
   providedStatementMonth?: string
+  source?: 'gmail' | 'manual'
+  fileName?: string
 }
 
 export interface ImportStatementResult {
@@ -54,7 +56,7 @@ export interface ImportStatementResult {
  * the latest transaction in `parsedTxns`.
  */
 export async function importParsedStatement(params: ImportStatementParams): Promise<ImportStatementResult> {
-  const { userId, accountId, bankId, parsedTxns, providedStatementMonth } = params
+  const { userId, accountId, bankId, parsedTxns, providedStatementMonth, source, fileName } = params
   const parsedCount = parsedTxns.length
 
   const [allCategories, allRules, userMerchants] = await Promise.all([
@@ -115,6 +117,8 @@ export async function importParsedStatement(params: ImportStatementParams): Prom
         parsedCount,
         importedCount: 0,
         duplicatesSkipped: 0,
+        source: source ?? null,
+        fileName: fileName ?? null,
       })
       .returning()
 

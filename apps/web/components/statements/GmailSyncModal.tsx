@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Mail, Search, Download, CheckCircle2, Lock, AlertCircle, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
@@ -69,6 +69,8 @@ interface GmailSyncModalProps {
   onOpenChange: (open: boolean) => void
   accounts: FinancialAccount[]
   onImported: () => void
+  initialMonth?: string
+  autoScan?: boolean
 }
 
 function defaultMonth(): string {
@@ -76,8 +78,15 @@ function defaultMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
-export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: GmailSyncModalProps) {
-  const [month, setMonth] = useState(defaultMonth)
+export function GmailSyncModal({
+  open,
+  onOpenChange,
+  accounts,
+  onImported,
+  initialMonth,
+  autoScan = false,
+}: GmailSyncModalProps) {
+  const [month, setMonth] = useState(initialMonth || defaultMonth)
   const [accountFilter, setAccountFilter] = useState<string>('all')
   const [scanning, setScanning] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -93,7 +102,8 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
 
   const itemKey = (c: ScanCandidate) => `${c.connectionId}:${c.messageId}:${c.attachmentId}`
 
-  const handleScan = async () => {
+  const handleScan = useCallback(async (overrideMonth?: string) => {
+    const targetMonth = overrideMonth ?? month
     setScanning(true)
     setHasScanned(false)
     setResultsByKey({})
@@ -105,7 +115,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
       }>('/v1/gmail/scan', {
         method: 'POST',
         body: JSON.stringify({
-          month,
+          month: targetMonth,
           ...(accountFilter !== 'all' ? { accountId: accountFilter } : {}),
         }),
       })
@@ -128,14 +138,25 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
       if (data.sourcesScanned === 0) {
         toast.info('No Gmail accounts connected. Connect Gmail in Profile → Connectors first.')
       } else if (data.candidates.length === 0) {
-        toast.info(`No "Statement" emails with PDF attachments found for ${month}.`)
+        toast.info(`No "Statement" emails with PDF attachments found for ${targetMonth}.`)
       }
     } catch (err: any) {
       toast.error(err?.message || 'Failed to scan Gmail')
     } finally {
       setScanning(false)
     }
-  }
+  }, [month, accountFilter])
+
+  useEffect(() => {
+    if (!open) return
+    const nextMonth = initialMonth || defaultMonth()
+    setMonth(nextMonth)
+    if (autoScan) {
+      void handleScan(nextMonth)
+    }
+    // Only trigger when modal opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   const toggleKey = (k: string) => {
     setSelectedKeys((prev) => {
@@ -252,7 +273,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={handleScan} disabled={scanning} className="gap-2">
+          <Button onClick={() => handleScan()} disabled={scanning} className="gap-2">
             {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             {scanning ? 'Scanning...' : 'Scan Gmail'}
           </Button>

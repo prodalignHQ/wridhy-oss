@@ -576,6 +576,8 @@ export async function importSelectedGmailAttachments(
         accountId: account.id,
         bankId: account.bankId,
         parsedTxns,
+        source: 'gmail',
+        fileName: item.filename,
       })
 
       await db.update(gmailConnections).set({ lastSyncedAt: new Date() }).where(eq(gmailConnections.id, conn.id))

@@ -179,6 +179,8 @@ export async function initPostgresDatabase(sql: Sql) {
       imported_count INTEGER DEFAULT 0 NOT NULL,
       duplicates_skipped INTEGER DEFAULT 0 NOT NULL,
       skipped_transactions JSONB,
+      source TEXT,
+      file_name TEXT,
       imported_at TIMESTAMP DEFAULT now() NOT NULL
     );
 
@@ -355,6 +357,8 @@ export async function initPostgresDatabase(sql: Sql) {
 
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS account_number TEXT;
     ALTER TABLE statements ADD COLUMN IF NOT EXISTS skipped_transactions JSONB;
+    ALTER TABLE statements ADD COLUMN IF NOT EXISTS source TEXT;
+    ALTER TABLE statements ADD COLUMN IF NOT EXISTS file_name TEXT;
   `)
 
   console.log('✅ PostgreSQL database tables and indexes initialized.')

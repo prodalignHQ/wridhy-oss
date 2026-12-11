@@ -213,6 +213,8 @@ export const statements = pgTable('statements', {
   importedCount: integer('imported_count').notNull().default(0),
   duplicatesSkipped: integer('duplicates_skipped').notNull().default(0),
   skippedTransactions: jsonb('skipped_transactions').$type<SkippedTransactionDetail[]>(),
+  source: text('source'), // 'gmail' | 'manual'
+  fileName: text('file_name'),
   importedAt: timestamp('imported_at').defaultNow().notNull(),
 })
 

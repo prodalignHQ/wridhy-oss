@@ -210,6 +210,8 @@ export const statements = sqliteTable('statements', {
   importedCount: integer('imported_count').notNull().default(0),
   duplicatesSkipped: integer('duplicates_skipped').notNull().default(0),
   skippedTransactions: text('skipped_transactions', { mode: 'json' }).$type<SkippedTransactionDetail[]>(),
+  source: text('source'),
+  fileName: text('file_name'),
   importedAt: integer('imported_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })
 

@@ -177,6 +177,8 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       imported_count INTEGER NOT NULL DEFAULT 0,
       duplicates_skipped INTEGER NOT NULL DEFAULT 0,
       skipped_transactions TEXT,
+      source TEXT,
+      file_name TEXT,
       imported_at INTEGER NOT NULL
     );
 
@@ -375,4 +377,6 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('financial_accounts', 'pdf_password', 'TEXT')
   ensureColumn('gmail_connections', 'needs_reconnect', 'INTEGER NOT NULL DEFAULT 0')
   ensureColumn('statements', 'skipped_transactions', 'TEXT')
+  ensureColumn('statements', 'source', 'TEXT')
+  ensureColumn('statements', 'file_name', 'TEXT')
 }

@@ -1,21 +1,37 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { UploadCloud, Trash2, History, ChevronRight, AlertTriangle, Mail, Landmark, FileSpreadsheet } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import {
+  UploadCloud,
+  Trash2,
+  History,
+  AlertTriangle,
+  Mail,
+  Landmark,
+  FileSpreadsheet,
+  Search,
+  FileUp,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { UploadDropzone } from '@/components/statements/upload-dropzone'
 import { GmailSyncModal } from '@/components/statements/GmailSyncModal'
-import {
-  SkippedTransactionsDialog,
-  type SkippedTransactionDetail,
-} from '@/components/statements/SkippedTransactionsDialog'
-import { ImportedTransactionsDialog } from '@/components/statements/ImportedTransactionsDialog'
+import { type SkippedTransactionDetail } from '@/components/statements/SkippedTransactionsDialog'
+import { type ImportedTransactionDetail } from '@/components/statements/ImportedTransactionsDialog'
 import { apiClient } from '@/lib/api'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
-import { AmountBadge } from '@/components/ui/custom/AmountBadge'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -41,6 +57,8 @@ interface Statement {
   importedCount: number
   duplicatesSkipped: number
   skippedTransactions?: SkippedTransactionDetail[] | null
+  source?: string | null
+  fileName?: string | null
   importedAt: string
   account: { accountName: string; accountType: string; bankName: string }
 }
@@ -52,19 +70,64 @@ interface PreviewRow {
   type: 'debit' | 'credit'
 }
 
-const BANKS = [
-  { id: 'icici_savings', label: 'ICICI Bank — Savings Account', ext: '.xls' },
-  { id: 'icici_credit', label: 'ICICI Bank — Credit Card', ext: '.csv' },
-  { id: 'hdfc_savings', label: 'HDFC Bank — Savings Account', ext: '.xlsx' },
-  { id: 'hdfc_credit', label: 'HDFC Bank — Credit Card', ext: '.xlsx' },
-]
+interface GmailStatusResponse {
+  oauthConfigured: boolean
+  selfConnection: {
+    googleEmail: string
+    isEnabled: boolean
+    needsReconnect: boolean
+    lastSyncedAt: string | null
+  } | null
+  householdSources?: Array<{
+    ownerId: string
+    name: string
+    isDefault: boolean
+    googleEmail: string | null
+    hasGmailConnected: boolean
+    needsReconnect: boolean
+  }>
+}
+
+type ExpandedPanelType = 'skipped' | 'imported'
+
+function currentMonthValue(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+}
+
+function formatINR(value: number | string) {
+  const num = typeof value === 'string' ? parseFloat(value) : value
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(Math.abs(num || 0))
+}
+
+function formatINRWithDecimals(value: number | string) {
+  const num = typeof value === 'string' ? parseFloat(value) : value
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+  }).format(Math.abs(num || 0))
+}
+
+function formatMonth(monthStr: string) {
+  const [year, month] = monthStr.split('-')
+  const date = new Date(parseInt(year, 10), parseInt(month, 10) - 1)
+  return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+}
+
+function formatShortDate(dateStr: string) {
+  return new Date(dateStr).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+  })
+}
 
 // ─── Preview Table ─────────────────────────────────────────────────────────────
 
 function PreviewTable({ rows, totalCount }: { rows: PreviewRow[]; totalCount: number }) {
-  const formatINR = (value: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value)
-
   return (
     <div className="rounded-xl border border-border overflow-hidden">
       <div className="px-4 py-3 bg-card/80 border-b border-border flex items-center justify-between">
@@ -73,26 +136,38 @@ function PreviewTable({ rows, totalCount }: { rows: PreviewRow[]; totalCount: nu
           Showing {rows.length} of {totalCount} transactions
         </span>
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto max-h-60">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border">
-              <th className="text-left px-4 py-2.5 text-xs uppercase tracking-wide text-muted-foreground font-medium">Date</th>
-              <th className="text-left px-4 py-2.5 text-xs uppercase tracking-wide text-muted-foreground font-medium">Description</th>
-              <th className="text-right px-4 py-2.5 text-xs uppercase tracking-wide text-muted-foreground font-medium">Amount</th>
-              <th className="text-center px-4 py-2.5 text-xs uppercase tracking-wide text-muted-foreground font-medium">Type</th>
+              <th className="text-left px-4 py-2.5 text-xs uppercase tracking-wide text-muted-foreground font-medium">
+                Date
+              </th>
+              <th className="text-left px-4 py-2.5 text-xs uppercase tracking-wide text-muted-foreground font-medium">
+                Description
+              </th>
+              <th className="text-right px-4 py-2.5 text-xs uppercase tracking-wide text-muted-foreground font-medium">
+                Amount
+              </th>
+              <th className="text-center px-4 py-2.5 text-xs uppercase tracking-wide text-muted-foreground font-medium">
+                Type
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800">
+          <tbody className="divide-y divide-border/60">
             {rows.map((row, i) => (
               <tr key={i} className="hover:bg-muted/40 transition-colors">
                 <td className="px-4 py-2.5 text-muted-foreground tabular-nums whitespace-nowrap">
-                  {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}
+                  {new Date(row.date).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: '2-digit',
+                  })}
                 </td>
                 <td className="px-4 py-2.5 text-foreground/80 max-w-xs truncate">{row.description}</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums">
                   <span className={row.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'}>
-                    {formatINR(row.amount)}
+                    {formatINRWithDecimals(row.amount)}
                   </span>
                 </td>
                 <td className="px-4 py-2.5 text-center">
@@ -115,6 +190,175 @@ function PreviewTable({ rows, totalCount }: { rows: PreviewRow[]; totalCount: nu
   )
 }
 
+// ─── Inline Skipped Transactions Panel ─────────────────────────────────────────
+
+function InlineSkippedTransactions({
+  skippedCount,
+  transactions,
+}: {
+  skippedCount: number
+  transactions: SkippedTransactionDetail[]
+}) {
+  return (
+    <div className="mx-4 mb-4 rounded-xl border border-border bg-muted/30 overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-border/70 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-foreground/90">
+          Skipped Transactions ({skippedCount})
+        </span>
+        <span className="text-xs text-muted-foreground">
+          Duplicates and zero-amount holds are excluded automatically
+        </span>
+      </div>
+
+      {transactions.length === 0 ? (
+        <div className="px-4 py-4 text-xs text-muted-foreground leading-relaxed">
+          Detailed skip reasons were not recorded for this statement. Transactions are skipped when a duplicate
+          (same account, date, amount, and description) already exists or an exclusion rule applies.
+        </div>
+      ) : (
+        <div className="divide-y divide-border/60">
+          {transactions.map((txn, idx) => (
+            <div
+              key={idx}
+              className="px-4 py-2.5 flex items-center justify-between gap-4 text-xs hover:bg-muted/30 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="font-medium text-foreground/90 truncate">{txn.description}</span>
+                <span className="text-muted-foreground shrink-0">{txn.reason}</span>
+              </div>
+              <span className="font-mono tabular-nums text-muted-foreground shrink-0">
+                {formatINR(txn.amount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Inline Imported Transactions Panel ────────────────────────────────────────
+
+function InlineImportedTransactions({
+  statementId,
+  importedCount,
+  cache,
+  onLoaded,
+}: {
+  statementId: string
+  importedCount: number
+  cache: Record<string, ImportedTransactionDetail[]>
+  onLoaded: (statementId: string, txns: ImportedTransactionDetail[]) => void
+}) {
+  const cached = cache[statementId]
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (cached) return
+
+    let cancelled = false
+    const load = async () => {
+      setIsLoading(true)
+      setError(null)
+      try {
+        const data = await apiClient.fetch<ImportedTransactionDetail[]>(`/v1/statements/${statementId}/transactions`)
+        if (!cancelled) {
+          onLoaded(statementId, data)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load imported transactions')
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    void load()
+
+    return () => {
+      cancelled = true
+    }
+  }, [statementId, cached, onLoaded])
+
+  const txns = cached ?? []
+  const showLoading = !cached && isLoading
+
+  return (
+    <div className="mx-4 mb-4 rounded-xl border border-border bg-muted/30 overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-border/70 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-foreground/90">
+          Imported Transactions ({importedCount})
+        </span>
+        <span className="text-xs text-muted-foreground">
+          Transactions imported from this statement
+        </span>
+      </div>
+
+      {showLoading ? (
+        <div className="px-4 py-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Loading transactions…
+        </div>
+      ) : error ? (
+        <div className="px-4 py-4 text-xs text-rose-400">{error}</div>
+      ) : txns.length === 0 ? (
+        <div className="px-4 py-4 text-xs text-muted-foreground">
+          No transactions found for this statement. They may have been deleted after import.
+        </div>
+      ) : (
+        <div className="divide-y divide-border/60 max-h-72 overflow-y-auto">
+          {txns.map((txn) => (
+            <div
+              key={txn.id}
+              className="px-4 py-2.5 flex items-center justify-between gap-4 text-xs hover:bg-muted/30 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <span className="text-muted-foreground tabular-nums shrink-0 w-14">
+                  {new Date(txn.date).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: '2-digit',
+                  })}
+                </span>
+                <span className="font-medium text-foreground/90 truncate" title={txn.description}>
+                  {txn.description}
+                </span>
+                {txn.category ? (
+                  <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-background/60 text-foreground/80 border border-border shrink-0 text-[11px]">
+                    {txn.category.color && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: txn.category.color }}
+                      />
+                    )}
+                    {txn.category.name}
+                  </span>
+                ) : (
+                  <span className="hidden sm:inline text-muted-foreground/60 shrink-0 text-[11px]">
+                    Uncategorized
+                  </span>
+                )}
+              </div>
+              <span
+                className={`font-mono tabular-nums shrink-0 ${
+                  txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'
+                }`}
+              >
+                {txn.type === 'debit' ? '-' : '+'}
+                {formatINRWithDecimals(txn.amount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── Statement History ─────────────────────────────────────────────────────────
 
 function StatementHistory({
@@ -127,10 +371,13 @@ function StatementHistory({
   onUpdateMonth: (id: string, month: string) => Promise<void>
 }) {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
-  const [skippedDialogStmt, setSkippedDialogStmt] = useState<Statement | null>(null)
-  const [importedDialogStmt, setImportedDialogStmt] = useState<Statement | null>(null)
   const [updatingMonthId, setUpdatingMonthId] = useState<string | null>(null)
-  const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set())
+  const [expandedPanels, setExpandedPanels] = useState<Record<string, ExpandedPanelType | null>>({})
+  const [importedCache, setImportedCache] = useState<Record<string, ImportedTransactionDetail[]>>({})
+
+  const handleImportedLoaded = useCallback((statementId: string, txns: ImportedTransactionDetail[]) => {
+    setImportedCache((prev) => ({ ...prev, [statementId]: txns }))
+  }, [])
 
   // Group statements by month
   const groupedByMonth = statements.reduce((acc, s) => {
@@ -145,173 +392,194 @@ function StatementHistory({
   // Sort months descending
   const sortedMonths = Object.keys(groupedByMonth).sort((a, b) => b.localeCompare(a))
 
-  // Expand all months when statements change
-  useEffect(() => {
-    const months = Object.keys(groupedByMonth).sort((a, b) => b.localeCompare(a))
-    setExpandedMonths(new Set(months))
-  }, [statements])
-
   if (statements.length === 0) return null
 
-  const toggleMonth = (month: string) => {
-    setExpandedMonths((prev) => {
-      const next = new Set(prev)
-      if (next.has(month)) {
-        next.delete(month)
-      } else {
-        next.add(month)
-      }
-      return next
-    })
-  }
-
-  const formatMonth = (monthStr: string) => {
-    const [year, month] = monthStr.split('-')
-    const date = new Date(parseInt(year), parseInt(month) - 1)
-    return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
-  }
-
-  const getMonthTotal = (stmts: Statement[]) => {
-    return stmts.reduce((sum, s) => sum + s.importedCount, 0)
+  const togglePanel = (statementId: string, panel: ExpandedPanelType) => {
+    setExpandedPanels((prev) => ({
+      ...prev,
+      [statementId]: prev[statementId] === panel ? null : panel,
+    }))
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <History size={16} className="text-muted-foreground" />
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Import History</h2>
+    <div className="space-y-5">
+      {/* Section Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-foreground">Import History</h2>
+        <span className="text-xs text-muted-foreground">
+          {statements.length} statement{statements.length !== 1 ? 's' : ''} across {sortedMonths.length}{' '}
+          month{sortedMonths.length !== 1 ? 's' : ''}
+        </span>
       </div>
 
-      <div className="space-y-4">
+      {/* Month Groups */}
+      <div className="space-y-6">
         {sortedMonths.map((month) => {
-          const monthStatements = groupedByMonth[month]
-          const isExpanded = expandedMonths.has(month)
-          const totalImported = getMonthTotal(monthStatements)
+          const monthStatements = groupedByMonth[month]!
+          const totalImported = monthStatements.reduce((sum, s) => sum + s.importedCount, 0)
 
           return (
-            <div key={month} className="rounded-xl border border-border overflow-hidden">
-              {/* Month Header */}
-              <button
-                onClick={() => toggleMonth(month)}
-                className="w-full flex items-center justify-between px-4 py-3 bg-card/60 hover:bg-muted/50 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <ChevronRight
-                    size={16}
-                    className={`text-muted-foreground transition-transform ${isExpanded ? 'rotate-90' : ''}`}
-                  />
-                  <span className="font-semibold text-foreground/90">{formatMonth(month)}</span>
-                </div>
-                <div className="flex items-center gap-4">
-                  <Link
-                    href={`/invoices?month=${month}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-xs font-medium text-foreground/80 hover:border-primary/50 hover:text-foreground"
-                  >
-                    Create invoice
-                  </Link>
-                  <span className="text-sm text-muted-foreground">
-                    {monthStatements.length} statement{monthStatements.length !== 1 ? 's' : ''}
-                  </span>
-                  <span className="text-sm font-mono text-emerald-400">
-                    {totalImported} txn{totalImported !== 1 ? 's' : ''}
+            <div key={month} className="space-y-2.5">
+              {/* Month Group Header */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <h3 className="text-sm font-semibold text-foreground">{formatMonth(month)}</h3>
+                  <span className="inline-flex items-center rounded-full bg-muted/80 border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
+                    {monthStatements.length} statement{monthStatements.length !== 1 ? 's' : ''} · {totalImported}{' '}
+                    imported
                   </span>
                 </div>
-              </button>
+                <Link
+                  href={`/invoices?month=${month}`}
+                  className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-foreground transition-colors"
+                >
+                  Create invoice
+                </Link>
+              </div>
 
-              {/* Month Statements Table */}
-              {isExpanded && (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-card/30">
-                      <th className="text-left px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Account</th>
-                      <th className="text-left px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Bank</th>
-                      <th className="text-left px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Tagged Month</th>
-                      <th className="text-right px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Imported</th>
-                      <th className="text-right px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Skipped</th>
-                      <th className="text-left px-4 py-2 text-xs uppercase tracking-wide text-muted-foreground font-medium">Imported On</th>
-                      <th className="px-4 py-2" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-800">
-                    {monthStatements.map((s) => (
-                      <tr key={s.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-4 py-3 text-foreground/90 font-medium">{s.account.accountName}</td>
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {BANKS.find((b) => b.id === s.bankId)?.label ?? s.bankId}
-                        </td>
-                        <td className="px-4 py-3">
-                          <input
-                            type="month"
-                            value={s.statementMonth.slice(0, 7)}
-                            disabled={updatingMonthId === s.id}
-                            onChange={async (e) => {
-                              const nextMonth = e.target.value
-                              if (!nextMonth || !/^\d{4}-\d{2}$/.test(nextMonth) || nextMonth === s.statementMonth.slice(0, 7)) {
-                                return
-                              }
-                              setUpdatingMonthId(s.id)
-                              try {
-                                await onUpdateMonth(s.id, nextMonth)
-                              } finally {
-                                setUpdatingMonthId(null)
-                              }
-                            }}
-                            aria-label={`Change tagged month for ${s.account.accountName}`}
-                            className="bg-muted/60 hover:bg-muted border border-border rounded-md px-2 py-1 text-xs text-foreground/90 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 cursor-pointer"
+              {/* Month Statements Card */}
+              <div className="rounded-xl border border-border bg-card/60 overflow-hidden">
+                {/* Column Headers */}
+                <div className="hidden sm:grid sm:grid-cols-[1fr_150px_220px_56px] gap-4 px-5 py-2.5 border-b border-border bg-card/80 text-xs font-medium text-muted-foreground">
+                  <div>Statement &amp; Account</div>
+                  <div>Tagged Month</div>
+                  <div>Transactions</div>
+                  <div className="text-right">Actions</div>
+                </div>
+
+                {/* Statement Rows */}
+                <div className="divide-y divide-border/60">
+                  {monthStatements.map((s) => {
+                    const activePanel = expandedPanels[s.id] ?? null
+                    const sourceLabel =
+                      s.source === 'gmail' ? 'Gmail' : s.source === 'manual' ? 'Manual PDF' : null
+
+                    return (
+                      <div key={s.id} className="transition-colors">
+                        <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_220px_56px] items-center gap-3 sm:gap-4 px-5 py-4 hover:bg-muted/20 transition-colors">
+                          {/* Statement & Account */}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-semibold text-foreground truncate">
+                                {s.account.accountName}
+                              </span>
+                              {sourceLabel && (
+                                <span className="inline-flex items-center rounded-full bg-muted border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                  {sourceLabel}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-0.5 truncate">
+                              {s.fileName ? `${s.fileName} · ` : ''}
+                              Imported {formatShortDate(s.importedAt)}
+                            </div>
+                          </div>
+
+                          {/* Tagged Month */}
+                          <div>
+                            <input
+                              type="month"
+                              value={s.statementMonth.slice(0, 7)}
+                              disabled={updatingMonthId === s.id}
+                              onChange={async (e) => {
+                                const nextMonth = e.target.value
+                                if (
+                                  !nextMonth ||
+                                  !/^\d{4}-\d{2}$/.test(nextMonth) ||
+                                  nextMonth === s.statementMonth.slice(0, 7)
+                                ) {
+                                  return
+                                }
+                                setUpdatingMonthId(s.id)
+                                try {
+                                  await onUpdateMonth(s.id, nextMonth)
+                                } finally {
+                                  setUpdatingMonthId(null)
+                                }
+                              }}
+                              aria-label={`Change tagged month for ${s.account.accountName}`}
+                              className="bg-muted/60 hover:bg-muted border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground/90 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 cursor-pointer w-full sm:w-auto"
+                            />
+                          </div>
+
+                          {/* Transactions (Imported + Skipped) */}
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            {s.importedCount > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => togglePanel(s.id, 'imported')}
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
+                                  activePanel === 'imported'
+                                    ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30'
+                                    : 'text-foreground/90 hover:bg-muted border border-transparent hover:border-border'
+                                }`}
+                                title="Show imported transactions"
+                              >
+                                {s.importedCount} imported
+                                {activePanel === 'imported' && <ChevronUp className="h-3 w-3" />}
+                              </button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground px-1">0 imported</span>
+                            )}
+
+                            {s.duplicatesSkipped > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => togglePanel(s.id, 'skipped')}
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border transition-colors cursor-pointer ${
+                                  activePanel === 'skipped'
+                                    ? 'bg-rose-600/25 text-rose-400 border-rose-500/50'
+                                    : 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25'
+                                }`}
+                                title="Show skipped transactions and reasons"
+                              >
+                                {s.duplicatesSkipped} skipped
+                                {activePanel === 'skipped' ? (
+                                  <ChevronUp className="h-3 w-3" />
+                                ) : (
+                                  <ChevronDown className="h-3 w-3" />
+                                )}
+                              </button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">0 skipped</span>
+                            )}
+                          </div>
+
+                          {/* Actions */}
+                          <div className="flex items-center justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(s.id)}
+                              className="w-8 h-8 rounded-lg hover:bg-rose-500/15 flex items-center justify-center text-muted-foreground/70 hover:text-rose-400 transition-colors cursor-pointer"
+                              aria-label={`Delete statement for ${s.account.accountName}`}
+                              title="Delete statement"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Inline Expanded Panel */}
+                        {activePanel === 'skipped' && (
+                          <InlineSkippedTransactions
+                            skippedCount={s.duplicatesSkipped}
+                            transactions={s.skippedTransactions ?? []}
                           />
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-emerald-400">
-                          {s.importedCount > 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => setImportedDialogStmt(s)}
-                              className="inline-flex items-center rounded px-1.5 py-0.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 underline decoration-dotted underline-offset-2 transition-colors cursor-pointer"
-                              title="View imported transactions"
-                            >
-                              {s.importedCount}
-                            </button>
-                          ) : (
-                            s.importedCount
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-muted-foreground">
-                          {s.duplicatesSkipped > 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => setSkippedDialogStmt(s)}
-                              className="inline-flex items-center rounded px-1.5 py-0.5 text-amber-500 hover:text-amber-400 hover:bg-amber-500/10 underline decoration-dotted underline-offset-2 transition-colors cursor-pointer"
-                              title="View skipped transactions and reasons"
-                            >
-                              {s.duplicatesSkipped}
-                            </button>
-                          ) : (
-                            s.duplicatesSkipped
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {new Date(s.importedAt).toLocaleDateString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setDeleteTarget(s.id)
-                            }}
-                            className="w-7 h-7 rounded hover:bg-rose-500/20 flex items-center justify-center text-muted-foreground/70 hover:text-rose-400 transition-colors"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+                        )}
+
+                        {activePanel === 'imported' && (
+                          <InlineImportedTransactions
+                            statementId={s.id}
+                            importedCount={s.importedCount}
+                            cache={importedCache}
+                            onLoaded={handleImportedLoaded}
+                          />
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
             </div>
           )
         })}
@@ -319,7 +587,9 @@ function StatementHistory({
 
       <ConfirmDialog
         open={!!deleteTarget}
-        onOpenChange={(isOpen) => { if (!isOpen) setDeleteTarget(null) }}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setDeleteTarget(null)
+        }}
         title="Delete Statement"
         description="This will permanently delete this statement and all its imported transactions. This action cannot be undone."
         confirmLabel="Delete"
@@ -328,30 +598,6 @@ function StatementHistory({
           if (deleteTarget) onDelete(deleteTarget)
           setDeleteTarget(null)
         }}
-      />
-
-      <SkippedTransactionsDialog
-        open={!!skippedDialogStmt}
-        onOpenChange={(isOpen) => { if (!isOpen) setSkippedDialogStmt(null) }}
-        title={
-          skippedDialogStmt
-            ? `${skippedDialogStmt.account.accountName} (${formatMonth(skippedDialogStmt.statementMonth.slice(0, 7))})`
-            : undefined
-        }
-        skippedCount={skippedDialogStmt?.duplicatesSkipped ?? 0}
-        transactions={skippedDialogStmt?.skippedTransactions ?? []}
-      />
-
-      <ImportedTransactionsDialog
-        open={!!importedDialogStmt}
-        onOpenChange={(isOpen) => { if (!isOpen) setImportedDialogStmt(null) }}
-        statementId={importedDialogStmt?.id ?? null}
-        title={
-          importedDialogStmt
-            ? `${importedDialogStmt.account.accountName} (${formatMonth(importedDialogStmt.statementMonth.slice(0, 7))})`
-            : undefined
-        }
-        importedCount={importedDialogStmt?.importedCount ?? 0}
       />
     </div>
   )
@@ -369,6 +615,15 @@ interface ParseErrorState {
 export default function StatementsPage() {
   const [accounts, setAccounts] = useState<FinancialAccount[]>([])
   const [statements, setStatements] = useState<Statement[]>([])
+  const [gmailStatus, setGmailStatus] = useState<GmailStatusResponse | null>(null)
+  const [syncMonth, setSyncMonth] = useState(currentMonthValue)
+
+  // Modal states
+  const [isUploadOpen, setIsUploadOpen] = useState(false)
+  const [isGmailSyncOpen, setIsGmailSyncOpen] = useState(false)
+  const [gmailAutoScan, setGmailAutoScan] = useState(false)
+
+  // Upload form states
   const [selectedAccountId, setSelectedAccountId] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewRows, setPreviewRows] = useState<PreviewRow[]>([])
@@ -377,13 +632,15 @@ export default function StatementsPage() {
   const [isImporting, setIsImporting] = useState(false)
   const [selectedMonth, setSelectedMonth] = useState('')
   const [parseError, setParseError] = useState<ParseErrorState | null>(null)
-  const [isGmailSyncOpen, setIsGmailSyncOpen] = useState(false)
 
-  // Derived bankId from selected account
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId)
   const selectedBankId = selectedAccount?.bankId || ''
 
-  // Load accounts and statements on mount (with support for accountId query parameter)
+  const refreshStatements = useCallback(() => {
+    apiClient.fetch<Statement[]>('/v1/statements').then(setStatements).catch(console.error)
+  }, [])
+
+  // Load accounts, statements, and Gmail status on mount
   useEffect(() => {
     apiClient
       .fetch<FinancialAccount[]>('/v1/accounts')
@@ -393,11 +650,18 @@ export default function StatementsPage() {
         const qAccountId = params.get('accountId')
         if (qAccountId && accs.some((a) => a.id === qAccountId)) {
           setSelectedAccountId(qAccountId)
+          setIsUploadOpen(true)
         }
       })
       .catch(console.error)
-    apiClient.fetch<Statement[]>('/v1/statements').then(setStatements).catch(console.error)
-  }, [])
+
+    refreshStatements()
+
+    apiClient
+      .fetch<GmailStatusResponse>('/v1/gmail/status')
+      .then(setGmailStatus)
+      .catch(console.error)
+  }, [refreshStatements])
 
   // Backend preview parsing when file + bankId are selected
   useEffect(() => {
@@ -431,13 +695,10 @@ export default function StatementsPage() {
           throw new Error('No transactions found in this statement file.')
         }
 
-        // Derive default month from latest transaction (e.g. Nov 12 - Dec 12 cycle -> December)
-        if (rows.length > 0) {
-          const sorted = [...rows].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-          const latest = new Date(sorted[sorted.length - 1]!.date)
-          const month = `${latest.getFullYear()}-${String(latest.getMonth() + 1).padStart(2, '0')}`
-          setSelectedMonth(month)
-        }
+        const sorted = [...rows].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        const latest = new Date(sorted[sorted.length - 1]!.date)
+        const month = `${latest.getFullYear()}-${String(latest.getMonth() + 1).padStart(2, '0')}`
+        setSelectedMonth(month)
 
         setTotalParsed(rows.length)
         setPreviewRows(rows.slice(0, 20))
@@ -509,15 +770,14 @@ export default function StatementsPage() {
       const { importedCount, duplicatesSkipped } = result.data
       toast.success(
         `Imported ${importedCount} transaction${importedCount !== 1 ? 's' : ''}` +
-          (duplicatesSkipped > 0 ? ` · ${duplicatesSkipped} duplicate${duplicatesSkipped !== 1 ? 's' : ''} skipped` : '')
+          (duplicatesSkipped > 0
+            ? ` · ${duplicatesSkipped} duplicate${duplicatesSkipped !== 1 ? 's' : ''} skipped`
+            : '')
       )
 
-      // Clear form and refresh
-      setSelectedFile(null)
-      setPreviewRows([])
-      setTotalParsed(0)
-      const updated = await apiClient.fetch<Statement[]>('/v1/statements')
-      setStatements(updated)
+      handleClearFile()
+      setIsUploadOpen(false)
+      refreshStatements()
     } catch (err) {
       console.error('Import error:', err)
       setParseError({
@@ -554,238 +814,129 @@ export default function StatementsPage() {
     }
   }
 
+  const handleConnectGmail = async () => {
+    try {
+      const res = await apiClient.fetch<{ url: string }>('/v1/gmail/connect')
+      if (res?.url) {
+        window.location.href = res.url
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to start Gmail connection')
+    }
+  }
+
+  const selfConn = gmailStatus?.selfConnection
+  const linkedSource = gmailStatus?.householdSources?.find((s) => s.hasGmailConnected && s.googleEmail)
+  const isGmailLinked = Boolean((selfConn?.isEnabled && !selfConn?.needsReconnect) || linkedSource)
+  const linkedEmail = selfConn?.googleEmail ?? linkedSource?.googleEmail ?? null
   const canImport = !!selectedFile && !!selectedAccountId && totalParsed > 0 && !parseError
 
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-foreground">Statements</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Upload bank statements to import transactions</p>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Sync monthly statements from Gmail, or upload a PDF manually.
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Gmail Linked / Not Linked status pill */}
+          <div className="inline-flex items-center rounded-lg border border-border bg-card/70 p-0.5 text-xs">
+            <span
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                isGmailLinked ? 'bg-muted text-foreground shadow-2xs' : 'text-muted-foreground'
+              }`}
+            >
+              Gmail Linked
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (!isGmailLinked) void handleConnectGmail()
+              }}
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                !isGmailLinked
+                  ? 'bg-muted text-foreground shadow-2xs cursor-pointer'
+                  : 'text-muted-foreground cursor-default'
+              }`}
+            >
+              Not Linked
+            </button>
+          </div>
+
           <Button
             variant="outline"
-            onClick={() => setIsGmailSyncOpen(true)}
+            onClick={() => setIsUploadOpen(true)}
             className="gap-2"
           >
-            <Mail className="h-4 w-4" />
-            Sync from Gmail
+            <FileUp className="h-4 w-4" />
+            Upload PDF
           </Button>
+
           <PrivacyFlip />
         </div>
       </div>
 
-      {/* Upload section */}
-      <div className="rounded-2xl border border-border bg-card/50 p-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-foreground/80 uppercase tracking-wide">Import Statement</h2>
-          {selectedAccount && (
-            <span className="text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium">
-              {selectedAccount.bankName} · {selectedAccount.accountType === 'credit_card' ? 'Credit Card' : 'Bank Account'}
-            </span>
-          )}
-        </div>
-
-        {accounts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-8 flex flex-col items-center justify-center text-center bg-muted/20">
-            <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
-              <Landmark size={24} className="text-muted-foreground/70" />
-            </div>
-            <p className="text-sm font-semibold text-foreground/90 mb-1">No accounts found</p>
-            <p className="text-xs text-muted-foreground mb-4">
-              Add a bank or credit card account first to start importing statements.
-            </p>
-            <Link href="/accounts">
-              <Button size="sm" variant="outline" className="gap-2 text-xs">
-                <Landmark size={14} />
-                Go to Accounts
-              </Button>
-            </Link>
+      {/* Gmail Sync Banner */}
+      <div className="rounded-2xl border border-border bg-card/60 px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-4 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-center shrink-0 text-primary">
+            <Mail className="h-5 w-5" />
           </div>
-        ) : (
-          <div className="space-y-6">
-            {/* Step 1: Account selector */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Step 1: Choose Account
-                </label>
-                {selectedAccountId && (
-                  <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium">
-                    ✓ Account selected
-                  </span>
-                )}
-              </div>
-              <Select value={selectedAccountId} onValueChange={handleAccountChange}>
-                <SelectTrigger
-                  id="account-select-trigger"
-                  className="bg-muted border-border text-foreground/90 w-full sm:w-[340px]"
-                >
-                  <SelectValue placeholder="Choose an account to import into..." />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border">
-                  {accounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id} className="text-foreground/90 focus:bg-muted">
-                      {a.accountName} — {a.bankName} ({a.accountType === 'credit_card' ? 'Credit Card' : 'Bank'})
-                      {a.isFamilyAccount && a.ownerName ? ` · ${a.ownerName}` : ''}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {!selectedAccountId && (
-                <p className="text-xs text-muted-foreground">
-                  Select your bank or credit card account before uploading your statement file.
-                </p>
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="text-sm font-semibold text-foreground">Import from your Gmail</span>
+              {isGmailLinked && linkedEmail ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  {linkedEmail}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                  Not connected
+                </span>
               )}
             </div>
-
-            {/* Step 2: Statement Dropzone - ONLY shown after account is chosen */}
-            {!selectedAccountId ? (
-              <div className="rounded-xl border border-dashed border-border/80 p-8 flex flex-col items-center justify-center text-center bg-muted/10">
-                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
-                  <FileSpreadsheet size={24} className="text-muted-foreground/60" />
-                </div>
-                <p className="text-sm font-medium text-foreground/80 mb-1">Choose an account above</p>
-                <p className="text-xs text-muted-foreground max-w-sm">
-                  Once you select an account, you&apos;ll be able to drop your bank statement here for parsing.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4 pt-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Step 2: Upload Bank Statement
-                  </label>
-                  <span className="text-xs text-muted-foreground">
-                    Target: <strong className="text-foreground/90">{selectedAccount?.accountName}</strong>
-                  </span>
-                </div>
-
-                <UploadDropzone
-                  onFileSelect={(file) => {
-                    setParseError(null)
-                    setSelectedFile(file)
-                  }}
-                  selectedFile={selectedFile}
-                  description={`Upload statements for ${selectedAccount?.accountName} (${selectedAccount?.bankName})`}
-                  onClear={handleClearFile}
-                />
-
-                {/* Parsing error notification banner */}
-                {parseError && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50/90 dark:border-rose-800/60 dark:bg-rose-950/40 p-5 space-y-4 animate-in fade-in-50 duration-200 shadow-xs">
-                    <div className="flex items-start gap-3.5">
-                      <div className="w-10 h-10 rounded-lg bg-rose-100 border border-rose-200 dark:bg-rose-900/60 dark:border-rose-800 flex items-center justify-center shrink-0 text-rose-700 dark:text-rose-300 mt-0.5 shadow-2xs">
-                        <AlertTriangle size={20} />
-                      </div>
-                      <div className="space-y-2 flex-1 min-w-0">
-                        <h3 className="text-sm font-semibold text-rose-950 dark:text-rose-100">
-                          Unable to parse statement
-                        </h3>
-                        <p className="text-sm text-rose-900 dark:text-rose-200/95 leading-relaxed">
-                          We couldn&apos;t parse <span className="font-semibold text-rose-950 underline decoration-rose-400 dark:text-white dark:decoration-rose-400/60">{parseError.fileName}</span> with your selected account{' '}
-                          <span className="font-semibold text-rose-950 dark:text-white">{parseError.accountName}</span> ({parseError.bankName}).
-                        </p>
-                        <p className="text-xs text-rose-800 dark:text-rose-300/90 leading-relaxed">
-                          You might have chosen the wrong account. Please check your account selection above or change it.
-                        </p>
-                        <div className="text-xs text-rose-800/90 dark:text-rose-300/80 leading-relaxed pt-2.5 border-t border-rose-200/80 dark:border-rose-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                          <span>
-                            If we don&apos;t support this bank or statement format yet, please write to us to request adding support.
-                          </span>
-                          <a
-                            href={`mailto:hello@rohanmallya.com?subject=${encodeURIComponent(
-                              `Bank Support Request - ${parseError.bankName || 'New Bank'}`
-                            )}&body=${encodeURIComponent(
-                              `Hi Rohan,\n\nI tried importing a statement for ${parseError.accountName} (${parseError.bankName}) with file "${parseError.fileName}", but parsing failed.\n\nCould you please add support for this statement format?\n\nThanks!`
-                            )}`}
-                            className="inline-flex items-center gap-1.5 text-xs text-white bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500 rounded-lg px-2.5 py-1.5 font-medium transition-colors shrink-0 w-fit shadow-xs"
-                          >
-                            <Mail size={13} />
-                            Write to hello@rohanmallya.com
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-rose-200/80 dark:border-rose-800/40">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const trigger = document.getElementById('account-select-trigger')
-                          trigger?.focus()
-                          trigger?.click()
-                        }}
-                        className="border-rose-300 bg-white hover:bg-rose-100/70 text-rose-900 shadow-2xs dark:border-rose-700 dark:bg-rose-900/40 dark:text-rose-100 dark:hover:bg-rose-900/70 text-xs h-8 font-medium"
-                      >
-                        Change Account
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleClearFile}
-                        className="text-rose-800 hover:text-rose-950 hover:bg-rose-100/70 dark:text-rose-300 dark:hover:text-white dark:hover:bg-rose-900/30 text-xs h-8 font-medium"
-                      >
-                        Try another file
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Parsing indicator */}
-                {isParsing && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-                    <div className="w-4 h-4 border-2 border-border border-t-primary rounded-full animate-spin" />
-                    Parsing statement…
-                  </div>
-                )}
-
-                {/* Month selector */}
-                {totalParsed > 0 && !isParsing && !parseError && (
-                  <div className="flex items-center gap-3 pt-2">
-                    <label className="text-sm text-muted-foreground">Tag to month:</label>
-                    <input
-                      type="month"
-                      value={selectedMonth}
-                      onChange={(e) => setSelectedMonth(e.target.value)}
-                      className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground/90 focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                  </div>
-                )}
-
-                {/* Preview */}
-                {previewRows.length > 0 && !isParsing && !parseError && (
-                  <PreviewTable rows={previewRows} totalCount={totalParsed} />
-                )}
-
-                {/* Import button */}
-                {totalParsed > 0 && !isParsing && !parseError && (
-                  <div className="flex items-center justify-between pt-2">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/15 text-primary border border-primary/20">
-                        {totalParsed} transactions ready
-                      </span>
-                      <span className="text-muted-foreground/70">from {selectedFile?.name}</span>
-                    </div>
-                    <Button
-                      onClick={handleImport}
-                      disabled={!canImport || isImporting}
-                      className="bg-primary hover:bg-primary text-white gap-2"
-                    >
-                      <UploadCloud size={16} />
-                      {isImporting ? 'Importing…' : 'Confirm Import'}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {isGmailLinked
+                ? 'Want to pull this month’s statements straight from your email? Scan your inbox for bank and credit card PDFs.'
+                : 'Connect your Gmail account to automatically find and import monthly bank and credit card statements from your inbox.'}
+            </p>
           </div>
-        )}
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          {isGmailLinked ? (
+            <>
+              <input
+                type="month"
+                value={syncMonth}
+                onChange={(e) => {
+                  if (e.target.value) setSyncMonth(e.target.value)
+                }}
+                aria-label="Select month to scan Gmail"
+                className="bg-muted/70 hover:bg-muted border border-border rounded-lg px-3 py-2 text-xs font-medium text-foreground/90 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+              />
+              <Button
+                onClick={() => {
+                  setGmailAutoScan(true)
+                  setIsGmailSyncOpen(true)
+                }}
+                className="gap-2"
+              >
+                <Search className="h-4 w-4" />
+                Scan Gmail
+              </Button>
+            </>
+          ) : (
+            <Button onClick={handleConnectGmail} className="gap-2">
+              <Mail className="h-4 w-4" />
+              Connect Gmail
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* History */}
@@ -793,21 +944,201 @@ export default function StatementsPage() {
 
       {/* Empty history */}
       {statements.length === 0 && !isImporting && (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
+        <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border border-dashed border-border bg-card/30">
           <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
             <History size={26} className="text-muted-foreground/70" />
           </div>
           <p className="text-sm font-semibold text-muted-foreground mb-1">No imports yet</p>
-          <p className="text-xs text-muted-foreground/70">Your statement import history will appear here</p>
+          <p className="text-xs text-muted-foreground/70 mb-4">
+            Scan your Gmail inbox or upload a statement PDF to get started
+          </p>
+          <Button variant="outline" size="sm" onClick={() => setIsUploadOpen(true)} className="gap-2">
+            <FileUp className="h-4 w-4" />
+            Upload PDF
+          </Button>
         </div>
       )}
+
+      {/* Upload PDF Dialog */}
+      <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
+        <DialogContent className="sm:max-w-[700px] max-h-[88vh] overflow-y-auto bg-card border-border">
+          <DialogHeader>
+            <DialogTitle>Upload Statement</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Choose an account and upload a bank or credit card statement (PDF, CSV, or Excel).
+            </DialogDescription>
+          </DialogHeader>
+
+          {accounts.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-8 flex flex-col items-center justify-center text-center bg-muted/20">
+              <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
+                <Landmark size={24} className="text-muted-foreground/70" />
+              </div>
+              <p className="text-sm font-semibold text-foreground/90 mb-1">No accounts found</p>
+              <p className="text-xs text-muted-foreground mb-4">
+                Add a bank or credit card account first to start importing statements.
+              </p>
+              <Link href="/accounts">
+                <Button size="sm" variant="outline" className="gap-2 text-xs">
+                  <Landmark size={14} />
+                  Go to Accounts
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-5 pt-1">
+              {/* Step 1: Account selector */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Step 1: Choose Account
+                  </label>
+                  {selectedAccountId && (
+                    <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium">
+                      ✓ Account selected
+                    </span>
+                  )}
+                </div>
+                <Select value={selectedAccountId} onValueChange={handleAccountChange}>
+                  <SelectTrigger
+                    id="account-select-trigger"
+                    className="bg-muted border-border text-foreground/90 w-full"
+                  >
+                    <SelectValue placeholder="Choose an account to import into..." />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card border-border">
+                    {accounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id} className="text-foreground/90 focus:bg-muted">
+                        {a.accountName} — {a.bankName} ({a.accountType === 'credit_card' ? 'Credit Card' : 'Bank'})
+                        {a.isFamilyAccount && a.ownerName ? ` · ${a.ownerName}` : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Step 2: Statement Dropzone */}
+              {!selectedAccountId ? (
+                <div className="rounded-xl border border-dashed border-border/80 p-8 flex flex-col items-center justify-center text-center bg-muted/10">
+                  <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
+                    <FileSpreadsheet size={24} className="text-muted-foreground/60" />
+                  </div>
+                  <p className="text-sm font-medium text-foreground/80 mb-1">Choose an account above</p>
+                  <p className="text-xs text-muted-foreground max-w-sm">
+                    Once you select an account, you&apos;ll be able to drop your bank statement here for parsing.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Step 2: Upload Statement File
+                    </label>
+                    <span className="text-xs text-muted-foreground">
+                      Target: <strong className="text-foreground/90">{selectedAccount?.accountName}</strong>
+                    </span>
+                  </div>
+
+                  <UploadDropzone
+                    onFileSelect={(file) => {
+                      setParseError(null)
+                      setSelectedFile(file)
+                    }}
+                    selectedFile={selectedFile}
+                    description={`Upload statements for ${selectedAccount?.accountName} (${selectedAccount?.bankName})`}
+                    onClear={handleClearFile}
+                  />
+
+                  {parseError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/90 dark:border-rose-800/60 dark:bg-rose-950/40 p-4 space-y-3">
+                      <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-rose-100 border border-rose-200 dark:bg-rose-900/60 dark:border-rose-800 flex items-center justify-center shrink-0 text-rose-700 dark:text-rose-300">
+                          <AlertTriangle size={18} />
+                        </div>
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <h3 className="text-sm font-semibold text-rose-950 dark:text-rose-100">
+                            Unable to parse statement
+                          </h3>
+                          <p className="text-xs text-rose-900 dark:text-rose-200/95 leading-relaxed">
+                            {parseError.message ||
+                              `We couldn't parse ${parseError.fileName} with ${parseError.accountName} (${parseError.bankName}).`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleClearFile}
+                          className="text-xs h-8"
+                        >
+                          Try another file
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {isParsing && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+                      <div className="w-4 h-4 border-2 border-border border-t-primary rounded-full animate-spin" />
+                      Parsing statement…
+                    </div>
+                  )}
+
+                  {totalParsed > 0 && !isParsing && !parseError && (
+                    <div className="flex items-center gap-3">
+                      <label className="text-sm text-muted-foreground">Tag to month:</label>
+                      <input
+                        type="month"
+                        value={selectedMonth}
+                        onChange={(e) => setSelectedMonth(e.target.value)}
+                        className="bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground/90 focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                    </div>
+                  )}
+
+                  {previewRows.length > 0 && !isParsing && !parseError && (
+                    <PreviewTable rows={previewRows} totalCount={totalParsed} />
+                  )}
+
+                  {totalParsed > 0 && !isParsing && !parseError && (
+                    <div className="flex items-center justify-between pt-2">
+                      <div className="flex items-center gap-2 text-sm">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/15 text-primary border border-primary/20">
+                          {totalParsed} transactions ready
+                        </span>
+                        <span className="text-muted-foreground/70 truncate max-w-[200px]">
+                          from {selectedFile?.name}
+                        </span>
+                      </div>
+                      <Button
+                        onClick={handleImport}
+                        disabled={!canImport || isImporting}
+                        className="gap-2"
+                      >
+                        <UploadCloud size={16} />
+                        {isImporting ? 'Importing…' : 'Confirm Import'}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <GmailSyncModal
         open={isGmailSyncOpen}
-        onOpenChange={setIsGmailSyncOpen}
-        accounts={accounts}
-        onImported={() => {
-          apiClient.fetch<Statement[]>('/v1/statements').then(setStatements).catch(console.error)
+        onOpenChange={(open) => {
+          setIsGmailSyncOpen(open)
+          if (!open) setGmailAutoScan(false)
         }}
+        accounts={accounts}
+        initialMonth={syncMonth}
+        autoScan={gmailAutoScan}
+        onImported={refreshStatements}
       />
     </div>
   )
