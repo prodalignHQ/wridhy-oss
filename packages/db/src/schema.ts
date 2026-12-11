@@ -195,6 +195,14 @@ export const categorizationRules = pgTable('categorization_rules', {
 
 // ─── Statements ───────────────────────────────────────────────────────────────
 
+export interface SkippedTransactionDetail {
+  date: string
+  description: string
+  amount: number
+  type: 'debit' | 'credit'
+  reason: string
+}
+
 export const statements = pgTable('statements', {
   id: uuid('id').defaultRandom().primaryKey(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -204,6 +212,7 @@ export const statements = pgTable('statements', {
   parsedCount: integer('parsed_count').notNull().default(0),
   importedCount: integer('imported_count').notNull().default(0),
   duplicatesSkipped: integer('duplicates_skipped').notNull().default(0),
+  skippedTransactions: jsonb('skipped_transactions').$type<SkippedTransactionDetail[]>(),
   importedAt: timestamp('imported_at').defaultNow().notNull(),
 })
 

@@ -178,6 +178,7 @@ export async function initPostgresDatabase(sql: Sql) {
       parsed_count INTEGER DEFAULT 0 NOT NULL,
       imported_count INTEGER DEFAULT 0 NOT NULL,
       duplicates_skipped INTEGER DEFAULT 0 NOT NULL,
+      skipped_transactions JSONB,
       imported_at TIMESTAMP DEFAULT now() NOT NULL
     );
 
@@ -353,6 +354,7 @@ export async function initPostgresDatabase(sql: Sql) {
     CREATE INDEX IF NOT EXISTS idx_salary_revisions_sourceId ON salary_revisions(salary_source_id);
 
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS account_number TEXT;
+    ALTER TABLE statements ADD COLUMN IF NOT EXISTS skipped_transactions JSONB;
   `)
 
   console.log('✅ PostgreSQL database tables and indexes initialized.')

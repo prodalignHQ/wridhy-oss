@@ -10,6 +10,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
+  SkippedTransactionsDialog,
+  type SkippedTransactionDetail,
+} from '@/components/statements/SkippedTransactionsDialog'
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -57,6 +61,7 @@ interface ImportResultItem {
   statementMonth?: string
   importedCount?: number
   duplicatesSkipped?: number
+  skippedTransactions?: SkippedTransactionDetail[]
 }
 
 interface GmailSyncModalProps {
@@ -84,6 +89,7 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
   const [passwordByKey, setPasswordByKey] = useState<Record<string, string>>({})
   const [savePasswordByKey, setSavePasswordByKey] = useState<Record<string, boolean>>({})
   const [resultsByKey, setResultsByKey] = useState<Record<string, ImportResultItem>>({})
+  const [skippedModalItem, setSkippedModalItem] = useState<ImportResultItem | null>(null)
 
   const itemKey = (c: ScanCandidate) => `${c.connectionId}:${c.messageId}:${c.attachmentId}`
 
@@ -356,7 +362,20 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
                       {res.status === 'imported' && (
                         <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Imported {res.importedCount} txns ({res.duplicatesSkipped} skipped) · Tagged to {res.statementMonth?.slice(0, 7)}
+                          Imported {res.importedCount} txns (
+                          {(res.duplicatesSkipped ?? 0) > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setSkippedModalItem(res)}
+                              className="text-amber-600 dark:text-amber-400 underline decoration-dotted underline-offset-2 hover:opacity-80 cursor-pointer"
+                              title="View skipped transactions and reasons"
+                            >
+                              {res.duplicatesSkipped} skipped
+                            </button>
+                          ) : (
+                            `${res.duplicatesSkipped ?? 0} skipped`
+                          )}
+                          ) · Tagged to {res.statementMonth?.slice(0, 7)}
                         </span>
                       )}
                       {res.status === 'locked' && (
@@ -391,6 +410,14 @@ export function GmailSyncModal({ open, onOpenChange, accounts, onImported }: Gma
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      <SkippedTransactionsDialog
+        open={!!skippedModalItem}
+        onOpenChange={(isOpen) => { if (!isOpen) setSkippedModalItem(null) }}
+        title={skippedModalItem?.filename}
+        skippedCount={skippedModalItem?.duplicatesSkipped ?? 0}
+        transactions={skippedModalItem?.skippedTransactions ?? []}
+      />
     </Dialog>
   )
 }
