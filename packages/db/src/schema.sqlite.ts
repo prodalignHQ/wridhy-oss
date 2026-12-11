@@ -140,6 +140,7 @@ export const financialAccounts = sqliteTable('financial_accounts', {
   cardKind: text('card_kind'),
   cardFirst4: text('card_first4'),
   cardLast4: text('card_last4'),
+  accountNumber: text('account_number'),
   pdfPassword: text('pdf_password'),
   currency: text('currency').notNull().default('INR'),
   isDeleted: integer('is_deleted', { mode: 'boolean' }).notNull().default(false),

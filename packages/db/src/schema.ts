@@ -140,6 +140,7 @@ export const financialAccounts = pgTable('financial_accounts', {
   cardKind: text('card_kind'), // e.g. "Amazon Pay", "Rubyx"
   cardFirst4: text('card_first4'),
   cardLast4: text('card_last4'),
+  accountNumber: text('account_number'), // encrypted full account/card number if provided
   pdfPassword: text('pdf_password'), // encrypted
   currency: text('currency').notNull().default('INR'),
   isDeleted: boolean('is_deleted').notNull().default(false),

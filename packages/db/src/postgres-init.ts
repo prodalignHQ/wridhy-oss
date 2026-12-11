@@ -126,6 +126,7 @@ export async function initPostgresDatabase(sql: Sql) {
       account_name TEXT NOT NULL,
       account_type "account_type" NOT NULL,
       bank_name TEXT NOT NULL,
+      account_number TEXT,
       currency TEXT DEFAULT 'INR' NOT NULL,
       is_deleted BOOLEAN DEFAULT false NOT NULL,
       created_at TIMESTAMP DEFAULT now() NOT NULL,
@@ -350,6 +351,8 @@ export async function initPostgresDatabase(sql: Sql) {
     CREATE INDEX IF NOT EXISTS idx_fy_incomes_userId ON financial_year_incomes(user_id);
     CREATE INDEX IF NOT EXISTS idx_salary_sources_userId ON salary_sources(user_id);
     CREATE INDEX IF NOT EXISTS idx_salary_revisions_sourceId ON salary_revisions(salary_source_id);
+
+    ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS account_number TEXT;
   `)
 
   console.log('✅ PostgreSQL database tables and indexes initialized.')

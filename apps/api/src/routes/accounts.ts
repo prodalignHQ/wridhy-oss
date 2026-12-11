@@ -23,6 +23,7 @@ const insertAccountSchema = z.object({
   cardKind: z.string().max(40).optional().nullable(),
   cardFirst4: z.string().regex(/^\d{4}$/, 'Must be 4 digits').optional().nullable(),
   cardLast4: z.string().regex(/^\d{4}$/, 'Must be 4 digits').optional().nullable(),
+  accountNumber: z.string().regex(/^\d{8,32}$/, 'Must be 8 to 32 digits').optional().nullable(),
   pdfPassword: z.string().min(1).optional().nullable(),
   currency: z.string().default('INR'),
 })
@@ -30,8 +31,12 @@ const insertAccountSchema = z.object({
 const updateAccountSchema = insertAccountSchema.partial()
 
 function sanitizeAccount(account: typeof financialAccounts.$inferSelect) {
-  const { pdfPassword, ...rest } = account
-  return { ...rest, hasPdfPassword: Boolean(pdfPassword) }
+  const { pdfPassword, accountNumber, ...rest } = account
+  return {
+    ...rest,
+    hasPdfPassword: Boolean(pdfPassword),
+    hasAccountNumber: Boolean(accountNumber),
+  }
 }
 
 accountsRoute.get('/', async (c) => {
@@ -46,12 +51,18 @@ accountsRoute.get('/', async (c) => {
 accountsRoute.post('/', zValidator('json', insertAccountSchema), async (c) => {
   try {
     const userId = c.get('userId')
-    const { pdfPassword, ...rest } = c.req.valid('json')
+    const { pdfPassword, accountNumber, ...rest } = c.req.valid('json')
+
+    const derivedFirst4 = rest.cardFirst4 ?? (accountNumber ? accountNumber.slice(0, 4) : null)
+    const derivedLast4 = rest.cardLast4 ?? (accountNumber ? accountNumber.slice(-4) : null)
 
     const [account] = await db
       .insert(financialAccounts)
       .values({
         ...rest,
+        cardFirst4: derivedFirst4,
+        cardLast4: derivedLast4,
+        ...(accountNumber ? { accountNumber: encryptSecret(accountNumber) } : {}),
         ...(pdfPassword ? { pdfPassword: encryptSecret(pdfPassword) } : {}),
         userId,
       })
@@ -76,11 +87,18 @@ accountsRoute.post('/', zValidator('json', insertAccountSchema), async (c) => {
 accountsRoute.patch('/:id', zValidator('json', updateAccountSchema), async (c) => {
   const userId = c.get('userId')
   const accountId = c.req.param('id')
-  const { pdfPassword, ...rest } = c.req.valid('json')
+  const { pdfPassword, accountNumber, ...rest } = c.req.valid('json')
 
   const updateValues: Record<string, unknown> = {
     ...rest,
     updatedAt: new Date(),
+  }
+  if (accountNumber !== undefined) {
+    updateValues['accountNumber'] = accountNumber ? encryptSecret(accountNumber) : null
+    if (accountNumber) {
+      updateValues['cardFirst4'] = rest.cardFirst4 ?? accountNumber.slice(0, 4)
+      updateValues['cardLast4'] = rest.cardLast4 ?? accountNumber.slice(-4)
+    }
   }
   if (pdfPassword !== undefined) {
     updateValues['pdfPassword'] = pdfPassword ? encryptSecret(pdfPassword) : null
