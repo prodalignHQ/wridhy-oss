@@ -7,7 +7,7 @@ const row = (p, i) => p.locator('tbody tr').nth(i)
 
 async function importStatement(t, { narrate }) {
   const { p, click, btn, wait, say, hover } = t
-  await click(btn('Upload PDF'))
+  await click(btn('Upload Statement'))
   if (narrate) await say('Pick the account the statement belongs to', 300)
   await click(p.locator('#account-select-trigger'))
   await click(p.getByRole('option', { name: /HDFC Salary/ }))
