@@ -215,7 +215,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
       >
         {/* Top Progress Bar (hidden on success screen) */}
         {step !== 'success' && (
-          <div className="px-6 pt-5 pb-2">
+          <div className="pl-6 pr-12 pt-5 pb-2">
             <div className="flex items-center gap-1.5">
               {STEP_ORDER.map((s, idx) => (
                 <div
