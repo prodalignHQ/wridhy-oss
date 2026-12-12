@@ -4,8 +4,8 @@ import { Moon, Sun } from "lucide-react"
 import { useTheme } from "@/components/theme/ThemeProvider"
 
 export function ThemeToggle({ isCollapsed }: { isCollapsed?: boolean }) {
-  const { mounted, theme, toggleTheme } = useTheme()
-  const isDark = theme === "dark"
+  const { mounted, resolvedTheme, toggleTheme } = useTheme()
+  const isDark = resolvedTheme === "dark"
 
   if (isCollapsed) {
     return (

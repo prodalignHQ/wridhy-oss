@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type ProfileModalTab = 'profile' | 'connectors' | 'household'
+export type ProfileModalTab = 'profile' | 'connectors' | 'household' | 'preferences'
 
 interface UIState {
   isSidebarCollapsed: boolean
