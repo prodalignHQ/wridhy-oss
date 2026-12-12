@@ -85,7 +85,7 @@ export function PrivacyFlip({
       )}
 
       {variant === 'default' && showShortcut && (
-        <kbd className="hidden xl:inline-flex items-center rounded border border-border/80 bg-background/60 px-1 text-[10px] text-muted-foreground/80 font-mono ml-0.5">
+        <kbd className="hidden xl:inline-flex items-center rounded border border-border/80 bg-background/60 px-1 text-2xs text-muted-foreground/80 font-mono ml-0.5">
           ⌥P
         </kbd>
       )}

@@ -268,7 +268,7 @@ export function AddSalaryRevisionModal({
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto bg-card border-border">
         <form onSubmit={handleSubmit}>
           <DialogHeader className="mb-4">
-            <DialogTitle className="text-lg font-semibold text-foreground">
+            <DialogTitle className="text-foreground">
               {isEditing ? 'Edit Salary Hike / Revision' : 'Record Salary Hike (Mid-Year / Annual)'}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -320,7 +320,7 @@ export function AddSalaryRevisionModal({
                   className="h-9 text-xs font-mono"
                   required
                 />
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   Hike % is recalculated date-wise based on the revision prior to this date.
                 </p>
               </div>
@@ -381,11 +381,11 @@ export function AddSalaryRevisionModal({
                 <Label htmlFor="hikePercentage" className="text-xs font-medium text-foreground flex items-center justify-between">
                   <span>Hike Percentage (%)</span>
                   {priorRevision ? (
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-medium">
+                    <span className="text-2xs text-emerald-600 dark:text-emerald-400 font-mono font-medium">
                       Baseline: {formatINR(priorRevision.ctc)}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-muted-foreground font-mono">
+                    <span className="text-2xs text-muted-foreground font-mono">
                       Earliest revision (0%)
                     </span>
                   )}
@@ -399,7 +399,7 @@ export function AddSalaryRevisionModal({
                   onChange={(e) => handleHikePctChange(e.target.value)}
                   className="h-9 text-xs font-mono"
                 />
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   {priorRevision
                     ? `Date-wise baseline: ${formatINR(priorRevision.ctc)} (${typeof priorRevision.effectiveDate === 'string' ? priorRevision.effectiveDate.split('T')[0] : new Date(priorRevision.effectiveDate).toISOString().split('T')[0]})`
                     : 'Starting compensation (no revision before this date)'}
@@ -408,7 +408,7 @@ export function AddSalaryRevisionModal({
             </div>
 
             {nextRevision && (
-              <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-2">
+              <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-2xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
                 <Info className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>
                   <strong>Date-wise adjustment:</strong> A subsequent revision exists on {typeof nextRevision.effectiveDate === 'string' ? nextRevision.effectiveDate.split('T')[0] : new Date(nextRevision.effectiveDate).toISOString().split('T')[0]} ({formatINR(nextRevision.ctc)}). Its hike % will be automatically recalculated date-wise against this revision upon save.
@@ -419,7 +419,7 @@ export function AddSalaryRevisionModal({
             {/* Breakdown Components */}
             <div className="grid grid-cols-3 gap-2.5 pt-1">
               <div className="space-y-1">
-                <Label htmlFor="monthlyInHand" className="text-[11px] font-medium text-foreground">
+                <Label htmlFor="monthlyInHand" className="text-2xs font-medium text-foreground">
                   Monthly In-Hand (₹)
                 </Label>
                 <Input
@@ -433,7 +433,7 @@ export function AddSalaryRevisionModal({
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="baseSalary" className="text-[11px] font-medium text-foreground">
+                <Label htmlFor="baseSalary" className="text-2xs font-medium text-foreground">
                   Annual Base (₹)
                 </Label>
                 <Input
@@ -447,7 +447,7 @@ export function AddSalaryRevisionModal({
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="variablePay" className="text-[11px] font-medium text-foreground">
+                <Label htmlFor="variablePay" className="text-2xs font-medium text-foreground">
                   Variable Bonus (₹)
                 </Label>
                 <Input

@@ -69,15 +69,15 @@ export function CategoryAveragesTable({ data }: CategoryAveragesTableProps) {
                     </span>
                   </div>
                 </td>
-                <td className="py-4 px-4 text-right tabular-nums text-sm text-muted-foreground">
+                <td className="py-4 px-4 text-right font-mono tabular-nums text-sm text-muted-foreground">
                   {formatINR(item.avgAmount)}
                 </td>
-                <td className="py-4 px-4 text-right tabular-nums text-sm font-semibold">
+                <td className="py-4 px-4 text-right font-mono tabular-nums text-sm font-semibold">
                   {formatINR(item.currentAmount)}
                 </td>
                 <td className="py-4 px-4 text-right whitespace-nowrap">
                   <span className={cn(
-                    "inline-flex items-center text-[10px] uppercase font-bold px-2 py-0.5 rounded-full tracking-tighter",
+                    "inline-flex items-center text-2xs uppercase font-bold px-2 py-0.5 rounded-full tracking-tighter",
                     statusColor
                   )}>
                     {statusLabel}

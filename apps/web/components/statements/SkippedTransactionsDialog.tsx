@@ -73,7 +73,7 @@ export function SkippedTransactionsDialog({
               <tbody className="divide-y divide-border">
                 {transactions.map((txn, idx) => (
                   <tr key={idx} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-3 py-2.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-2.5 text-xs text-muted-foreground font-mono tabular-nums whitespace-nowrap">
                       {new Date(txn.date).toLocaleDateString('en-IN', {
                         day: '2-digit',
                         month: 'short',

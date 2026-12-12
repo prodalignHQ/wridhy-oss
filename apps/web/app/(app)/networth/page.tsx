@@ -645,7 +645,7 @@ export default function NetWorthPage() {
       {/* ─── Page header ──────────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Net Worth</h1>
+          <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">Net Worth</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Track and aggregate assets and liabilities across your household
           </p>
@@ -690,12 +690,12 @@ export default function NetWorthPage() {
                         : 'border-transparent text-muted-foreground/60 opacity-60 hover:opacity-100 hover:text-foreground hover:bg-muted/40'
                     )}
                   >
-                    <span className={cn('w-4 h-4 rounded-full flex items-center justify-center text-[9px] text-white font-bold shrink-0', avatarBg)}>
+                    <span className={cn('w-4 h-4 rounded-full flex items-center justify-center text-2xs text-white font-bold shrink-0', avatarBg)}>
                       {initials}
                     </span>
                     <span>{owner.name}</span>
                     {owner.isDefault && (
-                      <span className="text-[10px] text-muted-foreground font-normal">(Self)</span>
+                      <span className="text-2xs text-muted-foreground font-normal">(Self)</span>
                     )}
                     {isSelected && (
                       <Check size={12} className="text-primary ml-0.5 stroke-[2.5]" />
@@ -732,7 +732,7 @@ export default function NetWorthPage() {
                 <FileText size={15} className="text-primary shrink-0" />
                 <div className="flex flex-col text-left">
                   <span className="font-semibold text-foreground text-xs">Export PDF</span>
-                  <span className="text-[10px] text-muted-foreground">Multi-page styled statement</span>
+                  <span className="text-2xs text-muted-foreground">Multi-page styled statement</span>
                 </div>
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -743,7 +743,7 @@ export default function NetWorthPage() {
                 <FileSpreadsheet size={15} className="text-emerald-400 shrink-0" />
                 <div className="flex flex-col text-left">
                   <span className="font-semibold text-foreground text-xs">Export CSV</span>
-                  <span className="text-[10px] text-muted-foreground">Data spreadsheet (.csv)</span>
+                  <span className="text-2xs text-muted-foreground">Data spreadsheet (.csv)</span>
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -863,7 +863,7 @@ export default function NetWorthPage() {
             {/* ─── Section C: Liabilities ───────────────────────────────── */}
             <div className="bg-card border border-border rounded-xl p-6">
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-base font-semibold text-foreground">Liabilities</h2>
+                <h2 className="font-bold text-xl text-foreground">Liabilities</h2>
                 <Button
                   size="sm"
                   variant="outline"
@@ -886,7 +886,7 @@ export default function NetWorthPage() {
 
             {/* ─── Section D: History chart ─────────────────────────────── */}
             <div className="bg-card border border-border rounded-xl p-6">
-              <h2 className="text-base font-semibold text-foreground mb-5">Net Worth Over Time</h2>
+              <h2 className="font-bold text-xl text-foreground mb-5">Net Worth Over Time</h2>
               <NetWorthHistoryChart snapshots={snapshots} owners={owners} selectedOwnerIds={selectedOwnerIds} />
             </div>
 
@@ -894,7 +894,7 @@ export default function NetWorthPage() {
             <div className="bg-card border border-border rounded-xl p-6">
               <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-foreground">Snapshot History</h2>
+                  <h2 className="font-bold text-xl text-foreground">Snapshot History</h2>
                   <span className="text-xs text-muted-foreground">
                     {!isSingleOwner
                       ? `${aggregatedSnapshotGroups.length} snapshot period${aggregatedSnapshotGroups.length === 1 ? '' : 's'} (${snapshots.length} total record${snapshots.length === 1 ? '' : 's'})`
@@ -1051,7 +1051,7 @@ export default function NetWorthPage() {
                                         key={s.id}
                                         title={owner.name}
                                         className={cn(
-                                          "w-5 h-5 rounded-full flex items-center justify-center text-[9px] text-white font-bold shrink-0",
+                                          "w-5 h-5 rounded-full flex items-center justify-center text-2xs text-white font-bold shrink-0",
                                           avatarBg
                                         )}
                                       >
@@ -1099,7 +1099,7 @@ export default function NetWorthPage() {
                                   </td>
                                   <td className="px-4 py-2.5">
                                     {owner ? (
-                                      <span className={cn("inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border font-medium", colorMap[owner.color] || "bg-primary/10 text-primary border-primary/20")}>
+                                      <span className={cn("inline-flex items-center gap-1 text-2xs px-2 py-0.5 rounded-full border font-medium", colorMap[owner.color] || "bg-primary/10 text-primary border-primary/20")}>
                                         <span className={cn("w-2 h-2 rounded-full", AVATAR_COLOR_MAP[owner.color] || "bg-primary")} />
                                         {owner.name} {owner.isDefault ? '(Self)' : ''}
                                       </span>
@@ -1356,7 +1356,7 @@ export default function NetWorthPage() {
                 <div key={idx} className="flex justify-between items-center p-2 rounded bg-muted/40 border border-border/20 text-xs">
                   <div className="flex flex-col">
                     <span className="font-medium text-foreground">{item.name}</span>
-                    <span className="text-[10px] text-muted-foreground capitalize">{item.type.replace('_', ' ')}</span>
+                    <span className="text-2xs text-muted-foreground capitalize">{item.type.replace('_', ' ')}</span>
                   </div>
                   <span className="font-mono text-rose-400 font-semibold">{formatINR(item.amount)}</span>
                 </div>

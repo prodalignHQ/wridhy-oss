@@ -189,7 +189,7 @@ export function AddSalarySourceModal({
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto bg-card border-border">
         <form onSubmit={handleSubmit}>
           <DialogHeader className="mb-4">
-            <DialogTitle className="text-lg font-semibold text-foreground">
+            <DialogTitle className="text-foreground">
               {isEditing ? 'Edit Salary Source' : 'Add Salary Source / Employer'}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -335,7 +335,7 @@ export function AddSalarySourceModal({
               <div className="border border-border/80 rounded-xl p-3.5 bg-muted/20 space-y-3">
                 <div className="space-y-0.5">
                   <h4 className="text-xs font-semibold text-foreground">Starting Compensation</h4>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-2xs text-muted-foreground">
                     Your initial joining package. You can record subsequent mid-year and annual hikes anytime.
                   </p>
                 </div>
@@ -373,7 +373,7 @@ export function AddSalarySourceModal({
 
                 <div className="grid grid-cols-3 gap-2 pt-1">
                   <div className="space-y-1">
-                    <Label className="text-[10px] text-muted-foreground">Annual Base</Label>
+                    <Label className="text-2xs text-muted-foreground">Annual Base</Label>
                     <Input
                       type="number"
                       placeholder="Optional"
@@ -383,7 +383,7 @@ export function AddSalarySourceModal({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[10px] text-muted-foreground">Variable / Bonus</Label>
+                    <Label className="text-2xs text-muted-foreground">Variable / Bonus</Label>
                     <Input
                       type="number"
                       placeholder="Optional"
@@ -393,7 +393,7 @@ export function AddSalarySourceModal({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[10px] text-muted-foreground">Stock / RSUs</Label>
+                    <Label className="text-2xs text-muted-foreground">Stock / RSUs</Label>
                     <Input
                       type="number"
                       placeholder="Optional"

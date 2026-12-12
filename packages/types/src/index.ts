@@ -404,3 +404,29 @@ export const ApiErrorSchema = z.object({
 })
 
 export type ApiError = z.infer<typeof ApiErrorSchema>
+
+// ─── Dashboard summary ────────────────────────────────────────────────────────
+
+export interface DashboardSummary {
+  totalSpend: number
+  totalIncome: number
+  totalInvestments: number
+  netFlow: number
+  uncategorizedCount: number
+  /** Six months ending with the selected one, oldest first. */
+  trend: { month: string; spend: number; income: number }[]
+  /** null when there is nothing comparable in the previous month. */
+  comparison: {
+    previousMonth: string // YYYY-MM
+    diff: number
+    /** true when an account is only compared up to the day it has data for */
+    sameDays: boolean
+    /** accounts with no data yet for the selected month, left out of both sides */
+    excludedAccounts: string[]
+  } | null
+  /** diff is null when there is no comparison */
+  categories: { id: string; name: string; color: string; amount: number; percentage: number; diff: number | null }[]
+  /** largest changes against the previous month, including categories with no spend now */
+  movers: { id: string; name: string; diff: number }[]
+  accounts: { id: string; name: string; lastDate: string | null }[] // YYYY-MM-DD
+}

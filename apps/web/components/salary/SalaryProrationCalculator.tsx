@@ -253,32 +253,32 @@ export function SalaryProrationCalculator({ owners, onSyncToIncomeGrowth }: Sala
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/20 space-y-1">
-              <span className="text-[11px] font-medium text-primary uppercase tracking-wider">
+              <span className="text-2xs font-medium text-primary uppercase tracking-wider">
                 Total Earned in {result.financialYear}
               </span>
               <p className="text-2xl font-bold font-mono text-primary">
                 {formatINR(result.totalEarnedSalary)}
               </p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Prorated from {result.fyStart} to {result.fyEnd}
               </p>
             </div>
 
             <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-              <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+              <span className="text-2xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                 Estimated Net In-Hand
               </span>
               <p className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {formatINR(result.totalEstimatedInHand)}
               </p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Estimated post-deductions cash flow
               </p>
             </div>
 
             <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex flex-col justify-between">
               <div className="space-y-0.5">
-                <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <span className="text-2xs font-medium text-muted-foreground uppercase tracking-wider">
                   Sync to Income Growth
                 </span>
                 <p className="text-xs text-muted-foreground">
@@ -324,7 +324,7 @@ export function SalaryProrationCalculator({ owners, onSyncToIncomeGrowth }: Sala
 
                     <div className="p-3 overflow-x-auto">
                       <table className="w-full text-xs text-left">
-                        <thead className="text-[10px] uppercase font-medium text-muted-foreground border-b border-border/50">
+                        <thead className="text-2xs uppercase font-medium text-muted-foreground border-b border-border/50">
                           <tr>
                             <th className="pb-1.5">Period (Dates)</th>
                             <th className="pb-1.5">Days</th>
@@ -344,7 +344,7 @@ export function SalaryProrationCalculator({ owners, onSyncToIncomeGrowth }: Sala
                               <td className="py-2 font-medium text-foreground">{formatINR(period.annualCtc)}</td>
                               <td className="py-2 text-muted-foreground">{formatINR(period.monthlyInHand)}</td>
                               <td className="py-2 font-sans capitalize text-xs">
-                                <span className="inline-block bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded-full font-medium">
+                                <span className="inline-block bg-primary/10 text-primary text-2xs px-2 py-0.5 rounded-full font-medium">
                                   {period.hikeType?.replace('_', ' ') || 'Revision'}
                                 </span>
                               </td>

@@ -97,7 +97,7 @@ function LoginForm() {
       ) : (
       <Card className="w-full max-w-sm bg-card border-border rounded-2xl p-4">
         <CardHeader className="text-center pb-6">
-          <CardTitle className="text-2xl font-semibold mb-1">Welcome back</CardTitle>
+          <CardTitle className="mb-1 text-2xl">Welcome back</CardTitle>
           <CardDescription className="text-muted-foreground">Sign in to your Wridhy account</CardDescription>
         </CardHeader>
         <CardContent>

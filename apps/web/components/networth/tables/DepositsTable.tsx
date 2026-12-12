@@ -124,7 +124,7 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
             className="grid grid-cols-[1.5fr_1fr_120px_120px_120px_80px] gap-3 items-center px-3 py-2.5 rounded-lg hover:bg-muted/50 transition-colors group border-b border-border/30 last:border-0"
           >
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className={`text-[10px] leading-none px-1.5 py-0.5 border-border ${
+              <Badge variant="outline" className={`text-2xs leading-none px-1.5 py-0.5 border-border ${
                 asset.type === 'fixed_deposit' ? 'text-blue-400' :
                 asset.type === 'recurring_deposit' ? 'text-amber-700 dark:text-amber-400' : 'text-purple-700 dark:text-purple-400'
               }`}>
@@ -133,17 +133,17 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
               <div className="flex flex-col">
                 <span className="text-sm text-foreground/90 flex items-center gap-2">
                   {asset.name}
-                  <span className={cn('text-[10px] font-medium px-1.5 py-0.2 rounded-full border leading-tight', tagStyle.badge)}>
+                  <span className={cn('text-2xs font-medium px-1.5 py-0.2 rounded-full border leading-tight', tagStyle.badge)}>
                     {ASSET_TAG_LABELS[tag]}
                   </span>
                   {owner && (
-                    <span className={cn("text-[9px] px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
+                    <span className={cn("text-2xs px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
                       {owner.name}
                     </span>
                   )}
                 </span>
                 {asset.metadata.comments && (
-                  <span className="text-[10px] text-muted-foreground truncate max-w-[150px]">{asset.metadata.comments}</span>
+                  <span className="text-2xs text-muted-foreground truncate max-w-[150px]">{asset.metadata.comments}</span>
                 )}
               </div>
             </div>
@@ -155,7 +155,7 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
                 <span className="text-xs text-muted-foreground/70 italic">No A/c</span>
               )}
               {asset.metadata.interestRate ? (
-                <span className="text-[10px] text-muted-foreground">{asset.metadata.interestRate}% Interest</span>
+                <span className="text-2xs text-muted-foreground">{asset.metadata.interestRate}% Interest</span>
               ) : null}
             </div>
 
@@ -205,7 +205,7 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
                   {formatINR(present)}
                 </span>
                 {earned > 0 && (
-                  <span className="text-[10px] text-emerald-500/70">
+                  <span className="font-mono text-2xs text-emerald-500/70">
                     +{formatINR(earned)}
                   </span>
                 )}
@@ -220,7 +220,7 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
                     })}
                   </span>
                   {asset.metadata.maturityAmount ? (
-                    <span className="text-[10px] text-muted-foreground font-mono">
+                    <span className="text-2xs text-muted-foreground font-mono">
                       {formatINR(asset.metadata.maturityAmount)}
                     </span>
                   ) : null}
@@ -262,7 +262,7 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
               {formatINR(subtotalPresent)}
             </span>
             {totalEarned >= 0 && (
-               <span className="text-[10px] font-semibold text-emerald-500/70">
+               <span className="font-mono text-2xs font-semibold text-emerald-500/70">
                  +{formatINR(totalEarned)} earned
                </span>
             )}

@@ -61,10 +61,10 @@ export default function Hero() {
               <span>Self-hosted &amp; Statement-based finance</span>
             </div>
 
-            <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl/tight">
+            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl/tight">
               Know your money.
               <br />
-              <span className="text-primary font-serif italic font-normal dark:text-sky-300">
+              <span className="text-primary font-serif italic font-normal">
                 Then get on with life.
               </span>
             </h1>
@@ -124,7 +124,7 @@ export default function Hero() {
                 {/* Snapshot Header */}
                 <div className="flex items-start justify-between pb-4 border-b border-border/70">
                   <div>
-                    <span className="text-[11px] font-semibold tracking-wider uppercase text-muted-foreground">
+                    <span className="text-2xs font-semibold tracking-wider uppercase text-muted-foreground">
                       Monthly Summary
                     </span>
                     <h2 className="text-xl font-bold tracking-tight text-foreground mt-0.5">
@@ -132,10 +132,10 @@ export default function Hero() {
                     </h2>
                   </div>
                   <div className="text-right">
-                    <span className="inline-flex items-center rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    <span className="inline-flex items-center rounded-md border border-border bg-surface px-2 py-0.5 text-2xs font-medium text-muted-foreground">
                       Household · 2 members
                     </span>
-                    <p className="text-[11px] text-muted-foreground mt-1">
+                    <p className="text-2xs text-muted-foreground mt-1">
                       ICICI + HDFC statements
                     </p>
                   </div>
@@ -144,22 +144,22 @@ export default function Hero() {
                 {/* Primary Financial High-Level Metrics */}
                 <div className="mt-4 grid grid-cols-3 gap-2 text-left">
                   <div className="rounded-xl border border-border/60 bg-surface/50 p-3">
-                    <p className="text-[11px] font-medium text-muted-foreground">Income</p>
-                    <p className="text-base sm:text-lg font-bold tracking-tight text-foreground tabular-nums mt-0.5">
+                    <p className="text-2xs font-medium text-muted-foreground">Income</p>
+                    <p className="text-base sm:text-lg font-bold tracking-tight text-foreground font-mono tabular-nums mt-0.5">
                       ₹1,20,000
                     </p>
                   </div>
                   <div className="rounded-xl border border-border/60 bg-surface/50 p-3">
-                    <p className="text-[11px] font-medium text-muted-foreground">Spent</p>
-                    <p className="text-base sm:text-lg font-bold tracking-tight text-foreground tabular-nums mt-0.5">
+                    <p className="text-2xs font-medium text-muted-foreground">Spent</p>
+                    <p className="text-base sm:text-lg font-bold tracking-tight text-foreground font-mono tabular-nums mt-0.5">
                       ₹72,400
                     </p>
                   </div>
                   <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/15 p-3">
-                    <p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
+                    <p className="text-2xs font-medium text-emerald-800 dark:text-emerald-300">
                       Savings (39.7%)
                     </p>
-                    <p className="text-base sm:text-lg font-bold tracking-tight text-emerald-900 dark:text-emerald-200 tabular-nums mt-0.5">
+                    <p className="text-base sm:text-lg font-bold tracking-tight text-emerald-900 dark:text-emerald-200 font-mono tabular-nums mt-0.5">
                       ₹47,600
                     </p>
                   </div>
@@ -168,12 +168,12 @@ export default function Hero() {
                 {/* Combined Household Net Worth Banner */}
                 <div className="mt-4 flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 dark:bg-primary/20 px-3.5 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-primary dark:bg-sky-400" />
+                    <span className="h-2 w-2 rounded-full bg-primary" />
                     <span className="text-xs font-medium text-foreground">
                       Combined Net Worth
                     </span>
                   </div>
-                  <span className="text-sm font-bold text-foreground tabular-nums">
+                  <span className="text-sm font-bold text-foreground font-mono tabular-nums">
                     ₹18,45,000
                   </span>
                 </div>
@@ -205,7 +205,7 @@ export default function Hero() {
                         <span className="truncate text-muted-foreground mr-1">
                           {cat.name}
                         </span>
-                        <span className="font-semibold text-foreground tabular-nums shrink-0">
+                        <span className="font-semibold text-foreground font-mono tabular-nums shrink-0">
                           {cat.amount}
                         </span>
                       </div>
@@ -219,7 +219,7 @@ export default function Hero() {
                     <span className="font-semibold text-foreground/90">
                       Extracted &amp; Categorized
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-2xs text-muted-foreground">
                       Auto-matched by rules
                     </span>
                   </div>
@@ -230,7 +230,7 @@ export default function Hero() {
                         className="flex items-center justify-between rounded-md px-2 py-1.5 text-xs hover:bg-surface/50 transition-colors"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">
+                          <span className="text-2xs text-muted-foreground shrink-0 font-mono tabular-nums">
                             {tx.date}
                           </span>
                           <span className="truncate text-foreground font-medium">
@@ -238,11 +238,11 @@ export default function Hero() {
                           </span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0 ml-2">
-                          <span className="rounded bg-surface px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <span className="rounded bg-surface px-1.5 py-0.5 text-2xs text-muted-foreground">
                             {tx.cat}
                           </span>
                           <span
-                            className={`font-semibold tabular-nums ${
+                            className={`font-semibold font-mono tabular-nums ${
                               tx.isIncome
                                 ? "text-emerald-700 dark:text-emerald-300"
                                 : "text-foreground"

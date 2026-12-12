@@ -73,10 +73,10 @@ export default function PrivacySection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary/80">
             Privacy &amp; Architecture
           </span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Your financial data. Your machine. Your rules.
           </h2>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
@@ -105,7 +105,7 @@ export default function PrivacySection() {
         <div className="mt-16 sm:mt-20 rounded-2xl border border-border bg-card p-6 sm:p-10 shadow-2xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-border/70">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-primary dark:text-sky-300">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">
                 Installation Choices
               </span>
               <h3 className="text-xl font-bold text-foreground mt-0.5">
@@ -177,7 +177,7 @@ export default function PrivacySection() {
             {/* Right Terminal Block */}
             <div className="md:col-span-7">
               <div className="rounded-xl border border-zinc-700/80 bg-zinc-950 text-zinc-100 p-4 font-mono text-xs shadow-md">
-                <div className="flex items-center justify-between pb-3 border-b border-zinc-800 text-[11px] text-zinc-400">
+                <div className="flex items-center justify-between pb-3 border-b border-zinc-800 text-2xs text-zinc-400">
                   <div className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
                     <span className="h-2.5 w-2.5 rounded-full bg-yellow-500/80" />
@@ -204,7 +204,7 @@ export default function PrivacySection() {
                   </button>
                 </div>
 
-                <pre className="mt-3 overflow-x-auto text-[12px] leading-relaxed text-zinc-200">
+                <pre className="mt-3 overflow-x-auto text-xs leading-relaxed text-zinc-200">
                   <code>{currentCommand}</code>
                 </pre>
               </div>

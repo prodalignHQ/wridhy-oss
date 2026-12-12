@@ -62,7 +62,7 @@ export function ExistingFYConfirmDialog({
               <AlertCircle className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-semibold text-foreground">
+              <DialogTitle className="text-foreground">
                 Data Already Exists for {financialYear}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
@@ -82,43 +82,43 @@ export function ExistingFYConfirmDialog({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {/* Column 1: Present FY */}
             <div className="p-3 rounded-lg bg-background border border-border/70 space-y-1">
-              <span className="text-[10px] font-semibold text-muted-foreground uppercase">Present FY</span>
+              <span className="text-2xs font-semibold text-muted-foreground uppercase">Present FY</span>
               <p className="text-base font-bold font-mono text-foreground">
                 {formatINR(existingGross)}
               </p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Net: {formatINR(existingNet)}
               </p>
             </div>
 
             {/* Column 2: New Amount */}
             <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-1">
-              <span className="text-[10px] font-semibold text-primary uppercase">
+              <span className="text-2xs font-semibold text-primary uppercase">
                 {newData.title || 'Calculated Salary'}
               </span>
               <p className="text-base font-bold font-mono text-primary">
                 +{formatINR(newGross)}
               </p>
-              <p className="text-[10px] text-primary/80">
+              <p className="text-2xs text-primary/80">
                 Net: +{formatINR(newNet)}
               </p>
             </div>
 
             {/* Column 3: Combined Total */}
             <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 space-y-1">
-              <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase">
+              <span className="text-2xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase">
                 New Total (Added)
               </span>
               <p className="text-base font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {formatINR(combinedGross)}
               </p>
-              <p className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80">
+              <p className="text-2xs text-emerald-600/80 dark:text-emerald-400/80">
                 Net: {formatINR(combinedNet)}
               </p>
             </div>
           </div>
 
-          <div className="flex items-start gap-2 pt-1 text-[11px] text-muted-foreground bg-card/60 p-2.5 rounded-lg border border-border/50">
+          <div className="flex items-start gap-2 pt-1 text-2xs text-muted-foreground bg-card/60 p-2.5 rounded-lg border border-border/50">
             <Info className="h-4 w-4 shrink-0 text-primary mt-0.5" />
             <span>
               Adding to the present FY keeps all earnings for {financialYear} in one record, ensuring that YoY growth, CAGR, and charts calculate cleanly without duplicate entries.

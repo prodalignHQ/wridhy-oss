@@ -103,7 +103,7 @@ export function CompareSnapshotsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl bg-card border-border">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
+          <DialogTitle className="flex items-center gap-2">
             <GitCompareArrows size={18} className="text-primary" />
             Compare Snapshot History
           </DialogTitle>
@@ -120,7 +120,7 @@ export function CompareSnapshotsDialog({
               {selectedKeys.length} of {MAX_COMPARE} selected
             </span>
             {!isSingleOwner && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-[11px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-2xs font-medium">
                 <Users size={11} />
                 {isAllSelected ? 'All Members' : `${selectedOwnerIds.length} Members`}
               </span>
@@ -174,14 +174,14 @@ export function CompareSnapshotsDialog({
                       <div className="text-sm font-medium text-foreground">
                         {format(new Date(snap.snapshotDate), 'dd MMM yyyy')}
                       </div>
-                      <div className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                      <div className="text-2xs text-muted-foreground font-mono tabular-nums">
                         Assets {formatINR(parseFloat(snap.totalAssets || '0'))} · Liabilities{' '}
                         {formatINR(parseFloat(snap.totalLiabilities || '0'))}
                       </div>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="text-2xs uppercase tracking-wider text-muted-foreground">
                       Net Worth
                     </div>
                     <div className="text-sm font-semibold font-mono tabular-nums text-foreground">
@@ -245,7 +245,7 @@ export function CompareSnapshotsDialog({
                                 key={s.id}
                                 title={owner.name}
                                 className={cn(
-                                  'w-4 h-4 rounded-full flex items-center justify-center text-[8px] text-white font-bold shrink-0',
+                                  'w-4 h-4 rounded-full flex items-center justify-center text-2xs text-white font-bold shrink-0',
                                   avatarBg
                                 )}
                               >
@@ -255,7 +255,7 @@ export function CompareSnapshotsDialog({
                           })}
                         </div>
                       </div>
-                      <div className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                      <div className="text-2xs text-muted-foreground font-mono tabular-nums">
                         {group.snapshots.length} member{group.snapshots.length === 1 ? '' : 's'} ·
                         Assets {formatINR(group.totalAssets)} · Liabilities{' '}
                         {formatINR(group.totalLiabilities)}
@@ -263,7 +263,7 @@ export function CompareSnapshotsDialog({
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <div className="text-2xs uppercase tracking-wider text-muted-foreground">
                       Net Worth
                     </div>
                     <div className="text-sm font-semibold font-mono tabular-nums text-foreground">

@@ -187,7 +187,7 @@ export function CategoryPicker({
             {category.type && category.type !== 'expense' && (
               <span
                 className={cn(
-                  'text-[9px] px-1 py-0.2 rounded font-medium uppercase',
+                  'text-2xs px-1 py-0.2 rounded font-medium uppercase',
                   category.type === 'investment'
                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                     : category.type === 'income'
@@ -230,7 +230,7 @@ export function CategoryPicker({
               disabled={creating}
             />
 
-            <div className="grid grid-cols-4 gap-1 p-1 bg-muted/70 rounded-lg text-[11px] border border-border/50">
+            <div className="grid grid-cols-4 gap-1 p-1 bg-muted/70 rounded-lg text-2xs border border-border/50">
               {CATEGORY_TYPES.map((t) => (
                 <button
                   key={t.value}
@@ -297,7 +297,7 @@ export function CategoryPicker({
             />
 
             {/* Type Filter Tabs */}
-            <div className="flex items-center gap-1 mb-2 p-0.5 bg-muted/60 rounded-md text-[11px]">
+            <div className="flex items-center gap-1 mb-2 p-0.5 bg-muted/60 rounded-md text-2xs">
               <button
                 type="button"
                 onClick={() => setTypeTab('all')}
@@ -403,7 +403,7 @@ export function CategoryPicker({
                       {item.type && item.type !== 'expense' && (
                         <span
                           className={cn(
-                            'text-[9px] px-1 py-0.2 rounded font-medium uppercase',
+                            'text-2xs px-1 py-0.2 rounded font-medium uppercase',
                             item.type === 'investment'
                               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                               : item.type === 'income'

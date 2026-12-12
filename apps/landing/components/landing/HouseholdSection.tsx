@@ -64,15 +64,15 @@ export default function HouseholdSection() {
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
           {/* Left Column: Story & Principles */}
           <div className="lg:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary dark:text-sky-300 mb-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary mb-4">
               <Users2 size={13} />
               <span>Multi-Member Architecture</span>
             </div>
 
-            <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+            <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               Money is personal.
               <br />
-              <span className="text-primary font-serif italic font-normal dark:text-sky-300">
+              <span className="text-primary font-serif italic font-normal">
                 Household finances aren&apos;t always.
               </span>
             </h2>
@@ -113,7 +113,7 @@ export default function HouseholdSection() {
               {/* Interactive View Switcher Tabs */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/70">
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                  <span className="text-2xs font-mono uppercase tracking-wider text-muted-foreground">
                     Simulate Household View
                   </span>
                   <h3 className="text-base font-bold text-foreground">
@@ -161,19 +161,19 @@ export default function HouseholdSection() {
               {/* High Level Key Figures */}
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="rounded-xl border border-border/60 bg-surface/40 p-3">
-                  <span className="text-[10px] text-muted-foreground font-medium uppercase">Income</span>
+                  <span className="text-2xs text-muted-foreground font-medium uppercase">Income</span>
                   <p className="text-base font-bold text-foreground font-mono mt-0.5">{active.income}</p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-surface/40 p-3">
-                  <span className="text-[10px] text-muted-foreground font-medium uppercase">Expenses</span>
+                  <span className="text-2xs text-muted-foreground font-medium uppercase">Expenses</span>
                   <p className="text-base font-bold text-foreground font-mono mt-0.5">{active.spent}</p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-surface/40 p-3">
-                  <span className="text-[10px] text-emerald-800 dark:text-emerald-300 font-medium uppercase">Saved</span>
+                  <span className="text-2xs text-emerald-800 dark:text-emerald-300 font-medium uppercase">Saved</span>
                   <p className="text-base font-bold text-emerald-900 dark:text-emerald-200 font-mono mt-0.5">{active.saved}</p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-surface/40 p-3">
-                  <span className="text-[10px] text-primary dark:text-sky-300 font-medium uppercase">Net Worth</span>
+                  <span className="text-2xs text-primary font-medium uppercase">Net Worth</span>
                   <p className="text-base font-bold text-foreground font-mono mt-0.5">{active.netWorth}</p>
                 </div>
               </div>
@@ -182,7 +182,7 @@ export default function HouseholdSection() {
               <div className="mt-5">
                 <div className="flex items-center justify-between text-xs mb-2">
                   <span className="font-semibold text-foreground">Monthly Ledger Breakdown</span>
-                  <span className="text-muted-foreground text-[11px]">{active.notes}</span>
+                  <span className="text-muted-foreground text-2xs">{active.notes}</span>
                 </div>
 
                 <div className="space-y-1.5">
@@ -195,7 +195,7 @@ export default function HouseholdSection() {
                         {item.label}
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="rounded bg-card px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground border border-border/60">
+                        <span className="rounded bg-card px-1.5 py-0.5 text-2xs font-mono text-muted-foreground border border-border/60">
                           {item.split}
                         </span>
                         <span className="font-mono font-semibold text-foreground">

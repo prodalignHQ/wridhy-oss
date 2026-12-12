@@ -251,7 +251,7 @@ export default function SalaryProgressPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Salary Progress</h1>
+            <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">Salary Progress</h1>
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
               Multiple Sources & Hikes
             </span>
@@ -517,7 +517,7 @@ export default function SalaryProgressPage() {
 
                           <span
                             className={cn(
-                              'text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider',
+                              'text-2xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider',
                               source.status === 'active'
                                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
                                 : 'bg-muted text-muted-foreground border border-border'
@@ -526,13 +526,13 @@ export default function SalaryProgressPage() {
                             {source.status === 'active' ? 'Active Job' : 'Former Employer'}
                           </span>
 
-                          <span className="text-[10px] bg-muted/60 text-muted-foreground px-2 py-0.5 rounded-full font-medium capitalize">
+                          <span className="text-2xs bg-muted/60 text-muted-foreground px-2 py-0.5 rounded-full font-medium capitalize">
                             {source.employmentType.replace('_', ' ')}
                           </span>
 
                           {source.owner && (
                             <span
-                              className="text-[10px] font-medium px-2 py-0.5 rounded-full border"
+                              className="text-2xs font-medium px-2 py-0.5 rounded-full border"
                               style={{
                                 borderColor: `${source.owner.color}40`,
                                 backgroundColor: `${source.owner.color}15`,
@@ -546,7 +546,7 @@ export default function SalaryProgressPage() {
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                           <span className="font-medium text-foreground">{source.role}</span>
-                          <span className="flex items-center gap-1 font-mono text-[11px]">
+                          <span className="flex items-center gap-1 font-mono text-2xs">
                             <Calendar className="h-3 w-3" />
                             {source.startDate.split('T')[0]} to{' '}
                             {source.endDate ? source.endDate.split('T')[0] : 'Present'}
@@ -560,13 +560,13 @@ export default function SalaryProgressPage() {
                       {/* Current Compensation Pill & Actions */}
                       <div className="flex flex-wrap items-center gap-4">
                         <div className="text-right">
-                          <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                          <p className="text-2xs font-medium text-muted-foreground uppercase tracking-wider">
                             Current Annual CTC
                           </p>
                           <p className="text-xl font-bold font-mono text-primary">
                             {formatINR(source.currentAnnualCtc)}
                           </p>
-                          <p className="text-[11px] text-muted-foreground font-mono">
+                          <p className="text-2xs text-muted-foreground font-mono">
                             {formatINR(source.currentMonthlyInHand)}/mo in-hand
                           </p>
                         </div>
@@ -620,11 +620,11 @@ export default function SalaryProgressPage() {
                     {isExpanded && (
                       <div className="border-t border-border/70 bg-muted/15 p-4 space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-foreground flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+                          <span className="text-xs font-semibold text-foreground flex items-center gap-1.5 uppercase tracking-wider text-2xs">
                             <Layers className="h-3.5 w-3.5 text-primary" />
                             Compensation Revision History ({source.revisions.length})
                           </span>
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="text-2xs text-muted-foreground">
                             Mid-year hikes take effect from their specific start date
                           </span>
                         </div>
@@ -651,7 +651,7 @@ export default function SalaryProgressPage() {
                                         Effective: {rev.effectiveDate.split('T')[0]}
                                       </span>
 
-                                      <span className="capitalize text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
+                                      <span className="capitalize text-2xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
                                         {rev.hikeType.replace('_', ' ')}
                                       </span>
 
@@ -663,7 +663,7 @@ export default function SalaryProgressPage() {
                                     </div>
 
                                     {rev.notes && (
-                                      <p className="text-[11px] text-muted-foreground italic">
+                                      <p className="text-2xs text-muted-foreground italic">
                                         “{rev.notes}”
                                       </p>
                                     )}
@@ -674,7 +674,7 @@ export default function SalaryProgressPage() {
                                       <span className="font-mono font-bold text-sm text-foreground">
                                         {formatINR(rev.annualCtcNumber)}
                                       </span>
-                                      <div className="text-[10px] text-muted-foreground font-mono flex items-center justify-end gap-1.5">
+                                      <div className="text-2xs text-muted-foreground font-mono flex items-center justify-end gap-1.5">
                                         <span>In-hand: {formatINR(rev.monthlyInHandNumber)}/mo</span>
                                         {rev.variablePayNumber > 0 && (
                                           <span>• Bonus: {formatINR(rev.variablePayNumber)}</span>
@@ -698,7 +698,7 @@ export default function SalaryProgressPage() {
                                           </span>
                                           {(rev.hikeCagr ?? rev.hikeXirr) !== null && (rev.hikeCagr ?? rev.hikeXirr) !== undefined && (
                                             <span
-                                              className="text-[10px] font-mono font-medium text-emerald-700 dark:text-emerald-400"
+                                              className="text-2xs font-mono font-medium text-emerald-700 dark:text-emerald-400"
                                               title="Annualized hike return (CAGR) for this revision"
                                             >
                                               {(rev.hikeCagr ?? rev.hikeXirr)! >= 0 ? '+' : ''}{(rev.hikeCagr ?? rev.hikeXirr)!.toFixed(1)}% CAGR
@@ -706,7 +706,7 @@ export default function SalaryProgressPage() {
                                           )}
                                         </div>
                                       ) : (
-                                        <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                                        <span className="text-2xs text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
                                           Joining
                                         </span>
                                       )}
@@ -789,7 +789,7 @@ export default function SalaryProgressPage() {
                                 • {event.designation || event.role}
                               </span>
                               {isFinalHike && (
-                                <span className="text-[10px] bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold px-2 py-0.5 rounded-full border border-amber-500/30">
+                                <span className="text-2xs bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold px-2 py-0.5 rounded-full border border-amber-500/30">
                                   Final Hike
                                 </span>
                               )}
@@ -804,7 +804,7 @@ export default function SalaryProgressPage() {
                               <span className="font-mono font-bold text-primary text-sm">
                                 {formatINR(event.annualCtc)}
                               </span>
-                              <span className="text-muted-foreground font-mono text-[11px]">
+                              <span className="text-muted-foreground font-mono text-2xs">
                                 ({formatINR(event.monthlyInHand)}/mo in-hand)
                               </span>
                             </div>
@@ -830,13 +830,13 @@ export default function SalaryProgressPage() {
                                 </span>
                               )}
 
-                              <span className="text-[10px] text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded-md font-medium">
+                              <span className="text-2xs text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded-md font-medium">
                                 {event.cumulativeGrowth}% cumulative
                               </span>
 
                               {(event.cumulativeCagr ?? event.cumulativeXirr) !== null && (event.cumulativeCagr ?? event.cumulativeXirr) !== undefined && (
                                 <span
-                                  className="font-mono text-[10px] text-indigo-600 dark:text-indigo-400 bg-indigo-500/15 border border-indigo-500/25 px-2 py-0.5 rounded-md font-medium"
+                                  className="font-mono text-2xs text-indigo-600 dark:text-indigo-400 bg-indigo-500/15 border border-indigo-500/25 px-2 py-0.5 rounded-md font-medium"
                                   title="Cumulative annualized return (Career CAGR) from baseline"
                                 >
                                   {(event.cumulativeCagr ?? event.cumulativeXirr)! >= 0 ? '+' : ''}{(event.cumulativeCagr ?? event.cumulativeXirr)!.toFixed(1)}% Career CAGR
@@ -846,7 +846,7 @@ export default function SalaryProgressPage() {
                           </div>
 
                           {event.notes && (
-                            <p className="text-[11px] text-muted-foreground italic pt-0.5">
+                            <p className="text-2xs text-muted-foreground italic pt-0.5">
                               “{event.notes}”
                             </p>
                           )}

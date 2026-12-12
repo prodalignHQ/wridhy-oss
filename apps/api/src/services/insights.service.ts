@@ -6,15 +6,19 @@ import {
   statements,
   invoiceStatements,
   invoices,
+  financialAccounts,
+  owners,
 } from '@wridhy/db'
-import { eq, and, or, inArray, sql, desc, isNull } from 'drizzle-orm'
+import { eq, and, or, inArray, sql, desc, isNull, gte, lt, max } from 'drizzle-orm'
 import {
   MonthlyInsight,
+  DashboardSummary,
   YearlyInsight,
   CategoryComparison,
   CategoryAverage,
   AccountingMode,
 } from '@wridhy/types'
+import { applyOwnerShare, buildDashboardSummary, shiftMonth } from './dashboard-summary.js'
 
 const txnDateMonthSql = isSqlite
   ? sql<string>`strftime('%Y-%m', ${transactions.date}, 'unixepoch')`
@@ -28,7 +32,7 @@ const statementMonthSql = isSqlite
   ? sql<string>`strftime('%Y-%m', ${statements.statementMonth})`
   : sql<string>`to_char(${statements.statementMonth}, 'YYYY-MM')`
 
-const categoryTypeExpr = sql<string>`case
+export const categoryTypeExpr = sql<string>`case
   when lower(coalesce(${categories.name}, '')) = 'uncategorized' or ${categories.id} is null then
     case
       when lower(${transactions.description}) like '%payment received%'
@@ -292,6 +296,70 @@ export class InsightsService {
       mode,
       reconciliation,
     }
+  }
+
+  // ─── Dashboard ────────────────────────────────────────────────────────────────
+
+  /**
+   * Everything the dashboard shows, grouped by transaction date.
+   * Without an ownerId the figures are for the whole household.
+   */
+  async getDashboardSummary(userId: string, month: string, ownerId?: string): Promise<DashboardSummary> {
+    const from = new Date(`${shiftMonth(month, -5)}-01T00:00:00Z`)
+    const to = new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`)
+
+    const inWindow = and(eq(transactions.userId, userId), gte(transactions.date, from), lt(transactions.date, to))
+
+    const [rows, accounts, lastDates] = await Promise.all([
+      db
+        .select({
+          id: transactions.id,
+          accountId: transactions.accountId,
+          date: transactions.date,
+          type: transactions.type,
+          categoryType: categoryTypeExpr,
+          categoryId: categories.id,
+          categoryName: categories.name,
+          categoryColor: categories.color,
+          amount: transactions.amount,
+        })
+        .from(transactions)
+        .leftJoin(categories, eq(transactions.categoryId, categories.id))
+        .where(inWindow),
+      db
+        .select({ id: financialAccounts.id, name: financialAccounts.accountName })
+        .from(financialAccounts)
+        .where(eq(financialAccounts.userId, userId)),
+      // Not limited to the window: says whether a past month is fully covered
+      db
+        .select({ accountId: transactions.accountId, lastDate: max(transactions.date) })
+        .from(transactions)
+        .where(eq(transactions.userId, userId))
+        .groupBy(transactions.accountId),
+    ])
+
+    let visibleRows = rows
+    if (ownerId) {
+      const [shares, owner] = await Promise.all([
+        db
+          .select({
+            transactionId: transactionOwners.transactionId,
+            ownerId: transactionOwners.ownerId,
+            amount: transactionOwners.amount,
+          })
+          .from(transactionOwners)
+          .innerJoin(transactions, eq(transactions.id, transactionOwners.transactionId))
+          .where(inWindow),
+        db.query.owners.findFirst({ where: and(eq(owners.id, ownerId), eq(owners.userId, userId)) }),
+      ])
+      visibleRows = applyOwnerShare(rows, shares, ownerId, owner?.isDefault ?? false)
+    }
+
+    return buildDashboardSummary(
+      visibleRows,
+      accounts.map((a) => ({ ...a, lastDate: lastDates.find((l) => l.accountId === a.id)?.lastDate ?? null })),
+      month
+    )
   }
 
   // ─── Yearly ───────────────────────────────────────────────────────────────────

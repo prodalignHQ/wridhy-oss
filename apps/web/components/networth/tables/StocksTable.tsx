@@ -134,12 +134,12 @@ export function StocksTable({ assets, onAdd, onDelete, owners, defaultOwnerId, i
               <span className="text-sm text-foreground/90 font-medium flex items-center gap-2">
                 {asset.name}
                 {owner && (
-                  <span className={cn("text-[9px] px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
+                  <span className={cn("text-2xs px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
                     {owner.name}
                   </span>
                 )}
               </span>
-              <span className={cn('text-[10px] font-medium px-1.5 py-0.2 rounded-full border leading-tight', tagStyle.badge)}>
+              <span className={cn('text-2xs font-medium px-1.5 py-0.2 rounded-full border leading-tight', tagStyle.badge)}>
                 {ASSET_TAG_LABELS[tag]}
               </span>
             </div>
@@ -166,8 +166,8 @@ export function StocksTable({ assets, onAdd, onDelete, owners, defaultOwnerId, i
               />
             ) : (
               <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground">{qty} qty @ {formatINR(avg)}</span>
-                <span className="text-[10px] text-muted-foreground mt-0.5">LTP: {formatINR(ltp)}</span>
+                <span className="font-mono text-xs text-muted-foreground">{qty} qty @ {formatINR(avg)}</span>
+                <span className="font-mono text-2xs text-muted-foreground mt-0.5">LTP: {formatINR(ltp)}</span>
               </div>
             )}
 
@@ -209,7 +209,7 @@ export function StocksTable({ assets, onAdd, onDelete, owners, defaultOwnerId, i
               <span className={`font-mono text-sm ${gain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                 {gain >= 0 ? '+' : ''}{formatINR(gain)}
               </span>
-              <span className={`text-[10px] ${gain >= 0 ? 'text-emerald-500/70' : 'text-rose-500/70'}`}>
+              <span className={`font-mono text-2xs ${gain >= 0 ? 'text-emerald-500/70' : 'text-rose-500/70'}`}>
                 {gain >= 0 ? '+' : ''}{gainPercent.toFixed(1)}%
               </span>
             </div>
@@ -248,7 +248,7 @@ export function StocksTable({ assets, onAdd, onDelete, owners, defaultOwnerId, i
             <span className={`font-mono text-sm font-semibold ${totalGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                {totalGain >= 0 ? '+' : ''}{formatINR(totalGain)}
             </span>
-            <span className={`text-[10px] ${totalGain >= 0 ? 'text-emerald-500/70' : 'text-rose-500/70'}`}>
+            <span className={`font-mono text-2xs ${totalGain >= 0 ? 'text-emerald-500/70' : 'text-rose-500/70'}`}>
                {totalGain >= 0 ? '+' : ''}{subtotalInvested > 0 ? ((totalGain / subtotalInvested) * 100).toFixed(1) : 0}%
             </span>
           </div>

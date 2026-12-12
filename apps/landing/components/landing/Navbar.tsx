@@ -58,7 +58,7 @@ export default function Navbar() {
             <span className="text-lg font-bold tracking-tight text-foreground">
               Wridhy
             </span>
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
               beta
             </span>
           </div>

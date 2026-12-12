@@ -24,9 +24,9 @@ export function InvoiceExportMenu({ invoice, size = 'default' }: InvoiceExportMe
   const analysis = invoice.analysis
   if (!analysis || invoice.status !== 'generated') return null
 
-  const handleExportPdf = (ownerFilter?: { ownerId: string | null; name: string }) => {
+  const handleExportPdf = async (ownerFilter?: { ownerId: string | null; name: string }) => {
     try {
-      exportInvoicePdf({ invoice, ownerFilter, includeTransactions: true })
+      await exportInvoicePdf({ invoice, ownerFilter, includeTransactions: true })
       toast.success(
         ownerFilter
           ? `Exported PDF for ${ownerFilter.name}`
@@ -54,7 +54,7 @@ export function InvoiceExportMenu({ invoice, size = 'default' }: InvoiceExportMe
       />
       <DropdownMenuContent align="end" className="w-60 border-border bg-card">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <DropdownMenuLabel className="text-2xs uppercase tracking-wider text-muted-foreground">
             Export Generated Invoice
           </DropdownMenuLabel>
           <DropdownMenuItem
@@ -69,7 +69,7 @@ export function InvoiceExportMenu({ invoice, size = 'default' }: InvoiceExportMe
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-muted-foreground">
+              <DropdownMenuLabel className="text-2xs uppercase tracking-wider text-muted-foreground">
                 Per-User Statement
               </DropdownMenuLabel>
               {analysis.ownerTotals.map((owner) => (
@@ -85,7 +85,7 @@ export function InvoiceExportMenu({ invoice, size = 'default' }: InvoiceExportMe
                     style={{ backgroundColor: owner.color ?? '#71717a' }}
                   />
                   <span className="truncate flex-1">{owner.name}</span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-2xs text-muted-foreground">
                     {formatINR(owner.total)}
                   </span>
                 </DropdownMenuItem>

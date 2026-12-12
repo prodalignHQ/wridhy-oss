@@ -140,7 +140,7 @@ export default function InsightsPage() {
       {/* ── Header & Filters ── */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Insights Dashboard</h1>
+          <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">Insights Dashboard</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Track your spending patterns and category performance</p>
         </div>
 
@@ -211,7 +211,7 @@ export default function InsightsPage() {
             {selectedOwners.length > 0 && (
               <button
                 onClick={() => setSelectedOwners([])}
-                className="text-[10px] text-muted-foreground hover:text-primary underline px-1 transition-colors"
+                className="text-2xs text-muted-foreground hover:text-primary underline px-1 transition-colors"
               >
                 Clear all
               </button>
@@ -278,7 +278,7 @@ export default function InsightsPage() {
                 <CardDescription className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider">
                   <TrendingUp size={14} className="text-emerald-600 dark:text-emerald-400" /> Total Income
                 </CardDescription>
-                <CardTitle className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400 pt-1">
+                <CardTitle className="font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400 pt-1">
                   {formatINR(monthlyData?.totalIncome || '0')}
                 </CardTitle>
               </CardHeader>
@@ -288,7 +288,7 @@ export default function InsightsPage() {
                 <CardDescription className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider">
                   <TrendingDown size={14} className="text-rose-600 dark:text-rose-400" /> Living Spending
                 </CardDescription>
-                <CardTitle className="text-2xl font-bold tabular-nums text-rose-700 dark:text-rose-400 pt-1">
+                <CardTitle className="font-mono text-2xl font-bold tabular-nums text-rose-700 dark:text-rose-400 pt-1">
                   {formatINR(monthlyData?.totalSpend || '0')}
                 </CardTitle>
               </CardHeader>
@@ -298,7 +298,7 @@ export default function InsightsPage() {
                 <CardDescription className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider">
                   <TrendingUp size={14} className="text-emerald-600 dark:text-emerald-400" /> Savings & Investments
                 </CardDescription>
-                <CardTitle className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400 pt-1">
+                <CardTitle className="font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400 pt-1">
                   {formatINR(monthlyData?.totalInvestments || '0')}
                 </CardTitle>
               </CardHeader>
@@ -309,7 +309,7 @@ export default function InsightsPage() {
                   <Wallet size={14} className="text-primary" /> Net Flow
                 </CardDescription>
                 <CardTitle className={cn(
-                  "text-2xl font-bold tabular-nums pt-1",
+                  "text-2xl font-bold font-mono tabular-nums pt-1",
                   parseFloat(monthlyData?.netFlow || '0') >= 0 ? "text-primary" : "text-rose-700 dark:text-rose-400"
                 )}>
                   {formatINR(monthlyData?.netFlow || '0')}
@@ -323,7 +323,7 @@ export default function InsightsPage() {
             <Card className="lg:col-span-12 bg-card/40 backdrop-blur-sm border-border/50 overflow-hidden">
               <CardHeader className="flex flex-row items-center justify-between border-b border-border/50 bg-muted/20 px-6 py-4">
                 <div>
-                  <CardTitle className="text-base font-semibold">Monthly Trends ({year})</CardTitle>
+                  <CardTitle className="text-base">Monthly Trends ({year})</CardTitle>
                   <CardDescription className="text-xs">Income vs Spending cash flow</CardDescription>
                 </div>
               </CardHeader>
@@ -335,7 +335,7 @@ export default function InsightsPage() {
             {/* Category Comparison Table */}
             <Card className="lg:col-span-7 bg-card/40 backdrop-blur-sm border-border/50 overflow-hidden">
               <CardHeader className="border-b border-border/50 bg-muted/20 px-6 py-4">
-                <CardTitle className="text-base font-semibold">Spending by Category</CardTitle>
+                <CardTitle className="text-base">Spending by Category</CardTitle>
                 <CardDescription className="text-xs">Comparison with previous month</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
@@ -346,7 +346,7 @@ export default function InsightsPage() {
             {/* Category Averages Table */}
             <Card className="lg:col-span-5 bg-card/40 backdrop-blur-sm border-border/50 overflow-hidden">
               <CardHeader className="border-b border-border/50 bg-muted/20 px-6 py-4">
-                <CardTitle className="text-base font-semibold">Average Spending (12 mo.)</CardTitle>
+                <CardTitle className="text-base">Average Spending (12 mo.)</CardTitle>
                 <CardDescription className="text-xs">Current month vs 12-month average</CardDescription>
               </CardHeader>
               <CardContent className="p-0">

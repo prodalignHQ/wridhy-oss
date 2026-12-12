@@ -8,6 +8,7 @@ import { getParser, listParsers, StatementPasswordError } from '@wridhy/parsers'
 import { authMiddleware } from '../middleware/auth.js'
 import { importParsedStatement } from '../services/statement-import.service.js'
 import { findAccessibleAccount } from '../lib/household-accounts.js'
+import { decryptSecret, encryptSecret } from '../lib/crypto.js'
 
 export const statementsRoute = new Hono<{
   Variables: { userId: string }
@@ -36,6 +37,17 @@ function parseErrorResponse(c: any, err: unknown, fallbackMessage: string) {
     },
     422
   )
+}
+
+// The password saved on an account, if there is one and it can still be decrypted
+function savedPdfPassword(account: { pdfPassword: string | null } | null) {
+  if (!account?.pdfPassword) return undefined
+  try {
+    return decryptSecret(account.pdfPassword)
+  } catch (err) {
+    console.error('Failed to decrypt saved statement password:', err)
+    return undefined
+  }
 }
 
 // ─── GET /v1/statements ───────────────────────────────────────────────────────
@@ -72,6 +84,8 @@ statementsRoute.post('/preview', async (c) => {
   const file = body['file']
   const bankId = String(body['bankId'] ?? '').trim()
   const password = typeof body['password'] === 'string' && body['password'] ? body['password'] : undefined
+  const accountId = String(body['accountId'] ?? '').trim()
+  const savePassword = body['savePassword'] === 'true'
 
   if (!file || typeof file === 'string') {
     return c.json(
@@ -112,8 +126,12 @@ statementsRoute.post('/preview', async (c) => {
     )
   }
 
+  const userId = c.get('userId')
+  const account = accountId ? await findAccessibleAccount(userId, accountId) : null
+  const effectivePassword = password ?? savedPdfPassword(account)
+
   try {
-    const parsedTxns = await parser.parse(buffer, password ? { password } : undefined)
+    const parsedTxns = await parser.parse(buffer, effectivePassword ? { password: effectivePassword } : undefined)
     if (parsedTxns.length === 0) {
       console.warn(
         `[Statements] Preview failed: parser "${bankId}" returned 0 transactions for file "${(file as File).name}" (${buffer.byteLength} bytes).`
@@ -129,6 +147,14 @@ statementsRoute.post('/preview', async (c) => {
         422
       )
     }
+    // Only the account's owner may change its saved password
+    if (password && savePassword && account && !account.isReadOnly) {
+      await db
+        .update(financialAccounts)
+        .set({ pdfPassword: encryptSecret(password), updatedAt: new Date() })
+        .where(and(eq(financialAccounts.id, account.id), eq(financialAccounts.userId, userId)))
+    }
+
     return c.json({
       success: true,
       data: parsedTxns.map((t) => ({
@@ -211,9 +237,11 @@ statementsRoute.post('/upload', async (c) => {
     )
   }
 
+  const effectivePassword = password ?? savedPdfPassword(account)
+
   let parsedTxns
   try {
-    parsedTxns = await parser.parse(buffer, password ? { password } : undefined)
+    parsedTxns = await parser.parse(buffer, effectivePassword ? { password: effectivePassword } : undefined)
   } catch (err) {
     console.error('Parse error:', err)
     return parseErrorResponse(c, err, 'Failed to parse statement file. Check the file format.')

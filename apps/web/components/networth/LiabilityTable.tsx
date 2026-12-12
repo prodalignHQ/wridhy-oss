@@ -92,12 +92,12 @@ export function LiabilityTable({ liabilities, onAdd, onDelete, owners, defaultOw
               <span className="text-sm text-foreground/90 flex items-center gap-2">
                 {liability.name}
                 {owner && (
-                  <span className={cn("text-[9px] px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
+                  <span className={cn("text-2xs px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
                     {owner.name}
                   </span>
                 )}
               </span>
-              <span className="text-[10px] text-muted-foreground capitalize">{liability.type.replace('_', ' ')}</span>
+              <span className="text-2xs text-muted-foreground capitalize">{liability.type.replace('_', ' ')}</span>
             </div>
 
             <span className="text-xs text-muted-foreground">
