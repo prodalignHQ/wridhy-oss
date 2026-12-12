@@ -59,6 +59,7 @@ export async function registerPdfFonts(doc: jsPDF): Promise<void> {
 export function brandTable(doc: jsPDF, options: UserOptions): void {
   autoTable(doc, {
     ...options,
+    rowPageBreak: 'avoid',
     styles: { ...options.styles, font: PDF_SANS },
     didParseCell: (data: CellHookData) => {
       options.didParseCell?.(data)

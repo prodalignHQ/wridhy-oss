@@ -987,7 +987,18 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   // SECTION 3: DETAILED BREAKDOWN AT INDIVIDUAL LEVEL
   // ═══════════════════════════════════════════════════════════════════════════
 
+  // Pages that already carry a banner or a running header. Every table asks for the
+  // header when it finishes, so without this it is redrawn over the banner.
+  const headedPages = new Set<number>([1])
+  const claimPage = () => {
+    const page = doc.getCurrentPageInfo().pageNumber
+    if (headedPages.has(page)) return false
+    headedPages.add(page)
+    return true
+  }
+
   const drawSubsequentHeader = () => {
+    if (!claimPage()) return
     doc.setFillColor(99, 102, 241)
     doc.rect(0, 0, pageWidth, 3, 'F')
 
@@ -1011,7 +1022,11 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       const memberColor = OWNER_PDF_COLORS[m.member.color] || [99, 102, 241]
       const [r, g, b] = memberColor
 
+      // This page opens with the member banner
+      headedPages.add(doc.getCurrentPageInfo().pageNumber)
+
       const drawMemberPageHeader = () => {
+        if (!claimPage()) return
         doc.setFillColor(r, g, b)
         doc.rect(0, 0, pageWidth, 3, 'F')
 
