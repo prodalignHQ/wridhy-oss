@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type ProfileModalTab = 'profile' | 'connectors' | 'household' | 'preferences'
+export type ProfileModalTab = 'profile' | 'accounts' | 'connectors' | 'household' | 'preferences'
 
 interface UIState {
   isSidebarCollapsed: boolean
@@ -15,6 +15,9 @@ interface UIState {
   openProfileModal: (tab?: ProfileModalTab) => void
   closeProfileModal: () => void
   setProfileModalTab: (tab: ProfileModalTab) => void
+  /** Bumped whenever an account is added, edited or deleted, so open pages refetch */
+  accountsVersion: number
+  notifyAccountsChanged: () => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -32,6 +35,8 @@ export const useUIStore = create<UIState>()(
         set({ isProfileModalOpen: true, profileModalTab: tab }),
       closeProfileModal: () => set({ isProfileModalOpen: false }),
       setProfileModalTab: (tab) => set({ profileModalTab: tab }),
+      accountsVersion: 0,
+      notifyAccountsChanged: () => set((state) => ({ accountsVersion: state.accountsVersion + 1 })),
     }),
     {
       name: 'wridhy-ui-storage',

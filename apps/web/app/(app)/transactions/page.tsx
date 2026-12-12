@@ -48,6 +48,7 @@ import {
   type Owner,
   type Category,
 } from '@/lib/store/transactions.store'
+import { useUIStore } from '@/lib/store/ui.store'
 import { apiClient } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -178,6 +179,7 @@ export default function TransactionsPage() {
 
   const searchRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const accountsVersion = useUIStore((state) => state.accountsVersion)
   const { notifyCategoryChange, ruleDialog } = useRulePrompt()
   const descriptionOf = (txnId: string) => transactions.find((t) => t.id === txnId)?.description
 
@@ -186,8 +188,11 @@ export default function TransactionsPage() {
     fetchTransactions()
     apiClient.fetch<Owner[]>('/v1/owners').then(setOwners).catch(console.error)
     apiClient.fetch<Category[]>('/v1/categories').then(setCategories).catch(console.error)
-    apiClient.fetch<FinancialAccount[]>('/v1/accounts').then(setAccounts).catch(console.error)
   }, [fetchTransactions])
+
+  useEffect(() => {
+    apiClient.fetch<FinancialAccount[]>('/v1/accounts').then(setAccounts).catch(console.error)
+  }, [accountsVersion])
 
   // Re-fetch when store filters change
   useEffect(() => {

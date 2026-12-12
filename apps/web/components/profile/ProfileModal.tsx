@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { User, Plug, Users, SlidersHorizontal } from 'lucide-react'
+import { User, Landmark, Plug, Users, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useUIStore, type ProfileModalTab } from '@/lib/store/ui.store'
+import { useAuthStore } from '@/lib/store/auth.store'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { AccountsTab } from './AccountsTab'
 import { ProfileDetailsTab } from './ProfileDetailsTab'
 import { ConnectorsTab } from './ConnectorsTab'
 import { HouseholdTab } from './HouseholdTab'
@@ -23,6 +25,7 @@ const categories: Array<{
   icon: React.ElementType
 }> = [
   { id: 'profile', label: 'Profile', icon: User },
+  { id: 'accounts', label: 'Banks & Cards', icon: Landmark },
   { id: 'connectors', label: 'Connectors', icon: Plug },
   { id: 'household', label: 'Household', icon: Users },
   { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
@@ -41,6 +44,9 @@ export function ProfileModal() {
     setProfileModalTab,
   } = useUIStore()
   const [isProfileSetup, setIsProfileSetup] = useState(false)
+  // Accounts stay locked until the email is verified, as the rest of the app is
+  const isEmailVerified = useAuthStore((state) => Boolean(state.user?.emailVerified))
+  const visibleCategories = categories.filter((cat) => cat.id !== 'accounts' || isEmailVerified)
 
   useEffect(() => {
     const profileParam = searchParams.get('profile')
@@ -56,6 +62,7 @@ export function ProfileModal() {
 
     if (
       profileParam === 'profile' ||
+      profileParam === 'accounts' ||
       profileParam === 'connectors' ||
       profileParam === 'household' ||
       profileParam === 'preferences'
@@ -107,7 +114,7 @@ export function ProfileModal() {
     >
       <DialogContent className="sm:max-w-4xl w-[94vw] h-[min(640px,86vh)] p-0 gap-0 overflow-hidden bg-background border-border flex flex-col sm:flex-row">
         <DialogDescription className="sr-only">
-          Manage your profile details, connectors, household members, and preferences.
+          Manage your profile details, banks and cards, connectors, household members, and preferences.
         </DialogDescription>
 
         {/* Left Sidebar Categories */}
@@ -116,7 +123,7 @@ export function ProfileModal() {
             Account
           </DialogTitle>
           <nav className="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-x-visible">
-            {categories.map((cat) => {
+            {visibleCategories.map((cat) => {
               const Icon = cat.icon
               const active = profileModalTab === cat.id
               return (
@@ -156,6 +163,7 @@ export function ProfileModal() {
               }}
             />
           )}
+          {profileModalTab === 'accounts' && isEmailVerified && <AccountsTab />}
           {profileModalTab === 'connectors' && (
             <ConnectorsTab onSwitchToHousehold={() => setProfileModalTab('household')} />
           )}

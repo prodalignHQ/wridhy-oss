@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   UploadCloud,
   Trash2,
@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
   Loader2,
+  Lock,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,9 @@ import { GmailSyncModal } from '@/components/statements/GmailSyncModal'
 import { type SkippedTransactionDetail } from '@/components/statements/SkippedTransactionsDialog'
 import { type ImportedTransactionDetail } from '@/components/statements/ImportedTransactionsDialog'
 import { apiClient } from '@/lib/api'
+import { useUIStore } from '@/lib/store/ui.store'
+import { AddAccountDialog } from '@/components/accounts/AddAccountDialog'
+import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 
@@ -606,6 +610,7 @@ interface ParseErrorState {
   accountName: string
   bankName: string
   message?: string
+  code?: string
 }
 
 export default function StatementsPage() {
@@ -628,6 +633,43 @@ export default function StatementsPage() {
   const [isImporting, setIsImporting] = useState(false)
   const [selectedMonth, setSelectedMonth] = useState('')
   const [parseError, setParseError] = useState<ParseErrorState | null>(null)
+
+  const [isAddAccountOpen, setIsAddAccountOpen] = useState(false)
+
+  // Statement password: what is being typed, and what was last submitted
+  const [passwordInput, setPasswordInput] = useState('')
+  const [savePassword, setSavePassword] = useState(true)
+  const [unlock, setUnlock] = useState<{ password: string; save: boolean } | null>(null)
+
+  const { openProfileModal, isProfileModalOpen, accountsVersion, notifyAccountsChanged } = useUIStore()
+  const returnToUpload = useRef(false)
+
+  const resetPassword = () => {
+    setPasswordInput('')
+    setSavePassword(true)
+    setUnlock(null)
+  }
+
+  const handleManageAccounts = () => {
+    returnToUpload.current = true
+    // A rejected password must not override one saved in settings
+    if (parseError?.code === 'INVALID_PASSWORD') resetPassword()
+    setIsUploadOpen(false)
+    openProfileModal('accounts')
+  }
+
+  // Come back to the upload once the settings dialog is closed
+  useEffect(() => {
+    if (!isProfileModalOpen && returnToUpload.current) {
+      returnToUpload.current = false
+      setIsUploadOpen(true)
+    }
+  }, [isProfileModalOpen])
+
+  useEffect(() => {
+    if (accountsVersion === 0) return
+    apiClient.fetch<FinancialAccount[]>('/v1/accounts').then(setAccounts).catch(console.error)
+  }, [accountsVersion])
 
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId)
   const selectedBankId = selectedAccount?.bankId || ''
@@ -667,6 +709,9 @@ export default function StatementsPage() {
       return
     }
 
+    // Ignore a slow response for a file or account the user has moved away from
+    let stale = false
+
     const fetchPreview = async () => {
       setIsParsing(true)
       setParseError(null)
@@ -674,6 +719,11 @@ export default function StatementsPage() {
         const formData = new FormData()
         formData.append('file', selectedFile)
         formData.append('bankId', selectedBankId)
+        formData.append('accountId', selectedAccountId)
+        if (unlock) {
+          formData.append('password', unlock.password)
+          formData.append('savePassword', String(unlock.save))
+        }
 
         const baseURL = process.env.NEXT_PUBLIC_API_URL || ''
         const res = await fetch(`${baseURL}/v1/statements/preview`, {
@@ -682,8 +732,11 @@ export default function StatementsPage() {
           credentials: 'include',
         })
         const result = await res.json()
+        if (stale) return
         if (!res.ok || !result.success) {
-          throw new Error(result?.error?.message || 'Preview failed')
+          throw Object.assign(new Error(result?.error?.message || 'Preview failed'), {
+            code: result?.error?.code as string | undefined,
+          })
         }
 
         const rows: PreviewRow[] = result.data || []
@@ -699,6 +752,7 @@ export default function StatementsPage() {
         setTotalParsed(rows.length)
         setPreviewRows(rows.slice(0, 20))
       } catch (err) {
+        if (stale) return
         console.error('Preview error:', err)
         setPreviewRows([])
         setTotalParsed(0)
@@ -707,18 +761,30 @@ export default function StatementsPage() {
           accountName: selectedAccount?.accountName || 'Selected account',
           bankName: selectedAccount?.bankName || selectedBankId,
           message: err instanceof Error ? err.message : 'Failed to parse statement',
+          code: (err as { code?: string }).code,
         })
       } finally {
-        setIsParsing(false)
+        if (!stale) setIsParsing(false)
       }
     }
 
     fetchPreview()
-  }, [selectedFile, selectedBankId, selectedAccount])
+    return () => {
+      stale = true
+      setIsParsing(false)
+    }
+    // accountsVersion: retry after the account is edited in settings.
+    // The account's names are only read for error text, so they are left out.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedFile, selectedBankId, selectedAccountId, unlock, accountsVersion])
+
+  const isPasswordError =
+    parseError?.code === 'PASSWORD_REQUIRED' || parseError?.code === 'INVALID_PASSWORD'
 
   const handleAccountChange = (accId: string | null) => {
     setSelectedAccountId(accId ?? '')
     setParseError(null)
+    resetPassword()
   }
 
   const handleClearFile = () => {
@@ -727,6 +793,7 @@ export default function StatementsPage() {
     setTotalParsed(0)
     setSelectedMonth('')
     setParseError(null)
+    resetPassword()
   }
 
   const handleImport = async () => {
@@ -753,6 +820,7 @@ export default function StatementsPage() {
       formData.append('bankId', selectedBankId)
       formData.append('accountId', selectedAccountId)
       formData.append('statementMonth', selectedMonth + '-01')
+      if (unlock) formData.append('password', unlock.password)
 
       const baseURL = process.env.NEXT_PUBLIC_API_URL || ''
       const res = await fetch(`${baseURL}/v1/statements/upload`, {
@@ -950,12 +1018,10 @@ export default function StatementsPage() {
               <p className="text-xs text-muted-foreground mb-4">
                 Add a bank or credit card account first to start importing statements.
               </p>
-              <Link href="/accounts">
-                <Button size="sm" variant="outline" className="gap-2 text-xs">
-                  <Landmark size={14} />
-                  Go to Accounts
-                </Button>
-              </Link>
+              <Button size="sm" variant="outline" className="gap-2 text-xs" onClick={() => setIsAddAccountOpen(true)}>
+                <Landmark size={14} />
+                Add Account
+              </Button>
             </div>
           ) : (
             <div className="space-y-5 pt-1">
@@ -987,6 +1053,22 @@ export default function StatementsPage() {
                     ))}
                   </SelectContent>
                 </Select>
+                <div className="flex items-center justify-end gap-4 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddAccountOpen(true)}
+                    className="text-primary hover:underline cursor-pointer"
+                  >
+                    Add account
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleManageAccounts}
+                    className="text-muted-foreground hover:text-foreground hover:underline cursor-pointer"
+                  >
+                    Manage accounts
+                  </button>
+                </div>
               </div>
 
               {/* Step 2: Statement Dropzone */}
@@ -1014,6 +1096,7 @@ export default function StatementsPage() {
                   <UploadDropzone
                     onFileSelect={(file) => {
                       setParseError(null)
+                      resetPassword()
                       setSelectedFile(file)
                     }}
                     selectedFile={selectedFile}
@@ -1021,7 +1104,62 @@ export default function StatementsPage() {
                     onClear={handleClearFile}
                   />
 
-                  {parseError && (
+                  {parseError && isPasswordError && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        if (!passwordInput) return
+                        setUnlock({
+                          password: passwordInput,
+                          save: savePassword && !selectedAccount?.isReadOnly,
+                        })
+                      }}
+                      className="rounded-xl border border-border bg-muted/20 p-4 space-y-3"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0 text-muted-foreground">
+                          <Lock size={18} />
+                        </div>
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-semibold text-foreground">
+                            {parseError.code === 'INVALID_PASSWORD'
+                              ? 'That password did not work'
+                              : 'This statement is password protected'}
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            Enter the statement password to read {parseError.fileName}.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Input
+                          type="password"
+                          autoFocus
+                          autoComplete="new-password"
+                          aria-label="Statement password"
+                          placeholder="Statement password"
+                          value={passwordInput}
+                          onChange={(e) => setPasswordInput(e.target.value)}
+                          className="bg-background border-border"
+                        />
+                        <Button type="submit" disabled={!passwordInput}>
+                          Unlock
+                        </Button>
+                      </div>
+                      {!selectedAccount?.isReadOnly && (
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={savePassword}
+                            onChange={(e) => setSavePassword(e.target.checked)}
+                          />
+                          Save for this account
+                        </label>
+                      )}
+                    </form>
+                  )}
+
+                  {parseError && !isPasswordError && (
                     <div className="rounded-xl border border-rose-200 bg-rose-50/90 dark:border-rose-800/60 dark:bg-rose-950/40 p-4 space-y-3">
                       <div className="flex items-start gap-3">
                         <div className="w-9 h-9 rounded-lg bg-rose-100 border border-rose-200 dark:bg-rose-900/60 dark:border-rose-800 flex items-center justify-center shrink-0 text-rose-700 dark:text-rose-300">
@@ -1098,6 +1236,15 @@ export default function StatementsPage() {
               )}
             </div>
           )}
+
+          <AddAccountDialog
+            open={isAddAccountOpen}
+            onOpenChange={setIsAddAccountOpen}
+            onSuccess={(account: FinancialAccount) => {
+              notifyAccountsChanged()
+              handleAccountChange(account.id)
+            }}
+          />
         </DialogContent>
       </Dialog>
 

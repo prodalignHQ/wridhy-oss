@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { NetWorthWidget } from '@/components/networth/NetWorthWidget'
+import { useUIStore } from '@/lib/store/ui.store'
 import { AddAccountDialog } from '@/components/accounts/AddAccountDialog'
 import { PendingHouseholdInviteBanner } from '@/components/dashboard/PendingHouseholdInviteBanner'
 import { SpendOverviewCard } from '@/components/dashboard/SpendOverviewCard'
@@ -59,6 +60,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
   const [reloadKey, setReloadKey] = useState(0)
 
   const [isAddAccountOpen, setIsAddAccountOpen] = useState(false)
+  const accountsVersion = useUIStore((state) => state.accountsVersion)
 
   const summaryLoading = result?.query !== summaryQuery
   const summary = result?.data ?? null
@@ -73,7 +75,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
       setOwners(ownerList)
       setAccountsLoaded(true)
     })
-  }, [reloadKey])
+  }, [reloadKey, accountsVersion])
 
   useEffect(() => {
     // Ignore a slow response for a selection the user has already moved away from
@@ -90,7 +92,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
     return () => {
       stale = true
     }
-  }, [summaryQuery, reloadKey])
+  }, [summaryQuery, reloadKey, accountsVersion])
 
   const defaultOwner = owners.find((o) => o.isDefault) || owners[0]
 
