@@ -271,9 +271,7 @@ rulesRoute.post('/reapply', async (c) => {
     .where(
       and(
         eq(transactions.userId, userId),
-        sql`${transactions.categoryId} IS NULL OR ${transactions.categoryId} IN (
-          SELECT id FROM categories WHERE name = 'Uncategorized'
-        )`
+        isNull(transactions.categoryId)
       )
     )
 
