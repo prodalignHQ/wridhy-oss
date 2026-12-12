@@ -46,6 +46,7 @@ import { CategoryBadge } from '@/components/ui/custom/CategoryBadge'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { OwnerPicker } from '@/components/transactions/owner-picker'
 import { CategoryPicker } from '@/components/transactions/category-picker'
+import { useRulePrompt } from '@/components/rules/use-rule-prompt'
 import { InvoicePaperAnalysis } from '@/components/invoices/InvoicePaperAnalysis'
 import { InvoiceExportMenu } from '@/components/invoices/InvoiceExportMenu'
 import {
@@ -116,6 +117,10 @@ export function InvoiceDetailView({
     selectedIds: string[]
   } | null>(null)
   const [applyingOwnerChange, setApplyingOwnerChange] = useState(false)
+
+  const { notifyCategoryChange, ruleDialog } = useRulePrompt()
+  const descriptionOf = (transactionId: string) =>
+    invoice.transactions.find((t) => t.id === transactionId)?.description
 
   useEffect(() => {
     setDraftName(invoice.name)
@@ -482,7 +487,9 @@ export function InvoiceDetailView({
         setPendingCategoryChange({ transactionId, categoryId, selectedIds })
         return
       }
+      const description = descriptionOf(transactionId)
       await applyCategoryChange([transactionId], categoryId)
+      notifyCategoryChange('Category updated', description, categoryId)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to update category')
     }
@@ -512,9 +519,12 @@ export function InvoiceDetailView({
     if (!pendingCategoryChange) return
     setApplyingCategoryChange(true)
     try {
+      const description = descriptionOf(pendingCategoryChange.transactionId)
       await applyCategoryChange(pendingCategoryChange.selectedIds, pendingCategoryChange.categoryId)
-      toast.success(
-        `Updated category for ${pendingCategoryChange.selectedIds.length} selected transaction${pendingCategoryChange.selectedIds.length === 1 ? '' : 's'}`
+      notifyCategoryChange(
+        `Updated category for ${pendingCategoryChange.selectedIds.length} selected transaction${pendingCategoryChange.selectedIds.length === 1 ? '' : 's'}`,
+        description,
+        pendingCategoryChange.categoryId
       )
       setPendingCategoryChange(null)
     } catch (error) {
@@ -528,8 +538,9 @@ export function InvoiceDetailView({
     if (!pendingCategoryChange) return
     setApplyingCategoryChange(true)
     try {
+      const description = descriptionOf(pendingCategoryChange.transactionId)
       await applyCategoryChange([pendingCategoryChange.transactionId], pendingCategoryChange.categoryId)
-      toast.success('Updated category for this row')
+      notifyCategoryChange('Updated category for this row', description, pendingCategoryChange.categoryId)
       setPendingCategoryChange(null)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to update category')
@@ -1201,6 +1212,8 @@ export function InvoiceDetailView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {ruleDialog}
     </div>
   )
 }

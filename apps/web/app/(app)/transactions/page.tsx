@@ -40,6 +40,7 @@ import { OwnerAvatars } from '@/components/ui/custom/OwnerAvatars'
 import { SplitOwnerModal } from '@/components/transactions/split-owner-modal'
 import { OwnerPicker } from '@/components/transactions/owner-picker'
 import { CategoryPicker, type PickerCategory } from '@/components/transactions/category-picker'
+import { useRulePrompt } from '@/components/rules/use-rule-prompt'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import {
   useTransactionsStore,
@@ -177,6 +178,9 @@ export default function TransactionsPage() {
 
   const searchRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const { notifyCategoryChange, ruleDialog } = useRulePrompt()
+  const descriptionOf = (txnId: string) => transactions.find((t) => t.id === txnId)?.description
+
   // Initial data load
   useEffect(() => {
     fetchTransactions()
@@ -284,8 +288,9 @@ export default function TransactionsPage() {
     }
 
     try {
+      const description = descriptionOf(txnId)
       await updateTransactionCategory(txnId, categoryId)
-      toast.success('Category updated')
+      notifyCategoryChange('Category updated', description, categoryId)
     } catch {
       toast.error('Failed to update category')
     }
@@ -373,10 +378,13 @@ export default function TransactionsPage() {
     if (!pendingCategoryChange) return
     setApplyingCategoryChange(true)
     try {
+      const description = descriptionOf(pendingCategoryChange.transactionId)
       await bulkUpdateCategory(pendingCategoryChange.selectedIds, pendingCategoryChange.categoryId)
-      toast.success(
+      notifyCategoryChange(
         `Updated category for ${pendingCategoryChange.selectedIds.length} selected transaction${pendingCategoryChange.selectedIds.length === 1 ? '' : 's'
-        }`
+        }`,
+        description,
+        pendingCategoryChange.categoryId
       )
       setSelectedTransactionIds(new Set())
       setPendingCategoryChange(null)
@@ -391,11 +399,12 @@ export default function TransactionsPage() {
     if (!pendingCategoryChange) return
     setApplyingCategoryChange(true)
     try {
+      const description = descriptionOf(pendingCategoryChange.transactionId)
       await updateTransactionCategory(
         pendingCategoryChange.transactionId,
         pendingCategoryChange.categoryId
       )
-      toast.success('Updated category for this row')
+      notifyCategoryChange('Updated category for this row', description, pendingCategoryChange.categoryId)
       setPendingCategoryChange(null)
     } catch {
       toast.error('Failed to update category')
@@ -1295,6 +1304,8 @@ export default function TransactionsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {ruleDialog}
     </div>
   )
 }
