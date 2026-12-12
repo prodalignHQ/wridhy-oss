@@ -6,9 +6,9 @@
 
 [![Dashboard](docs/media/dashboard.webp)](docs/media/dashboard.mp4)
 
-### Accounts
+### Banks & Cards
 
-[![Accounts](docs/media/accounts.webp)](docs/media/accounts.mp4)
+[![Banks & Cards](docs/media/accounts.webp)](docs/media/accounts.mp4)
 
 ### Statement Import
 

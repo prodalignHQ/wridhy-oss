@@ -71,7 +71,7 @@ export async function seedDemo() {
   // 2. Verified Demo User
   const demoEmail = process.env["DEMO_USER_EMAIL"] || "demo@wridhy.io";
   const demoPassword = process.env["DEMO_USER_PASSWORD"] || "password123";
-  const demoName = process.env["DEMO_USER_NAME"] || "Demo User";
+  const demoName = process.env["DEMO_USER_NAME"] || "Pran";
 
   console.log(`👤 Setting up verified demo user: ${demoEmail}...`);
 
@@ -114,36 +114,36 @@ export async function seedDemo() {
 
   console.log(`✅ Demo user created and verified (ID: ${demoUser.id})`);
 
-  // 3. 2 Owners (Husband and Wife)
-  console.log("👥 Creating 2 Owners: Husband and Wife...");
+  // 3. 2 Owners (Pran and Rori)
+  console.log("👥 Creating 2 Owners: Pran and Rori...");
 
-  const [husbandOwner] = await db
+  const [pranOwner] = await db
     .insert(owners)
     .values({
       userId: demoUser.id,
-      name: "Husband",
+      name: "Pran",
       color: "indigo",
-      notes: "Primary Earner & Investor",
+      notes: "Software engineer",
       isDefault: true,
     })
     .returning();
 
-  const [wifeOwner] = await db
+  const [roriOwner] = await db
     .insert(owners)
     .values({
       userId: demoUser.id,
-      name: "Wife",
+      name: "Rori",
       color: "rose",
-      notes: "Designer & Co-Investor",
+      notes: "Product designer",
       isDefault: false,
     })
     .returning();
 
-  if (!husbandOwner || !wifeOwner) {
+  if (!pranOwner || !roriOwner) {
     throw new Error("Failed to create owners");
   }
   console.log(
-    `✅ Owners created: Husband (${husbandOwner.id}), Wife (${wifeOwner.id})`,
+    `✅ Owners created: Pran (${pranOwner.id}), Rori (${roriOwner.id})`,
   );
 
   // 4. Financial Accounts
@@ -157,6 +157,8 @@ export async function seedDemo() {
       accountType: "bank",
       bankId: "hdfc_savings",
       bankName: "HDFC Bank",
+      cardFirst4: "5010",
+      cardLast4: "4826",
       currency: "INR",
     })
     .returning();
@@ -184,6 +186,8 @@ export async function seedDemo() {
       accountType: "bank",
       bankId: "hdfc_savings",
       bankName: "State Bank of India",
+      cardFirst4: "3021",
+      cardLast4: "1175",
       currency: "INR",
     })
     .returning();
@@ -279,7 +283,7 @@ export async function seedDemo() {
       categoryName: string;
       isOneTime?: boolean;
       comment?: string;
-      split: { husband: number; wife: number };
+      split: { pran: number; rori: number };
     }> = [
       // Incomes
       {
@@ -288,10 +292,10 @@ export async function seedDemo() {
         date: d(1),
         description: "SALARY/CLOUDSCALE SYSTEMS/NEFT CR",
         merchant: "Salary",
-        amount: m.offset < 8 ? 262000 : 241000,
+        amount: m.offset < 8 ? 68000 : 63000,
         type: "credit",
         categoryName: "Income",
-        split: { husband: 100, wife: 0 },
+        split: { pran: 100, rori: 0 },
       },
       {
         accountId: hdfcAccount.id,
@@ -299,10 +303,10 @@ export async function seedDemo() {
         date: d(1),
         description: "SALARY/FINTECH INNOVATIONS/NEFT CR",
         merchant: "Salary",
-        amount: m.offset < 8 ? 188000 : 172000,
+        amount: m.offset < 8 ? 59000 : 56000,
         type: "credit",
         categoryName: "Income",
-        split: { husband: 0, wife: 100 },
+        split: { pran: 0, rori: 100 },
       },
       {
         accountId: hdfcAccount.id,
@@ -310,10 +314,10 @@ export async function seedDemo() {
         date: d(15),
         description: "DIVIDEND/TCS/IMPS CR",
         merchant: "Interest Income",
-        amount: 4500,
+        amount: 1200,
         type: "credit",
         categoryName: "Income",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
 
       // Shared Living Expenses (50/50 Split)
@@ -323,10 +327,10 @@ export async function seedDemo() {
         date: d(2),
         description: "NEFT TO LANDLORD RENT APARTMENT",
         merchant: "Apartment Rent",
-        amount: 45000,
+        amount: 24000,
         type: "debit",
         categoryName: "Utilities",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: hdfcAccount.id,
@@ -337,7 +341,7 @@ export async function seedDemo() {
         amount: 5240,
         type: "debit",
         categoryName: "Food & Dining",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: hdfcAccount.id,
@@ -348,7 +352,7 @@ export async function seedDemo() {
         amount: 2850,
         type: "debit",
         categoryName: "Utilities",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: hdfcAccount.id,
@@ -359,7 +363,7 @@ export async function seedDemo() {
         amount: 1180,
         type: "debit",
         categoryName: "Utilities",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: hdfcAccount.id,
@@ -370,7 +374,7 @@ export async function seedDemo() {
         amount: 1420,
         type: "debit",
         categoryName: "Food & Dining",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: hdfcAccount.id,
@@ -381,7 +385,7 @@ export async function seedDemo() {
         amount: 1650,
         type: "debit",
         categoryName: "Food & Dining",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: hdfcAccount.id,
@@ -392,7 +396,7 @@ export async function seedDemo() {
         amount: 890,
         type: "debit",
         categoryName: "Food & Dining",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: hdfcAccount.id,
@@ -403,7 +407,7 @@ export async function seedDemo() {
         amount: 649,
         type: "debit",
         categoryName: "Subscriptions",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: hdfcAccount.id,
@@ -414,7 +418,7 @@ export async function seedDemo() {
         amount: 179,
         type: "debit",
         categoryName: "Subscriptions",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
 
       // Investments
@@ -424,10 +428,10 @@ export async function seedDemo() {
         date: d(5),
         description: "ACH DEBIT PARAG PARIKH FLEXI CAP SIP",
         merchant: "Parag Parikh MF",
-        amount: 40000,
+        amount: 12000,
         type: "debit",
         categoryName: "Investments",
-        split: { husband: 100, wife: 0 },
+        split: { pran: 100, rori: 0 },
       },
       {
         accountId: hdfcAccount.id,
@@ -435,10 +439,10 @@ export async function seedDemo() {
         date: d(5),
         description: "ACH DEBIT MIRAE ASSET LARGE CAP SIP",
         merchant: "Mirae Asset MF",
-        amount: 25000,
+        amount: 9000,
         type: "debit",
         categoryName: "Investments",
-        split: { husband: 0, wife: 100 },
+        split: { pran: 0, rori: 100 },
       },
       {
         accountId: hdfcAccount.id,
@@ -446,13 +450,13 @@ export async function seedDemo() {
         date: d(10),
         description: "TRANSFER TO PUBLIC PROVIDENT FUND (PPF)",
         merchant: "PPF Deposit",
-        amount: 12500,
+        amount: 5000,
         type: "debit",
         categoryName: "Investments",
-        split: { husband: 100, wife: 0 },
+        split: { pran: 100, rori: 0 },
       },
 
-      // Husband Personal Expenses (100% Husband)
+      // Pran Personal Expenses (100% Pran)
       {
         accountId: hdfcAccount.id,
         statementId: m.hdfcStmt.id,
@@ -462,7 +466,7 @@ export async function seedDemo() {
         amount: 3200,
         type: "debit",
         categoryName: "Transport",
-        split: { husband: 100, wife: 0 },
+        split: { pran: 100, rori: 0 },
       },
       {
         accountId: hdfcAccount.id,
@@ -473,7 +477,7 @@ export async function seedDemo() {
         amount: 460,
         type: "debit",
         categoryName: "Transport",
-        split: { husband: 100, wife: 0 },
+        split: { pran: 100, rori: 0 },
       },
       {
         accountId: hdfcAccount.id,
@@ -484,10 +488,10 @@ export async function seedDemo() {
         amount: 820,
         type: "debit",
         categoryName: "Subscriptions",
-        split: { husband: 100, wife: 0 },
+        split: { pran: 100, rori: 0 },
       },
 
-      // Wife Personal Expenses (100% Wife)
+      // Rori Personal Expenses (100% Rori)
       {
         accountId: hdfcAccount.id,
         statementId: m.hdfcStmt.id,
@@ -497,7 +501,7 @@ export async function seedDemo() {
         amount: 380,
         type: "debit",
         categoryName: "Transport",
-        split: { husband: 0, wife: 100 },
+        split: { pran: 0, rori: 100 },
       },
       {
         accountId: hdfcAccount.id,
@@ -508,7 +512,7 @@ export async function seedDemo() {
         amount: 3450,
         type: "debit",
         categoryName: "Shopping",
-        split: { husband: 0, wife: 100 },
+        split: { pran: 0, rori: 100 },
       },
       {
         accountId: hdfcAccount.id,
@@ -519,7 +523,7 @@ export async function seedDemo() {
         amount: 1800,
         type: "debit",
         categoryName: "Health",
-        split: { husband: 0, wife: 100 },
+        split: { pran: 0, rori: 100 },
       },
     ];
 
@@ -534,7 +538,7 @@ export async function seedDemo() {
         amount: 4890,
         type: "debit",
         categoryName: "Shopping",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: iciciCard.id,
@@ -545,7 +549,7 @@ export async function seedDemo() {
         amount: 1250,
         type: "debit",
         categoryName: "Health",
-        split: { husband: 50, wife: 50 },
+        split: { pran: 50, rori: 50 },
       },
       {
         accountId: iciciCard.id,
@@ -556,7 +560,7 @@ export async function seedDemo() {
         amount: 780,
         type: "debit",
         categoryName: "Food & Dining",
-        split: { husband: 100, wife: 0 },
+        split: { pran: 100, rori: 0 },
       },
       {
         accountId: iciciCard.id,
@@ -568,7 +572,7 @@ export async function seedDemo() {
         type: "debit",
         categoryName: "Shopping",
         isOneTime: true,
-        split: { husband: 0, wife: 100 },
+        split: { pran: 0, rori: 100 },
       },
     );
 
@@ -588,16 +592,16 @@ export async function seedDemo() {
       amount,
       type: "debit" as const,
       categoryName,
-      split: { husband: 50, wife: 50 },
+      split: { pran: 50, rori: 50 },
     });
     monthlyTransactions.push(
-      joint(4, "UPI/HOME HELP MONTHLY", "Home Help", 6500, "Utilities"),
+      joint(4, "UPI/HOME HELP MONTHLY", "Home Help", 3500, "Utilities"),
       joint(13, "BIGBASKET MONTHLY GROCERIES", "BigBasket", 7400, "Food & Dining"),
       joint(26, "BOOKMYSHOW TICKETS", "BookMyShow", 1100, "Entertainment"),
     );
     if (m.offset % 4 === 1) {
       monthlyTransactions.push(
-        joint(19, "INDIGO FLIGHTS WEEKEND TRIP", "IndiGo", 14800, "Travel"),
+        joint(19, "INDIGO FLIGHTS WEEKEND TRIP", "IndiGo", 9800, "Travel"),
       );
     }
 
@@ -641,23 +645,23 @@ export async function seedDemo() {
         totalTxnCount++;
 
         // Add transaction owners split
-        if (t.split.husband > 0) {
-          const share = (t.amount * (t.split.husband / 100)).toFixed(2);
+        if (t.split.pran > 0) {
+          const share = (t.amount * (t.split.pran / 100)).toFixed(2);
           await db.insert(transactionOwners).values({
             transactionId: insertedTxn.id,
-            ownerId: husbandOwner.id,
+            ownerId: pranOwner.id,
             amount: share,
-            percentage: t.split.husband.toFixed(2),
+            percentage: t.split.pran.toFixed(2),
           });
         }
 
-        if (t.split.wife > 0) {
-          const share = (t.amount * (t.split.wife / 100)).toFixed(2);
+        if (t.split.rori > 0) {
+          const share = (t.amount * (t.split.rori / 100)).toFixed(2);
           await db.insert(transactionOwners).values({
             transactionId: insertedTxn.id,
-            ownerId: wifeOwner.id,
+            ownerId: roriOwner.id,
             amount: share,
-            percentage: t.split.wife.toFixed(2),
+            percentage: t.split.rori.toFixed(2),
           });
         }
       }
@@ -701,106 +705,95 @@ export async function seedDemo() {
   // 6. Net Worth: Assets, Liabilities, and 12-Month Snapshots
   console.log("📈 Seeding Net Worth Assets, Liabilities, and Snapshots...");
 
-  // Live Assets - Husband
+  // Live Assets - Pran
   await db.insert(assets).values([
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       name: "Parag Parikh Flexi Cap Fund",
       type: "mutual_fund",
-      value: "1850000.00",
+      value: "720000.00",
       currency: "INR",
       equityDebtTag: "equity",
-      metadata: { investedAmount: 1400000 },
+      metadata: { investedAmount: 560000 },
       valuationDate: now,
     },
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       name: "Nifty 50 Bluechip Equities",
       type: "stock",
-      value: "920000.00",
+      value: "380000.00",
       currency: "INR",
       equityDebtTag: "equity",
-      metadata: { quantity: 150, averageBuyPrice: 4800, ltp: 6133.33 },
+      metadata: { quantity: 62, averageBuyPrice: 4800, ltp: 6129.03 },
       valuationDate: now,
     },
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       name: "Employees Provident Fund (EPF & VPF)",
       type: "ppf",
-      value: "1200000.00",
+      value: "520000.00",
       currency: "INR",
       equityDebtTag: "debt",
-      metadata: { investedAmount: 1050000 },
+      metadata: { investedAmount: 455000 },
       valuationDate: now,
     },
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       name: "HDFC Emergency Savings",
       type: "savings_account",
-      value: "450000.00",
+      value: "220000.00",
       currency: "INR",
       equityDebtTag: "cash",
       metadata: {},
-      valuationDate: now,
-    },
-    {
-      userId: demoUser.id,
-      ownerId: husbandOwner.id,
-      name: "2BHK Apartment (Whitefield, BLR)",
-      type: "real_estate",
-      value: "9500000.00",
-      currency: "INR",
-      equityDebtTag: "equity",
-      metadata: { purchasePrice: 8000000, purchaseYear: 2021 },
       valuationDate: now,
     },
   ]);
 
-  // Live Assets - Wife
+  // Live Assets - Rori
   await db.insert(assets).values([
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       name: "Mirae Asset Large Cap Fund",
       type: "mutual_fund",
-      value: "1480000.00",
+      value: "560000.00",
       currency: "INR",
       equityDebtTag: "equity",
-      metadata: { investedAmount: 1150000 },
+      metadata: { investedAmount: 440000 },
       valuationDate: now,
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       name: "SBI Tax Saver Fixed Deposit",
       type: "fixed_deposit",
-      value: "500000.00",
+      value: "300000.00",
       currency: "INR",
       equityDebtTag: "debt",
-      metadata: { investedAmount: 450000, interestRate: 7.1 },
+      metadata: { investedAmount: 270000, interestRate: 7.1 },
       valuationDate: now,
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       name: "Sovereign Gold Bonds (SGB 2021)",
       type: "other",
-      value: "620000.00",
+      value: "260000.00",
       currency: "INR",
       equityDebtTag: "debt",
-      metadata: { investedAmount: 450000 },
+      metadata: { investedAmount: 190000 },
       valuationDate: now,
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       name: "ICICI Savings Reserve",
       type: "savings_account",
-      value: "380000.00",
+      value: "180000.00",
       currency: "INR",
       equityDebtTag: "cash",
       metadata: {},
@@ -808,13 +801,13 @@ export async function seedDemo() {
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       name: "Public Provident Fund (PPF)",
       type: "ppf",
-      value: "420000.00",
+      value: "240000.00",
       currency: "INR",
       equityDebtTag: "debt",
-      metadata: { investedAmount: 360000 },
+      metadata: { investedAmount: 205000 },
       valuationDate: now,
     },
   ]);
@@ -823,86 +816,65 @@ export async function seedDemo() {
   await db.insert(liabilities).values([
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
-      name: "HDFC Home Loan",
-      type: "home_loan",
-      outstandingAmount: "4250000.00",
-      interestRate: "8.50",
-      monthlyPayment: "42000.00",
-      lastUpdated: now,
-    },
-    {
-      userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       name: "ICICI Sapphiro Current Due",
       type: "credit_card",
-      outstandingAmount: "45000.00",
+      outstandingAmount: "18000.00",
       interestRate: "0.00",
-      monthlyPayment: "45000.00",
+      monthlyPayment: "18000.00",
       lastUpdated: now,
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
-      name: "ICICI EV Car Loan",
+      ownerId: roriOwner.id,
+      name: "ICICI Car Loan",
       type: "car_loan",
-      outstandingAmount: "620000.00",
+      outstandingAmount: "180000.00",
       interestRate: "8.75",
-      monthlyPayment: "15500.00",
+      monthlyPayment: "9500.00",
       lastUpdated: now,
     },
   ]);
 
-  // Generate 12 Monthly Net Worth Snapshots for both Husband and Wife
+  // Generate 12 Monthly Net Worth Snapshots for both Pran and Rori
   console.log("📊 Generating 12 months of Net Worth snapshots...");
 
   for (let i = 11; i >= 0; i--) {
     const snapDate = new Date(currentYear, currentMonthIndex - i, 1);
     const factor = 1 - i * 0.02; // Gradual growth over 12 months
 
-    // Husband Snapshot
+    // Pran Snapshot
     const hAssets = [
       {
         name: "Mutual Funds",
         type: "mutual_fund",
-        value: Math.round(1850000 * factor),
+        value: Math.round(720000 * factor),
         equityDebtTag: "equity",
       },
       {
         name: "Stocks",
         type: "stock",
-        value: Math.round(920000 * factor),
+        value: Math.round(380000 * factor),
         equityDebtTag: "equity",
       },
       {
         name: "EPF & VPF",
         type: "ppf",
-        value: Math.round(1200000 * (1 - i * 0.015)),
+        value: Math.round(520000 * (1 - i * 0.015)),
         equityDebtTag: "debt",
       },
       {
         name: "Savings Cash",
         type: "savings_account",
-        value: Math.round(450000 * (1 + (i % 3) * 0.05)),
+        value: Math.round(220000 * (1 + (i % 3) * 0.05)),
         equityDebtTag: "cash",
-      },
-      {
-        name: "Real Estate",
-        type: "real_estate",
-        value: 9500000,
-        equityDebtTag: "equity",
       },
     ];
     const hLiabs = [
       {
-        name: "HDFC Home Loan",
-        type: "home_loan",
-        amount: Math.round(4250000 + i * 35000),
-      },
-      {
         name: "Credit Card",
         type: "credit_card",
-        amount: Math.round(45000 + (i % 2) * 12000),
+        amount: Math.round(18000 + (i % 2) * 5000),
       },
     ];
     const hTotalAssets = hAssets.reduce((s, a) => s + a.value, 0);
@@ -911,7 +883,7 @@ export async function seedDemo() {
 
     await db.insert(netWorthSnapshots).values({
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       snapshotDate: snapDate,
       totalAssets: hTotalAssets.toFixed(2),
       totalLiabilities: hTotalLiabs.toFixed(2),
@@ -921,44 +893,44 @@ export async function seedDemo() {
       notes: i === 0 ? "Latest monthly snapshot" : undefined,
     });
 
-    // Wife Snapshot
+    // Rori Snapshot
     const wAssets = [
       {
         name: "Mutual Funds",
         type: "mutual_fund",
-        value: Math.round(1480000 * factor),
+        value: Math.round(560000 * factor),
         equityDebtTag: "equity",
       },
       {
         name: "Fixed Deposit",
         type: "fixed_deposit",
-        value: 500000,
+        value: 300000,
         equityDebtTag: "debt",
       },
       {
         name: "Gold Bonds (SGB)",
         type: "other",
-        value: Math.round(620000 * factor),
+        value: Math.round(260000 * factor),
         equityDebtTag: "debt",
       },
       {
         name: "Savings Account",
         type: "savings_account",
-        value: Math.round(380000 * (1 + (i % 4) * 0.04)),
+        value: Math.round(180000 * (1 + (i % 4) * 0.04)),
         equityDebtTag: "cash",
       },
       {
         name: "PPF",
         type: "ppf",
-        value: Math.round(420000 * (1 - i * 0.02)),
+        value: Math.round(240000 * (1 - i * 0.02)),
         equityDebtTag: "debt",
       },
     ];
     const wLiabs = [
       {
-        name: "ICICI EV Car Loan",
+        name: "ICICI Car Loan",
         type: "car_loan",
-        amount: Math.round(620000 + i * 15000),
+        amount: Math.round(180000 + i * 8000),
       },
     ];
     const wTotalAssets = wAssets.reduce((s, a) => s + a.value, 0);
@@ -967,7 +939,7 @@ export async function seedDemo() {
 
     await db.insert(netWorthSnapshots).values({
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       snapshotDate: snapDate,
       totalAssets: wTotalAssets.toFixed(2),
       totalLiabilities: wTotalLiabs.toFixed(2),
@@ -982,19 +954,19 @@ export async function seedDemo() {
     "✅ Net worth assets, liabilities, and 12-month historical snapshots seeded",
   );
 
-  // 7. Salary Growth for Both (Husband and Wife)
+  // 7. Salary Growth for Both (Pran and Rori)
   console.log(
     "💼 Seeding Salary Sources and Revisions (Career & Hike Growth)...",
   );
 
-  // Husband - Source 1 (Past)
-  const [hSource1] = await db
+  // Pran - Source 1 (Past)
+  const [pSource1] = await db
     .insert(salarySources)
     .values({
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       companyName: "Acme Tech Solutions",
-      role: "Senior Software Engineer",
+      role: "Software Engineer",
       employmentType: "full_time",
       currency: "INR",
       startDate: new Date("2019-06-01"),
@@ -1006,56 +978,56 @@ export async function seedDemo() {
 
   await db.insert(salaryRevisions).values([
     {
-      salarySourceId: hSource1!.id,
+      salarySourceId: pSource1!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2019-06-01"),
-      annualCtc: "1200000.00",
-      baseSalary: "900000.00",
-      monthlyInHand: "85000.00",
-      variablePay: "150000.00",
+      annualCtc: "420000.00",
+      baseSalary: "340000.00",
+      monthlyInHand: "32000.00",
+      variablePay: "30000.00",
       stockGrant: "0.00",
       hikeType: "joining",
-      designation: "Software Engineer",
+      designation: "Associate Software Engineer",
       notes: "Campus / Lateral joining compensation",
     },
     {
-      salarySourceId: hSource1!.id,
+      salarySourceId: pSource1!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2020-04-01"),
-      annualCtc: "1380000.00",
-      baseSalary: "1035000.00",
-      monthlyInHand: "97000.00",
-      variablePay: "180000.00",
+      annualCtc: "480000.00",
+      baseSalary: "390000.00",
+      monthlyInHand: "36500.00",
+      variablePay: "35000.00",
       stockGrant: "0.00",
-      hikePercentage: "15.00",
+      hikePercentage: "14.29",
       hikeType: "annual_review",
-      designation: "Software Engineer II",
+      designation: "Software Engineer",
       notes: "Strong performance rating (Exceeds Expectations)",
     },
     {
-      salarySourceId: hSource1!.id,
+      salarySourceId: pSource1!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2021-04-01"),
-      annualCtc: "1700000.00",
-      baseSalary: "1250000.00",
-      monthlyInHand: "120000.00",
-      variablePay: "250000.00",
-      stockGrant: "100000.00",
-      hikePercentage: "23.19",
+      annualCtc: "560000.00",
+      baseSalary: "450000.00",
+      monthlyInHand: "42000.00",
+      variablePay: "45000.00",
+      stockGrant: "0.00",
+      hikePercentage: "16.67",
       hikeType: "promotion",
-      designation: "Senior Software Engineer",
-      notes: "Promoted to Senior Engineer with tech lead responsibilities",
+      designation: "Software Engineer II",
+      notes: "Promoted after leading the billing rewrite",
     },
   ]);
 
-  // Husband - Source 2 (Active)
-  const [hSource2] = await db
+  // Pran - Source 2 (Active)
+  const [pSource2] = await db
     .insert(salarySources)
     .values({
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       companyName: "CloudScale Systems",
-      role: "Principal Engineer",
+      role: "Senior Software Engineer",
       employmentType: "full_time",
       currency: "INR",
       startDate: new Date("2022-04-01"),
@@ -1066,83 +1038,83 @@ export async function seedDemo() {
 
   await db.insert(salaryRevisions).values([
     {
-      salarySourceId: hSource2!.id,
+      salarySourceId: pSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2022-04-01"),
-      annualCtc: "2400000.00",
-      baseSalary: "1700000.00",
-      monthlyInHand: "165000.00",
-      variablePay: "300000.00",
-      stockGrant: "200000.00",
-      hikePercentage: "41.18",
+      annualCtc: "700000.00",
+      baseSalary: "560000.00",
+      monthlyInHand: "52000.00",
+      variablePay: "60000.00",
+      stockGrant: "0.00",
+      hikePercentage: "25.00",
       hikeType: "joining",
-      designation: "Staff Software Engineer",
+      designation: "Software Engineer II",
       notes: "Job switch offer with equity component",
     },
     {
-      salarySourceId: hSource2!.id,
+      salarySourceId: pSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2023-04-01"),
-      annualCtc: "2750000.00",
-      baseSalary: "1950000.00",
-      monthlyInHand: "188000.00",
-      variablePay: "350000.00",
-      stockGrant: "300000.00",
-      hikePercentage: "14.58",
+      annualCtc: "760000.00",
+      baseSalary: "610000.00",
+      monthlyInHand: "56500.00",
+      variablePay: "65000.00",
+      stockGrant: "0.00",
+      hikePercentage: "8.57",
       hikeType: "annual_review",
-      designation: "Staff Software Engineer",
+      designation: "Software Engineer II",
       notes: "Annual merit appraisal",
     },
     {
-      salarySourceId: hSource2!.id,
+      salarySourceId: pSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2024-04-01"),
-      annualCtc: "3200000.00",
-      baseSalary: "2250000.00",
-      monthlyInHand: "215000.00",
-      variablePay: "400000.00",
-      stockGrant: "400000.00",
-      hikePercentage: "16.36",
+      annualCtc: "810000.00",
+      baseSalary: "650000.00",
+      monthlyInHand: "60000.00",
+      variablePay: "70000.00",
+      stockGrant: "0.00",
+      hikePercentage: "6.58",
       hikeType: "promotion",
-      designation: "Principal Engineer",
-      notes: "Promotion to Principal Engineer overseeing platform architecture",
+      designation: "Senior Software Engineer",
+      notes: "Promoted to Senior Software Engineer",
     },
     {
-      salarySourceId: hSource2!.id,
+      salarySourceId: pSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2025-04-01"),
-      annualCtc: "3650000.00",
-      baseSalary: "2550000.00",
-      monthlyInHand: "241000.00",
-      variablePay: "450000.00",
-      stockGrant: "500000.00",
-      hikePercentage: "14.06",
+      annualCtc: "860000.00",
+      baseSalary: "690000.00",
+      monthlyInHand: "63000.00",
+      variablePay: "75000.00",
+      stockGrant: "0.00",
+      hikePercentage: "6.17",
       hikeType: "annual_review",
-      designation: "Principal Engineer",
+      designation: "Senior Software Engineer",
       notes: "Annual merit appraisal",
     },
     {
-      salarySourceId: hSource2!.id,
+      salarySourceId: pSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2026-04-01"),
-      annualCtc: "4100000.00",
-      baseSalary: "2850000.00",
-      monthlyInHand: "262000.00",
-      variablePay: "500000.00",
-      stockGrant: "600000.00",
-      hikePercentage: "12.33",
+      annualCtc: "920000.00",
+      baseSalary: "740000.00",
+      monthlyInHand: "68000.00",
+      variablePay: "80000.00",
+      stockGrant: "0.00",
+      hikePercentage: "6.98",
       hikeType: "annual_review",
-      designation: "Principal Engineer",
+      designation: "Senior Software Engineer",
       notes: "Platform-wide impact award",
     },
   ]);
 
-  // Wife - Source 1 (Past)
-  const [wSource1] = await db
+  // Rori - Source 1 (Past)
+  const [rSource1] = await db
     .insert(salarySources)
     .values({
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       companyName: "DesignCraft Studios",
       role: "Product Designer",
       employmentType: "full_time",
@@ -1156,26 +1128,26 @@ export async function seedDemo() {
 
   await db.insert(salaryRevisions).values([
     {
-      salarySourceId: wSource1!.id,
+      salarySourceId: rSource1!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2020-01-15"),
-      annualCtc: "900000.00",
-      baseSalary: "750000.00",
-      monthlyInHand: "65000.00",
-      variablePay: "50000.00",
+      annualCtc: "360000.00",
+      baseSalary: "310000.00",
+      monthlyInHand: "28000.00",
+      variablePay: "15000.00",
       stockGrant: "0.00",
       hikeType: "joining",
       designation: "Associate Product Designer",
       notes: "Design studio onboarding",
     },
     {
-      salarySourceId: wSource1!.id,
+      salarySourceId: rSource1!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2021-04-01"),
-      annualCtc: "1050000.00",
-      baseSalary: "875000.00",
-      monthlyInHand: "75000.00",
-      variablePay: "75000.00",
+      annualCtc: "420000.00",
+      baseSalary: "360000.00",
+      monthlyInHand: "33000.00",
+      variablePay: "20000.00",
       stockGrant: "0.00",
       hikePercentage: "16.67",
       hikeType: "annual_review",
@@ -1184,14 +1156,14 @@ export async function seedDemo() {
     },
   ]);
 
-  // Wife - Source 2 (Active)
-  const [wSource2] = await db
+  // Rori - Source 2 (Active)
+  const [rSource2] = await db
     .insert(salarySources)
     .values({
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       companyName: "Fintech Innovations",
-      role: "Lead Product Designer",
+      role: "Senior Product Designer",
       employmentType: "full_time",
       currency: "INR",
       startDate: new Date("2022-09-01"),
@@ -1202,79 +1174,79 @@ export async function seedDemo() {
 
   await db.insert(salaryRevisions).values([
     {
-      salarySourceId: wSource2!.id,
+      salarySourceId: rSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2022-09-01"),
-      annualCtc: "1600000.00",
-      baseSalary: "1300000.00",
-      monthlyInHand: "112000.00",
-      variablePay: "150000.00",
+      annualCtc: "640000.00",
+      baseSalary: "540000.00",
+      monthlyInHand: "48000.00",
+      variablePay: "40000.00",
       stockGrant: "0.00",
       hikePercentage: "52.38",
       hikeType: "joining",
-      designation: "Senior Product Designer",
-      notes: "Switch to in-house fintech unicorn",
+      designation: "Product Designer II",
+      notes: "Switch to an in-house fintech team",
     },
     {
-      salarySourceId: wSource2!.id,
+      salarySourceId: rSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2023-04-01"),
-      annualCtc: "1850000.00",
-      baseSalary: "1500000.00",
-      monthlyInHand: "128000.00",
-      variablePay: "200000.00",
+      annualCtc: "700000.00",
+      baseSalary: "590000.00",
+      monthlyInHand: "51500.00",
+      variablePay: "45000.00",
       stockGrant: "0.00",
-      hikePercentage: "15.63",
+      hikePercentage: "9.38",
       hikeType: "annual_review",
-      designation: "Senior Product Designer",
+      designation: "Product Designer II",
       notes: "Top tier evaluation & app revamp leadership",
     },
     {
-      salarySourceId: wSource2!.id,
+      salarySourceId: rSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2024-04-01"),
-      annualCtc: "2200000.00",
-      baseSalary: "1750000.00",
-      monthlyInHand: "150000.00",
-      variablePay: "250000.00",
-      stockGrant: "100000.00",
-      hikePercentage: "18.92",
+      annualCtc: "740000.00",
+      baseSalary: "625000.00",
+      monthlyInHand: "54000.00",
+      variablePay: "50000.00",
+      stockGrant: "0.00",
+      hikePercentage: "5.71",
       hikeType: "promotion",
-      designation: "Lead Product Designer",
-      notes: "Promoted to Lead Product Designer leading a team of 4 designers",
+      designation: "Senior Product Designer",
+      notes: "Promoted to Senior Product Designer",
     },
     {
-      salarySourceId: wSource2!.id,
+      salarySourceId: rSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2025-04-01"),
-      annualCtc: "2500000.00",
-      baseSalary: "2000000.00",
-      monthlyInHand: "172000.00",
-      variablePay: "300000.00",
-      stockGrant: "150000.00",
-      hikePercentage: "13.64",
+      annualCtc: "780000.00",
+      baseSalary: "660000.00",
+      monthlyInHand: "56000.00",
+      variablePay: "55000.00",
+      stockGrant: "0.00",
+      hikePercentage: "5.41",
       hikeType: "annual_review",
-      designation: "Lead Product Designer",
+      designation: "Senior Product Designer",
       notes: "Design system rollout",
     },
     {
-      salarySourceId: wSource2!.id,
+      salarySourceId: rSource2!.id,
       userId: demoUser.id,
       effectiveDate: new Date("2026-04-01"),
-      annualCtc: "2850000.00",
-      baseSalary: "2250000.00",
-      monthlyInHand: "188000.00",
-      variablePay: "350000.00",
-      stockGrant: "200000.00",
-      hikePercentage: "14.00",
+      annualCtc: "820000.00",
+      baseSalary: "695000.00",
+      monthlyInHand: "59000.00",
+      variablePay: "60000.00",
+      stockGrant: "0.00",
+      hikePercentage: "5.13",
       hikeType: "annual_review",
-      designation: "Lead Product Designer",
+      designation: "Senior Product Designer",
       notes: "Annual increment",
     },
   ]);
 
   console.log(
-    "✅ Salary sources and revisions created for both Husband and Wife",
+    "✅ Salary sources and revisions created for both Pran and Rori",
   );
 
   // 8. Income Tax Filing History for Both (Financial Year Incomes)
@@ -1282,136 +1254,136 @@ export async function seedDemo() {
     "📑 Seeding Income Tax Filing History (FY 2020-21 through FY 2025-26)...",
   );
 
-  // Husband Tax Filing History
+  // Pran Tax Filing History
   await db.insert(financialYearIncomes).values([
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       financialYear: "FY 2020-21",
-      grossIncome: "1350000.00",
-      taxPaid: "185000.00",
-      netIncome: "1165000.00",
-      breakdown: { salary: 1300000, investments: 50000 },
+      grossIncome: "450000.00",
+      taxPaid: "2400.00",
+      netIncome: "447600.00",
+      breakdown: { salary: 440000, investments: 10000 },
       notes: "ITR-1 filed. Old tax regime with 80C deductions.",
     },
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       financialYear: "FY 2021-22",
-      grossIncome: "1720000.00",
-      taxPaid: "275000.00",
-      netIncome: "1445000.00",
-      breakdown: { salary: 1650000, investments: 70000 },
-      notes: "ITR-2 filed. HRA, home loan interest, and 80C claimed.",
+      grossIncome: "540000.00",
+      taxPaid: "12500.00",
+      netIncome: "527500.00",
+      breakdown: { salary: 525000, investments: 15000 },
+      notes: "ITR-1 filed. HRA and 80C claimed.",
     },
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       financialYear: "FY 2022-23",
-      grossIncome: "2480000.00",
-      taxPaid: "490000.00",
-      netIncome: "1990000.00",
-      breakdown: { salary: 2350000, bonus: 80000, investments: 50000 },
-      notes: "ITR-2 filed. Switched to CloudScale Systems with joining bonus.",
+      grossIncome: "720000.00",
+      taxPaid: "34000.00",
+      netIncome: "686000.00",
+      breakdown: { salary: 690000, bonus: 20000, investments: 10000 },
+      notes: "ITR-2 filed. Switched to CloudScale Systems.",
     },
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       financialYear: "FY 2023-24",
-      grossIncome: "2850000.00",
-      taxPaid: "580000.00",
-      netIncome: "2270000.00",
-      breakdown: { salary: 2680000, investments: 120000, freelance: 50000 },
+      grossIncome: "780000.00",
+      taxPaid: "31000.00",
+      netIncome: "749000.00",
+      breakdown: { salary: 745000, investments: 25000, freelance: 10000 },
       notes: "ITR-2 verified. Transitioned to New Tax Regime.",
     },
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       financialYear: "FY 2024-25",
-      grossIncome: "3320000.00",
-      taxPaid: "695000.00",
-      netIncome: "2625000.00",
-      breakdown: { salary: 3100000, bonus: 150000, investments: 70000 },
+      grossIncome: "840000.00",
+      taxPaid: "28000.00",
+      netIncome: "812000.00",
+      breakdown: { salary: 800000, bonus: 25000, investments: 15000 },
       notes: "FY 2024-25 with advance tax and TDS reconciled.",
     },
     {
       userId: demoUser.id,
-      ownerId: husbandOwner.id,
+      ownerId: pranOwner.id,
       financialYear: "FY 2025-26",
-      grossIncome: "3780000.00",
-      taxPaid: "815000.00",
-      netIncome: "2965000.00",
-      breakdown: { salary: 3690000, investments: 90000 },
-      notes: "ITR-2 filed under New Tax Regime.",
+      grossIncome: "890000.00",
+      taxPaid: "2400.00",
+      netIncome: "887600.00",
+      breakdown: { salary: 870000, investments: 20000 },
+      notes: "ITR-2 filed. Nil income tax after rebate; professional tax only.",
     },
   ]);
 
-  // Wife Tax Filing History
+  // Rori Tax Filing History
   await db.insert(financialYearIncomes).values([
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       financialYear: "FY 2020-21",
-      grossIncome: "920000.00",
-      taxPaid: "95000.00",
-      netIncome: "825000.00",
-      breakdown: { salary: 900000, investments: 20000 },
+      grossIncome: "355000.00",
+      taxPaid: "2400.00",
+      netIncome: "352600.00",
+      breakdown: { salary: 350000, investments: 5000 },
       notes: "ITR-1 filed. DesignCraft Studios.",
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       financialYear: "FY 2021-22",
-      grossIncome: "1080000.00",
-      taxPaid: "125000.00",
-      netIncome: "955000.00",
-      breakdown: { salary: 1040000, investments: 40000 },
+      grossIncome: "420000.00",
+      taxPaid: "2400.00",
+      netIncome: "417600.00",
+      breakdown: { salary: 410000, investments: 10000 },
       notes: "ITR-1 filed. 80C PPF deductions utilized.",
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       financialYear: "FY 2022-23",
-      grossIncome: "1540000.00",
-      taxPaid: "235000.00",
-      netIncome: "1305000.00",
-      breakdown: { salary: 1480000, freelance: 60000 },
+      grossIncome: "580000.00",
+      taxPaid: "18000.00",
+      netIncome: "562000.00",
+      breakdown: { salary: 550000, freelance: 30000 },
       notes:
         "ITR-2 filed. Joined Fintech Innovations with freelance UI projects.",
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       financialYear: "FY 2023-24",
-      grossIncome: "1910000.00",
-      taxPaid: "330000.00",
-      netIncome: "1580000.00",
-      breakdown: { salary: 1820000, investments: 90000 },
+      grossIncome: "710000.00",
+      taxPaid: "28000.00",
+      netIncome: "682000.00",
+      breakdown: { salary: 690000, investments: 20000 },
       notes: "ITR-1 filed under New Tax Regime.",
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       financialYear: "FY 2024-25",
-      grossIncome: "2280000.00",
-      taxPaid: "415000.00",
-      netIncome: "1865000.00",
-      breakdown: { salary: 2150000, investments: 80000, freelance: 50000 },
+      grossIncome: "750000.00",
+      taxPaid: "24000.00",
+      netIncome: "726000.00",
+      breakdown: { salary: 715000, investments: 20000, freelance: 15000 },
       notes: "FY with promotion compensation.",
     },
     {
       userId: demoUser.id,
-      ownerId: wifeOwner.id,
+      ownerId: roriOwner.id,
       financialYear: "FY 2025-26",
-      grossIncome: "2610000.00",
-      taxPaid: "490000.00",
-      netIncome: "2120000.00",
-      breakdown: { salary: 2510000, investments: 100000 },
-      notes: "ITR-2 filed under New Tax Regime.",
+      grossIncome: "790000.00",
+      taxPaid: "2400.00",
+      netIncome: "787600.00",
+      breakdown: { salary: 765000, investments: 25000 },
+      notes: "ITR-2 filed. Nil income tax after rebate; professional tax only.",
     },
   ]);
 
-  console.log("✅ Income tax filing history seeded for both Husband and Wife");
+  console.log("✅ Income tax filing history seeded for both Pran and Rori");
 
   // Print Summary
   console.log(
@@ -1421,7 +1393,7 @@ export async function seedDemo() {
   console.log("=============================================================");
   console.log(`👤 Verified User:     ${demoEmail}`);
   console.log(`🔑 Password:          ${demoPassword}`);
-  console.log(`👥 Household Owners:  Husband (indigo, default), Wife (rose)`);
+  console.log(`👥 Household Owners:  Pran (indigo, default), Rori (rose)`);
   console.log(
     `🏦 Financial Accounts: 3 accounts (HDFC, ICICI Card, SBI Joint)`,
   );
@@ -1430,7 +1402,7 @@ export async function seedDemo() {
     `💳 Transactions:      ${totalTxnCount} transactions with category & owner splits`,
   );
   console.log(
-    `📈 Net Worth Assets:  10 assets + 3 liabilities + 12 monthly snapshots for both`,
+    `📈 Net Worth Assets:  9 assets + 2 liabilities + 12 monthly snapshots for both`,
   );
   console.log(
     `💼 Salary Growth:     4 salary sources + 15 revisions with hikes & promotions`,
