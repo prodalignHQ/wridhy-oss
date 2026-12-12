@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { toast } from 'sonner'
 import {
   Plus, Trash2, Edit2, Lock, ArrowRight, Search,
@@ -24,6 +24,7 @@ import {
   Popover, PopoverContent, PopoverTrigger
 } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
+import { CategoryPicker, type PickerCategory } from '@/components/transactions/category-picker'
 import { apiClient } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -292,22 +293,7 @@ export default function RulesPage() {
   const [formPriority, setFormPriority] = useState(100)
   const [preview, setPreview] = useState<PreviewResult | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
-  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
   const [priorityPopoverOpen, setPriorityPopoverOpen] = useState(false)
-  const [selectCreatedCategoryForRule, setSelectCreatedCategoryForRule] = useState(false)
-  const [categorySearchQuery, setCategorySearchQuery] = useState('')
-  const categorySearchInputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (categoryPickerOpen) {
-      const id = requestAnimationFrame(() => {
-        categorySearchInputRef.current?.focus({ preventScroll: true })
-      })
-      return () => cancelAnimationFrame(id)
-    } else {
-      setCategorySearchQuery('')
-    }
-  }, [categoryPickerOpen])
 
   const fetchData = useCallback(async () => {
     try {
@@ -443,10 +429,6 @@ export default function RulesPage() {
       setCategoryName('')
       setCategoryType('expense')
       setCategoryDialogOpen(false)
-      if (selectCreatedCategoryForRule && created?.id) {
-        setFormCategoryId(created.id)
-        setSelectCreatedCategoryForRule(false)
-      }
       await fetchData()
     } catch (err) {
       console.error('Failed to create category:', err)
@@ -573,10 +555,6 @@ export default function RulesPage() {
   }
 
   const selectedCategory = categories.find(c => c.id === formCategoryId)
-
-  const filteredFormCategories = categories.filter((cat) =>
-    cat.name.toLowerCase().includes(categorySearchQuery.toLowerCase())
-  )
 
   if (loading) {
     return (
@@ -745,7 +723,6 @@ export default function RulesPage() {
         setDialogOpen(open)
         if (!open) {
           setEditingRule(null)
-          setCategoryPickerOpen(false)
           setPriorityPopoverOpen(false)
         }
       }}>
@@ -827,118 +804,49 @@ export default function RulesPage() {
               {/* Then Assign Category */}
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground block">Then Assign Category</label>
-                <Popover open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
-                  <PopoverTrigger
-                    type="button"
-                    className="w-full flex h-10 items-center justify-between rounded-md border border-border bg-surface-container-lowest/80 dark:bg-background/70 px-3 py-2 text-sm text-foreground/90 shadow-xs hover:bg-muted/60 focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                  >
-                    {selectedCategory ? (
-                      <span className="flex items-center gap-2 truncate">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: selectedCategory.color }}
-                        />
-                        <span className="truncate">{selectedCategory.name}</span>
-                        {selectedCategory.type && selectedCategory.type !== 'expense' && (
-                          <span className={cn(
-                            "text-[9px] px-1 py-0.2 rounded font-medium uppercase ml-1",
-                            getCategoryTypeBadgeClass(selectedCategory.type)
-                          )}>
-                            {selectedCategory.type === 'investment' ? 'Invest' : selectedCategory.type}
-                          </span>
-                        )}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">Select Category</span>
-                    )}
-                    <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 opacity-70 ml-2" />
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-(--anchor-width) min-w-[260px] p-2 bg-card border-border shadow-lg"
-                    align="start"
-                    side="bottom"
-                    sideOffset={4}
-                  >
-                    <div className="relative mb-2">
-                      <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-                      <Input
-                        ref={categorySearchInputRef}
-                        placeholder="Search categories..."
-                        value={categorySearchQuery}
-                        onChange={(e) => setCategorySearchQuery(e.target.value)}
-                        className="pl-8 h-8 bg-muted border-border text-xs text-foreground/90"
-                      />
-                    </div>
-                    <div className="max-h-56 overflow-y-auto space-y-0.5">
-                      {filteredFormCategories.map((cat) => {
-                        const isSelected = cat.id === formCategoryId
-                        return (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            onClick={() => {
-                              setFormCategoryId(cat.id)
-                              setCategoryPickerOpen(false)
-                            }}
-                            className={cn(
-                              "w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors text-left cursor-pointer",
-                              isSelected
-                                ? "bg-primary/10 text-primary font-medium"
-                                : "hover:bg-muted text-foreground/90"
-                            )}
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span
-                                className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: cat.color }}
-                              />
-                              <span className="truncate">{cat.name}</span>
-                              {cat.type && cat.type !== 'expense' && (
-                                <span className={cn(
-                                  "text-[9px] px-1 py-0.2 rounded font-medium uppercase",
-                                  getCategoryTypeBadgeClass(cat.type)
-                                )}>
-                                  {cat.type === 'investment' ? 'Invest' : cat.type}
-                                </span>
+                <CategoryPicker
+                  categoryId={formCategoryId || null}
+                  category={selectedCategory ?? null}
+                  categories={categories}
+                  allowUncategorized={false}
+                  popoverClassName="w-(--anchor-width) min-w-[280px] shadow-lg"
+                  triggerClassName="w-full flex h-10 items-center justify-between rounded-md border border-border bg-surface-container-lowest/80 dark:bg-background/70 px-3 py-2 text-sm text-foreground/90 shadow-xs hover:bg-muted/60 focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                  trigger={
+                    <>
+                      {selectedCategory ? (
+                        <span className="flex items-center gap-2 truncate">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: selectedCategory.color }}
+                          />
+                          <span className="truncate">{selectedCategory.name}</span>
+                          {selectedCategory.type && selectedCategory.type !== 'expense' && (
+                            <span
+                              className={cn(
+                                'text-[9px] px-1 py-0.2 rounded font-medium uppercase ml-1',
+                                getCategoryTypeBadgeClass(selectedCategory.type)
                               )}
-                            </div>
-                            {isSelected && (
-                              <Check className="w-3.5 h-3.5 text-primary shrink-0 ml-2" />
-                            )}
-                          </button>
-                        )
-                      })}
-                      {filteredFormCategories.length === 0 && !categorySearchQuery.trim() && (
-                        <p className="text-xs text-muted-foreground text-center py-4">
-                          No categories found
-                        </p>
-                      )}
-                    </div>
-                    {categorySearchQuery.trim() &&
-                      !categories.some(
-                        (c) => c.name.trim().toLowerCase() === categorySearchQuery.trim().toLowerCase()
-                      ) && (
-                        <div className="pt-1.5 mt-1.5 border-t border-border">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCategoryName(categorySearchQuery.trim())
-                              setCategoryType('expense')
-                              setSelectCreatedCategoryForRule(true)
-                              setCategoryPickerOpen(false)
-                              setCategoryDialogOpen(true)
-                            }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-primary hover:bg-primary/10 transition-colors text-left cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">
-                              Create &ldquo;{categorySearchQuery.trim()}&rdquo;
+                            >
+                              {selectedCategory.type === 'investment' ? 'Invest' : selectedCategory.type}
                             </span>
-                          </button>
-                        </div>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">Select Category</span>
                       )}
-                  </PopoverContent>
-                </Popover>
+                      <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 opacity-70 ml-2" />
+                    </>
+                  }
+                  onUpdate={(categoryId) => {
+                    if (categoryId) setFormCategoryId(categoryId)
+                  }}
+                  onCategoryCreated={(created: PickerCategory) => {
+                    setCategories((prev) => {
+                      if (prev.some((c) => c.id === created.id)) return prev
+                      return [...prev, { ...created, isSystem: Boolean(created.isSystem) }]
+                    })
+                  }}
+                />
               </div>
             </div>
 
@@ -1115,12 +1023,7 @@ export default function RulesPage() {
       {/* Category Dialog */}
       <Dialog
         open={categoryDialogOpen}
-        onOpenChange={(open) => {
-          setCategoryDialogOpen(open)
-          if (!open) {
-            setSelectCreatedCategoryForRule(false)
-          }
-        }}
+        onOpenChange={setCategoryDialogOpen}
       >
         <DialogContent className="sm:max-w-[520px] grid-cols-[minmax(0,1fr)] overflow-hidden bg-card border-border text-foreground p-6 gap-5">
           <DialogHeader className="pb-4 border-b border-border -mx-6 px-6">

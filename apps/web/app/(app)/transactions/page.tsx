@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   RefreshCw,
   Loader2,
   Zap,
@@ -667,34 +668,67 @@ export default function TransactionsPage() {
           </Popover>
 
           {/* Category filter */}
-          <Select
-            value={filters.categoryId ?? 'all'}
-            onValueChange={(val) =>
+          <CategoryPicker
+            categoryId={
+              filters.categoryId && filters.categoryId !== 'all' && filters.categoryId !== 'uncategorized'
+                ? filters.categoryId
+                : null
+            }
+            category={
+              filters.categoryId && filters.categoryId !== 'all' && filters.categoryId !== 'uncategorized'
+                ? categories.find((c) => c.id === filters.categoryId) ?? null
+                : null
+            }
+            categories={categories}
+            topOption={{
+              label: 'All Categories',
+              selected: !filters.categoryId || filters.categoryId === 'all',
+              onSelect: () => setFilters({ categoryId: undefined, page: 1 }),
+            }}
+            allowCreate={false}
+            triggerClassName={cn(
+              'w-[165px] flex items-center justify-between rounded-xl border border-border bg-background/70 hover:bg-background px-3 text-xs h-9',
+              filters.categoryId && filters.categoryId !== 'all'
+                ? 'text-foreground border-primary/40'
+                : 'text-foreground/85'
+            )}
+            trigger={
+              <>
+                <span className="flex items-center gap-2 truncate">
+                  {filters.categoryId === 'uncategorized' ? (
+                    <>
+                      <span className="w-2 h-2 rounded-full bg-muted-foreground/60 shrink-0" />
+                      <span className="truncate">Uncategorized</span>
+                    </>
+                  ) : filters.categoryId && filters.categoryId !== 'all' ? (
+                    (() => {
+                      const activeCat = categories.find((c) => c.id === filters.categoryId)
+                      return activeCat ? (
+                        <>
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: activeCat.color }}
+                          />
+                          <span className="truncate">{activeCat.name}</span>
+                        </>
+                      ) : (
+                        <span className="truncate">Category</span>
+                      )
+                    })()
+                  ) : (
+                    <span className="truncate">All Categories</span>
+                  )}
+                </span>
+                <ChevronDown size={14} className="text-muted-foreground shrink-0 opacity-70 ml-1" />
+              </>
+            }
+            onUpdate={(categoryId) => {
               setFilters({
-                categoryId: val === 'all' || !val ? undefined : val,
+                categoryId: categoryId ?? 'uncategorized',
                 page: 1,
               })
-            }
-          >
-            <SelectTrigger className="w-[155px] rounded-xl border-border bg-background/70 text-foreground/85 text-xs h-9">
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent className="border-border bg-card">
-              <SelectItem value="all">All Categories</SelectItem>
-              <SelectItem value="uncategorized">Uncategorized</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: c.color }}
-                    />
-                    {c.name}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            }}
+          />
 
           {/* Account filter */}
           <Select
@@ -1057,6 +1091,7 @@ export default function TransactionsPage() {
                     <CategoryPicker
                       categoryId={txn.categoryId}
                       category={txn.category}
+                      categories={categories}
                       onUpdate={(categoryId) => handleCategoryUpdate(txn.id, categoryId)}
                       onCategoryCreated={handleCategoryCreated}
                     />

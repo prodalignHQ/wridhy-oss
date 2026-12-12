@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
-import { Plus, Loader2, ArrowLeft } from 'lucide-react'
+import { Plus, Loader2, ArrowLeft, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Input } from '@/components/ui/input'
@@ -40,18 +40,40 @@ const CATEGORY_TYPES: Array<{ value: 'expense' | 'investment' | 'income' | 'tran
 interface CategoryPickerProps {
   categoryId: string | null
   category: { id: string | null; name: string; color?: string | null; type?: string | null } | null
-  onUpdate: (categoryId: string | null) => Promise<void>
+  categories?: PickerCategory[]
+  onUpdate: (categoryId: string | null) => Promise<void> | void
   onCategoryCreated?: (category: PickerCategory) => void
+  allowUncategorized?: boolean
+  topOption?: {
+    label: string
+    selected: boolean
+    onSelect: () => void
+  }
+  allowCreate?: boolean
+  trigger?: React.ReactNode
+  triggerClassName?: string
+  popoverClassName?: string
+  align?: 'start' | 'center' | 'end'
+  showCheckmark?: boolean
 }
 
 export function CategoryPicker({
   categoryId,
   category,
+  categories: providedCategories,
   onUpdate,
   onCategoryCreated,
+  allowUncategorized = true,
+  topOption,
+  allowCreate = true,
+  trigger,
+  triggerClassName,
+  popoverClassName,
+  align = 'start',
+  showCheckmark = true,
 }: CategoryPickerProps) {
   const [open, setOpen] = useState(false)
-  const [categories, setCategories] = useState<PickerCategory[]>([])
+  const [fetchedCategories, setFetchedCategories] = useState<PickerCategory[]>([])
   const [search, setSearch] = useState('')
   const [typeTab, setTypeTab] = useState<'all' | 'expense' | 'investment' | 'income' | 'transfer'>('all')
 
@@ -62,14 +84,18 @@ export function CategoryPicker({
   const [newColor, setNewColor] = useState('#6366f1')
   const [creating, setCreating] = useState(false)
 
+  const categories = providedCategories ?? fetchedCategories
+
   useEffect(() => {
     if (open) {
-      apiClient.fetch<PickerCategory[]>('/v1/categories').then(setCategories).catch(console.error)
+      if (!providedCategories) {
+        apiClient.fetch<PickerCategory[]>('/v1/categories').then(setFetchedCategories).catch(console.error)
+      }
     } else {
       setIsCreating(false)
       setSearch('')
     }
-  }, [open])
+  }, [open, providedCategories])
 
   const filtered = categories.filter((item) => {
     const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase())
@@ -111,7 +137,7 @@ export function CategoryPicker({
           icon: null,
         }),
       })
-      setCategories((prev) => [...prev, created])
+      setFetchedCategories((prev) => [...prev, created])
       onCategoryCreated?.(created)
       toast.success(`Category "${created.name}" created`)
       setOpen(false)
@@ -145,8 +171,17 @@ export function CategoryPicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="cursor-pointer hover:opacity-85 transition-opacity text-left">
-        {category ? (
+      <PopoverTrigger
+        type="button"
+        className={cn(
+          'cursor-pointer transition-opacity text-left',
+          !trigger && 'hover:opacity-85',
+          triggerClassName
+        )}
+      >
+        {trigger ? (
+          trigger
+        ) : category ? (
           <div className="flex items-center gap-1.5">
             <CategoryBadge name={category.name} color={category.color ?? '#6366f1'} />
             {category.type && category.type !== 'expense' && (
@@ -171,7 +206,7 @@ export function CategoryPicker({
           </span>
         )}
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-2.5 bg-card border-border" align="start">
+      <PopoverContent className={cn('w-72 p-2.5 bg-card border-border', popoverClassName)} align={align}>
         {isCreating ? (
           <form onSubmit={(e) => void handleCreateCategory(e)} className="space-y-2.5">
             <div className="flex items-center gap-1.5">
@@ -195,17 +230,17 @@ export function CategoryPicker({
               disabled={creating}
             />
 
-            <div className="grid grid-cols-4 gap-1 p-0.5 bg-muted/60 rounded-md text-[11px]">
+            <div className="grid grid-cols-4 gap-1 p-1 bg-muted/70 rounded-lg text-[11px] border border-border/50">
               {CATEGORY_TYPES.map((t) => (
                 <button
                   key={t.value}
                   type="button"
                   onClick={() => setNewType(t.value)}
                   className={cn(
-                    'py-1 px-1 rounded transition-colors text-center font-medium cursor-pointer',
+                    'py-1.5 px-1 rounded-md transition-colors text-center font-medium cursor-pointer',
                     newType === t.value
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
                   )}
                 >
                   {t.label}
@@ -306,67 +341,107 @@ export function CategoryPicker({
             </div>
 
             <div className="max-h-52 overflow-y-auto space-y-0.5">
-              <button
-                type="button"
-                onClick={() => void handleSelect(null)}
-                className="w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted rounded transition-colors cursor-pointer"
-              >
-                — Uncategorized
-              </button>
-              {filtered.map((item) => (
+              {topOption && (
                 <button
-                  key={item.id}
                   type="button"
-                  onClick={() => void handleSelect(item)}
+                  onClick={() => {
+                    setOpen(false)
+                    topOption.onSelect()
+                  }}
                   className={cn(
                     'w-full text-left flex items-center justify-between px-2 py-1.5 text-xs rounded transition-colors cursor-pointer',
-                    categoryId === item.id
-                      ? 'bg-muted text-foreground'
+                    topOption.selected
+                      ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground/80 hover:bg-muted'
                   )}
                 >
-                  <div className="flex items-center gap-2 truncate">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="truncate">{item.name}</span>
-                  </div>
-                  {item.type && item.type !== 'expense' && (
-                    <span
-                      className={cn(
-                        'text-[9px] px-1 py-0.2 rounded font-medium uppercase shrink-0',
-                        item.type === 'investment'
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                          : item.type === 'income'
-                            ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                            : 'bg-purple-500/15 text-purple-700 dark:text-purple-300'
-                      )}
-                    >
-                      {item.type}
-                    </span>
+                  <span>{topOption.label}</span>
+                  {showCheckmark && topOption.selected && (
+                    <Check className="w-3.5 h-3.5 text-primary shrink-0" />
                   )}
                 </button>
-              ))}
+              )}
+              {allowUncategorized && (
+                <button
+                  type="button"
+                  onClick={() => void handleSelect(null)}
+                  className={cn(
+                    'w-full text-left flex items-center justify-between px-2 py-1.5 text-xs rounded transition-colors cursor-pointer',
+                    !topOption?.selected && categoryId === null
+                      ? 'bg-muted text-foreground font-medium'
+                      : 'text-muted-foreground hover:bg-muted'
+                  )}
+                >
+                  <span>— Uncategorized</span>
+                  {showCheckmark && !topOption?.selected && categoryId === null && (
+                    <Check className="w-3.5 h-3.5 text-primary shrink-0" />
+                  )}
+                </button>
+              )}
+              {filtered.map((item) => {
+                const isSelected = !topOption?.selected && categoryId === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => void handleSelect(item)}
+                    className={cn(
+                      'w-full text-left flex items-center justify-between px-2 py-1.5 text-xs rounded transition-colors cursor-pointer',
+                      isSelected
+                        ? 'bg-muted text-foreground font-medium'
+                        : 'text-foreground/80 hover:bg-muted'
+                    )}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="truncate">{item.name}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {item.type && item.type !== 'expense' && (
+                        <span
+                          className={cn(
+                            'text-[9px] px-1 py-0.2 rounded font-medium uppercase',
+                            item.type === 'investment'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : item.type === 'income'
+                                ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                                : 'bg-purple-500/15 text-purple-700 dark:text-purple-300'
+                          )}
+                        >
+                          {item.type}
+                        </span>
+                      )}
+                      {showCheckmark && isSelected && (
+                        <Check className="w-3.5 h-3.5 text-primary" />
+                      )}
+                    </div>
+                  </button>
+                )
+              })}
               {filtered.length === 0 && !trimmedSearch && (
                 <p className="text-xs text-muted-foreground/70 px-2 py-2">No categories found</p>
               )}
             </div>
 
-            <div className="mt-1.5 pt-1.5 border-t border-border/60">
-              <button
-                type="button"
-                onClick={() => openCreateForm(hasExactMatch ? '' : trimmedSearch)}
-                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-primary hover:bg-muted rounded transition-colors cursor-pointer"
-              >
-                <Plus size={13} />
-                {trimmedSearch && !hasExactMatch ? (
-                  <span className="truncate">Create &ldquo;{trimmedSearch}&rdquo;</span>
-                ) : (
-                  <span>New category</span>
-                )}
-              </button>
-            </div>
+            {allowCreate && (
+              <div className="mt-1.5 pt-1.5 border-t border-border/60">
+                <button
+                  type="button"
+                  onClick={() => openCreateForm(hasExactMatch ? '' : trimmedSearch)}
+                  className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-primary hover:bg-muted rounded transition-colors cursor-pointer"
+                >
+                  <Plus size={13} />
+                  {trimmedSearch && !hasExactMatch ? (
+                    <span className="truncate">Create &ldquo;{trimmedSearch}&rdquo;</span>
+                  ) : (
+                    <span>New category</span>
+                  )}
+                </button>
+              </div>
+            )}
           </>
         )}
       </PopoverContent>
