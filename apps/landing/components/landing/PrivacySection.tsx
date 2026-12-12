@@ -24,12 +24,12 @@ export default function PrivacySection() {
     docker: {
       title: "2. Docker Compose",
       description: "Run containerized with PostgreSQL or SQLite on your home server or homelab.",
-      command: `git clone https://github.com/prodalignHQ/wridhy-oss.git\ncd nuffmoney\ndocker compose up -d\n# Running at http://localhost:3000`,
+      command: `git clone https://github.com/prodalignHQ/wridhy-oss.git\ncd wridhy-oss\ndocker compose up -d\n# Running at http://localhost:3000`,
     },
     source: {
       title: "3. Clone the Source",
       description: "Full TypeScript source code with pnpm, Next.js, and Hono. Fully inspectable.",
-      command: `git clone https://github.com/prodalignHQ/wridhy-oss.git\ncd nuffmoney\npnpm install\npnpm dev`,
+      command: `git clone https://github.com/prodalignHQ/wridhy-oss.git\ncd wridhy-oss\npnpm install\npnpm dev`,
     },
   }
 

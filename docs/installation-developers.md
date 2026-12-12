@@ -1,6 +1,6 @@
 # Developer Setup & Installation Guide
 
-This guide walks through configuring, bootstrapping, and developing with MoMoney locally.
+This guide walks through configuring, bootstrapping, and developing with Wridhy locally.
 
 ---
 
@@ -18,8 +18,8 @@ Ensure the following tools are installed on your machine:
 ## 2. Clone and Install Dependencies
 
 ```bash
-git clone https://github.com/prodalignHQ/wridhy-oss.git momoney
-cd momoney
+git clone https://github.com/prodalignHQ/wridhy-oss.git wridhy
+cd wridhy
 pnpm install
 ```
 
@@ -27,10 +27,10 @@ pnpm install
 
 ## 3. Database Bootstrapping Options
 
-MoMoney supports two database engines via **Drizzle ORM**:
+Wridhy supports two database engines via **Drizzle ORM**:
 
 1. **SQLite** (Fastest local setup, zero dependencies, used by standalone binary)
-2. **PostgreSQL** (Multi-tenant commercial deployment setup)
+2. **PostgreSQL** (self-hosted server setup)
 
 ---
 
@@ -49,14 +49,14 @@ With SQLite, you do **not** need Docker or a running PostgreSQL instance. The sc
    BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
    ```
 
-   _(Optional: If you want to specify a custom database location, add `DATABASE_URL=file:./momoney.db` or `SQLITE_DB_PATH=~/.momoney/momoney.db`)_.
+   _(Optional: If you want to specify a custom database location, add `DATABASE_URL=file:./wridhy.db` or `SQLITE_DB_PATH=~/.wridhy/wridhy.db`)_.
 
 2. **Automatic Bootstrap:**
    When the API server starts up with `DB_DIALECT=sqlite`, it automatically:
-   - Creates the database file at `~/.momoney/momoney.db` (or custom path).
+   - Creates the database file at `~/.wridhy/wridhy.db` (or custom path).
    - Enables WAL mode and foreign key constraints.
    - Executes raw DDL (`sqlite-init.ts`) to create all 19 tables and performance indexes.
-   - Seeds the default local user (`local@momoney.internal`), default owner (`Self`), and 12 standard system expense/income categories.
+   - Seeds the default local user (`local@wridhy.internal`), default owner (`Self`), and 12 standard system expense/income categories.
 
 3. **Start the Dev Servers:**
    ```bash
@@ -65,7 +65,7 @@ With SQLite, you do **not** need Docker or a running PostgreSQL instance. The sc
 
 ---
 
-### Option B: PostgreSQL Database (Commercial / Hosted Architecture)
+### Option B: PostgreSQL Database (Self-Hosted Server)
 
 1. **Start the PostgreSQL Container:**
    Start the local PostgreSQL database using the included Docker Compose configuration:
@@ -90,24 +90,24 @@ With SQLite, you do **not** need Docker or a running PostgreSQL instance. The sc
    Push the schema to create all tables (including Better Auth tables):
 
    ```bash
-   pnpm --filter @momoney/db exec drizzle-kit push
+   pnpm --filter @wridhy/db exec drizzle-kit push
    ```
 
    > **Note:** `drizzle-kit push` is interactive. To run non-interactively in CI or scripts:
    >
    > ```bash
-   > yes | pnpm --filter @momoney/db exec drizzle-kit push
+   > yes | pnpm --filter @wridhy/db exec drizzle-kit push
    > ```
 
 4. **Seed the Database:**
    - **Basic System Seed** (standard categories, rules, and merchants):
      ```bash
-     pnpm --filter @momoney/db run db:seed
+     pnpm --filter @wridhy/db run db:seed
      ```
    - **Rich Demo Dataset** (verified user, transactions, statements, Husband & Wife owners, net worth snapshots, salary progression, tax history):
      ```bash
-     pnpm --filter @momoney/db run db:seed-demo
-     # Log in with demo@momoney.io / password123
+     pnpm --filter @wridhy/db run db:seed-demo
+     # Log in with demo@wridhy.io / password123
      ```
 
 5. **Start the Dev Servers:**
@@ -211,7 +211,7 @@ docker run -d \
 
 ### Running with Docker Compose (Wridhy + PostgreSQL):
 
-The included [`docker-compose.yml`](file:///Users/rohanmallya/Development/prodalign/momoney-oss/docker-compose.yml) starts both PostgreSQL and Wridhy together:
+The included [`docker-compose.yml`](../docker-compose.yml) starts both PostgreSQL and Wridhy together:
 
 ```bash
 docker compose up -d

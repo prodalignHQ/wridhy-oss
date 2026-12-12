@@ -1,12 +1,12 @@
 import { Hono } from 'hono'
-import { db, isSqlite } from '@momoney/db'
+import { db, isSqlite } from '@wridhy/db'
 import {
   transactions,
   transactionOwners,
   owners,
   categories,
   financialAccounts,
-} from '@momoney/db'
+} from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, or, ilike, like, gte, lte, inArray, notInArray, desc, asc, sql, isNull } from 'drizzle-orm'

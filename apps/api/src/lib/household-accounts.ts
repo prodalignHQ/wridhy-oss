@@ -1,4 +1,4 @@
-import { db, financialAccounts, owners } from '@momoney/db'
+import { db, financialAccounts, owners } from '@wridhy/db'
 import { and, eq, inArray, isNotNull } from 'drizzle-orm'
 
 export interface AccessibleAccountMeta {

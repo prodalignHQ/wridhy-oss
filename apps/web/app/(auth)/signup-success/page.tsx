@@ -20,7 +20,7 @@ function SignupSuccessContent() {
           </div>
           <CardTitle className="text-3xl font-semibold text-foreground">Account created</CardTitle>
           <CardDescription className="text-muted-foreground">
-            Your MoMoney account is ready. We&apos;ve sent a verification email so you can unlock the app.
+            Your Wridhy account is ready. We&apos;ve sent a verification email so you can unlock the app.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -41,7 +41,7 @@ function SignupSuccessContent() {
             </p>
           </div>
           <p className="text-sm leading-6 text-muted-foreground">
-            You can sign in before verifying if you want to, but MoMoney will stay locked until the email is verified.
+            You can sign in before verifying if you want to, but Wridhy will stay locked until the email is verified.
           </p>
         </CardContent>
         <CardFooter className="flex flex-col gap-3 border-t border-border bg-transparent pt-6 sm:flex-row sm:justify-center">

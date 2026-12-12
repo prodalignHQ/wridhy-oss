@@ -1,6 +1,6 @@
 'use client'
 
-import { CategoryComparison } from '@momoney/types'
+import { CategoryComparison } from '@wridhy/types'
 import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 

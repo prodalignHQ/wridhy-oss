@@ -38,7 +38,7 @@ function computeDedupHash(
 }
 
 export async function seedDemo() {
-  console.log('🚀 Starting MoMoney Demo Database Seed...')
+  console.log('🚀 Starting Wridhy Demo Database Seed...')
 
   // 1. Ensure system categories, rules, and merchants exist
   await seedSystemCategories()
@@ -66,7 +66,7 @@ export async function seedDemo() {
   }
 
   // 2. Verified Demo User
-  const demoEmail = process.env['DEMO_USER_EMAIL'] || 'demo@momoney.io'
+  const demoEmail = process.env['DEMO_USER_EMAIL'] || 'demo@wridhy.io'
   const demoPassword = process.env['DEMO_USER_PASSWORD'] || 'password123'
   const demoName = process.env['DEMO_USER_NAME'] || 'Demo User'
 
@@ -1236,7 +1236,7 @@ export async function seedDemo() {
 
   // Print Summary
   console.log('\n=============================================================')
-  console.log('🎉 MoMoney Demo Database Seeded Successfully!')
+  console.log('🎉 Wridhy Demo Database Seeded Successfully!')
   console.log('=============================================================')
   console.log(`👤 Verified User:     ${demoEmail}`)
   console.log(`🔑 Password:          ${demoPassword}`)

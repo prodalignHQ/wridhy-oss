@@ -2,8 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import util from 'node:util'
+import { getDefaultSqlitePath } from '@wridhy/db/compat'
 
-export function getMomoneyDataDir(): string {
+export function getDataDir(): string {
   let dbPath = process.env['SQLITE_DB_PATH']
   if (!dbPath) {
     const dbUrl = process.env['DATABASE_URL']
@@ -12,7 +13,7 @@ export function getMomoneyDataDir(): string {
     } else if (dbUrl && (dbUrl.endsWith('.db') || dbUrl.endsWith('.sqlite'))) {
       dbPath = dbUrl
     } else {
-      return path.join(os.homedir(), '.momoney')
+      return path.dirname(getDefaultSqlitePath())
     }
   }
 
@@ -35,7 +36,7 @@ function stripAnsi(str: string): string {
   return str.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '')
 }
 
-const dataDir = getMomoneyDataDir()
+const dataDir = getDataDir()
 export const logsDir = path.join(dataDir, 'logs')
 
 // Ensure logs folder exists
@@ -81,7 +82,7 @@ try {
   const nowIso = new Date().toISOString()
   const header = [
     '================================================================================',
-    `  Wridhy / MoMoney Application Log — Started at ${nowIso}`,
+    `  Wridhy Application Log — Started at ${nowIso}`,
     '================================================================================',
     `  Platform     : ${process.platform} (${process.arch}) - ${os.type()} ${os.release()}`,
     `  Runtime      : Node/Bun ${process.version} (Bun: ${(globalThis as any).Bun?.version ?? 'N/A'})`,
@@ -96,9 +97,9 @@ try {
     `  Environment  :`,
     `    PORT = ${process.env['PORT'] ?? '(default 3000)'}`,
     `    DB_DIALECT = ${process.env['DB_DIALECT'] ?? '(default sqlite)'}`,
-    `    SQLITE_DB_PATH = ${process.env['SQLITE_DB_PATH'] ?? '(default ~/.momoney/momoney.db)'}`,
+    `    SQLITE_DB_PATH = ${process.env['SQLITE_DB_PATH'] ?? '(default ~/.wridhy/wridhy.db)'}`,
     `    DATABASE_URL = ${process.env['DATABASE_URL'] ? '(set)' : '(not set)'}`,
-    `    MOMONEY_LOCAL_MODE = ${process.env['MOMONEY_LOCAL_MODE'] ?? '(not set)'}`,
+    `    WRIDHY_LOCAL_MODE = ${process.env['WRIDHY_LOCAL_MODE'] ?? '(not set)'}`,
     '================================================================================\n\n',
   ].join('\n')
 

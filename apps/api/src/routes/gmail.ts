@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, gmailConnections, owners } from '@momoney/db'
+import { db, gmailConnections, owners } from '@wridhy/db'
 import { eq, inArray } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
 import { verifyOAuthState } from '../lib/crypto.js'

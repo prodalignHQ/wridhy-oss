@@ -3,11 +3,11 @@
 > [!NOTE]
 > This guide has been updated and moved to **[docs/customization/parsers.md](./customization/parsers.md)**. Please refer to that document for the latest API conventions and examples.
 
-This guide explains how to implement and register a new bank statement parser in MoMoney.
+This guide explains how to implement and register a new bank statement parser in Wridhy.
 
 ## Architecture Overview
 
-MoMoney uses a centralized parsing system in `packages/parsers`. Parsers are responsible for converting raw file buffers (CSV, XLS, etc.) into a standardized `ParsedTransaction` format.
+Wridhy uses a centralized parsing system in `packages/parsers`. Parsers are responsible for converting raw file buffers (CSV, XLS, etc.) into a standardized `ParsedTransaction` format.
 
 ---
 
@@ -41,7 +41,7 @@ export interface ParsedTransaction {
 ```
 
 > [!IMPORTANT]
-> **Amount Convention**: In MoMoney, the `amount` field in `ParsedTransaction` should be the absolute value (positive). The `type` field ('debit' or 'credit') determines the flow. The backend will handle sign conversion during DB insertion.
+> **Amount Convention**: In Wridhy, the `amount` field in `ParsedTransaction` should be the absolute value (positive). The `type` field ('debit' or 'credit') determines the flow. The backend will handle sign conversion during DB insertion.
 
 ### Example (CSV Parser using PapaParse)
 
@@ -117,7 +117,7 @@ const BANKS = [
 
 // 2. Update useEffect for Preview
 if (selectedBankId === 'my_bank') {
-  const { myBankParser } = await import('@momoney/parsers')
+  const { myBankParser } = await import('@wridhy/parsers')
   const parsed = myBankParser.parse(buffer)
   rows = parsed.map(p => ({ 
     date: p.date.toISOString(), 

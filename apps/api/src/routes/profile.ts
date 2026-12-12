@@ -1,8 +1,9 @@
+import { isLocalModeEnv } from '@wridhy/db/compat'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, isSqlite, users, accounts, gmailConnections, verifications } from '@momoney/db'
-import { auth } from '@momoney/db/auth'
+import { db, isSqlite, users, accounts, gmailConnections, verifications } from '@wridhy/db'
+import { auth } from '@wridhy/db/auth'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
 
@@ -106,7 +107,7 @@ profileRoute.patch('/', zValidator('json', updateProfileSchema), async (c) => {
           success: false,
           error: {
             code: 'EMAIL_IN_USE',
-            message: 'This email address is already associated with another MoMoney account.',
+            message: 'This email address is already associated with another Wridhy account.',
           },
         },
         409
@@ -114,7 +115,7 @@ profileRoute.patch('/', zValidator('json', updateProfileSchema), async (c) => {
     }
   }
 
-  const isLocalMode = isSqlite || process.env['MOMONEY_LOCAL_MODE'] === 'true'
+  const isLocalMode = isSqlite || isLocalModeEnv()
   const requiresVerification = emailChanged && !isLocalMode
 
   const [updated] = await db
@@ -177,7 +178,7 @@ profileRoute.patch('/', zValidator('json', updateProfileSchema), async (c) => {
 })
 
 profileRoute.delete('/', zValidator('json', deleteAccountSchema), async (c) => {
-  const isLocalMode = isSqlite || process.env['MOMONEY_LOCAL_MODE'] === 'true'
+  const isLocalMode = isSqlite || isLocalModeEnv()
   if (isLocalMode) {
     return c.json(
       {

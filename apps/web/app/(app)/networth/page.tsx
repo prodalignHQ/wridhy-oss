@@ -16,7 +16,7 @@ import { NetWorthAllocation } from '@/components/networth/NetWorthAllocation'
 import { AddLiabilityModal, type Liability } from '@/components/networth/AddLiabilityModal'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { CompareSnapshotsDialog } from '@/components/networth/CompareSnapshotsDialog'
-import { resolveAssetTag } from '@momoney/utils'
+import { resolveAssetTag } from '@wridhy/utils'
 import { exportNetWorthPdf, exportNetWorthCsv } from '@/lib/networth-export'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import {

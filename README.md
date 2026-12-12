@@ -1,10 +1,10 @@
-# 💰 MoMoney
+# 💰 Wridhy
 
 > **Take complete control of your personal finances. Private, fast, and built for you.**
 
-MoMoney is a modern, privacy-first personal finance management platform and net worth tracker. It is designed for individuals, families, and freelancers who want complete ownership over their financial life—without monthly subscriptions, privacy-invasive data aggregators, or vendor lock-in.
+Wridhy is a modern, privacy-first personal finance management platform and net worth tracker. It is designed for individuals, families, and freelancers who want complete ownership over their financial life—without monthly subscriptions, privacy-invasive data aggregators, or vendor lock-in.
 
-Whether you want a lightweight single-file desktop application running 100% offline on your laptop, or a self-hosted cloud platform accessible anywhere, MoMoney adapts to your workflow.
+Whether you want a lightweight single-file desktop application running 100% offline on your laptop, or a self-hosted server you can reach from any of your devices, Wridhy adapts to your workflow.
 
 ---
 
@@ -41,7 +41,7 @@ Importing your financial data should take seconds, not hours of copy-pasting int
 ---
 
 ### ⚡ 4. Automated Categorization & Rules Engine
-Tired of manually labeling transactions every weekend? Let MoMoney do the tedious work for you.
+Tired of manually labeling transactions every weekend? Let Wridhy do the tedious work for you.
 - **Pattern-Matching Rules**: Create custom rules that automatically detect recurring vendors and assign the right categories.
 - **Merchant Normalization**: Cleans cryptic bank descriptions (`POS 491028 SWIGGY BANGALORE IN` $\rightarrow$ `Swiggy`).
 - **Priority Ordering**: Fine-tune your rules with priority evaluation so specific conditions always override general rules.
@@ -61,7 +61,7 @@ Perfect for couples, roommates, and small business owners managing shared financ
 ---
 
 ### 🧾 6. Monthly Invoices & Family Expense Settlement
-Real-world finances don't follow rigid calendar boundaries: when you swipe a credit card in August, that money actually leaves your account in September when you clear the bill. MoMoney's Invoicing system solves this by letting you pool and settle your true monthly outflow:
+Real-world finances don't follow rigid calendar boundaries: when you swipe a credit card in August, that money actually leaves your account in September when you clear the bill. Wridhy's Invoicing system solves this by letting you pool and settle your true monthly outflow:
 - **Pool Statements into an Invoice**: Aggregate multiple statements (credit cards, checking accounts, household bills) into a single monthly spending invoice representing your actual cash outlay.
 - **Categorize & Allocate Owners**: Review all aggregated line items in one place, adjusting categories and assigning who is responsible for each expense.
 - **Settle with Family & Friends**: Generate a clean, transparent invoice breaking down each person's exact share, ready to share with family members, partners, or roommates to settle balances effortlessly.
@@ -92,9 +92,9 @@ Gain deep clarity on your spending habits with data-driven insights.
 
 ### 🔒 9. 100% Data Privacy & Total Freedom
 Your financial data is private. It should never be mined, monetized, or shared with third parties.
-- **Local-First Architecture**: Run MoMoney as a single self-contained application with an offline SQLite database stored entirely on your computer.
+- **Local-First Architecture**: Run Wridhy as a single self-contained application with an offline SQLite database stored entirely on your computer.
 - **Zero Cloud Required**: No third-party data aggregators scraping your bank credentials.
-- **Self-Host Anywhere**: When you want cloud access across multiple devices, self-host MoMoney on your own private server using PostgreSQL.
+- **Self-Host Anywhere**: When you want cloud access across multiple devices, self-host Wridhy on your own private server using PostgreSQL.
 
 ---
 
@@ -104,13 +104,13 @@ Want to explore the app with rich sample data right away? You can quickly bootst
 
 ```bash
 # Seed a complete demo dataset into your database
-pnpm --filter @momoney/db run db:seed-demo
+pnpm --filter @wridhy/db run db:seed-demo
 # or from root:
 pnpm run db:seed-demo
 ```
 
 This creates a complete household financial workspace:
-- 👤 **Verified Demo Account**: `demo@momoney.io` (password: `password123`)
+- 👤 **Verified Demo Account**: `demo@wridhy.io` (password: `password123`)
 - 👥 **2 Household Owners**: Husband (`indigo`, default) and Wife (`rose`)
 - 🏦 **Accounts & Statements**: HDFC Savings, ICICI Credit Card, and SBI Joint Account across 3 months of statements
 - 💳 **70+ Realistic Transactions**: Groceries, dining, rent, utilities, subscriptions, and investments with realistic category tags and multi-owner splits
@@ -135,4 +135,4 @@ Explore our dedicated guides for installation, configuration, and customization:
 
 ## 📄 License
 
-MoMoney is open source under the MIT License.
+Wridhy is open source under the MIT License.

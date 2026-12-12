@@ -7,10 +7,10 @@ import {
   categorizationRules,
   merchants,
   type SkippedTransactionDetail,
-} from '@momoney/db'
+} from '@wridhy/db'
 import { eq, and, isNull, or } from 'drizzle-orm'
-import type { ParsedTransaction } from '@momoney/parsers'
-import { categorize, getDefaultMerchants } from '@momoney/rules-engine'
+import type { ParsedTransaction } from '@wridhy/parsers'
+import { categorize, getDefaultMerchants } from '@wridhy/rules-engine'
 
 export function computeDedupHash(
   accountId: string,

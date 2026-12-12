@@ -1,7 +1,8 @@
+import { isLocalModeEnv } from '@wridhy/db/compat'
 import { Hono } from 'hono'
-import { auth } from '@momoney/db/auth'
-import { db, isSqlite, users } from '@momoney/db'
-import { ensureLocalUserAndSeed, LOCAL_USER_ID, LOCAL_USER_EMAIL } from '@momoney/db/local-seed'
+import { auth } from '@wridhy/db/auth'
+import { db, isSqlite, users } from '@wridhy/db'
+import { ensureLocalUserAndSeed, LOCAL_USER_ID, LOCAL_USER_EMAIL } from '@wridhy/db/local-seed'
 import { eq } from 'drizzle-orm'
 
 export const authRoute = new Hono()
@@ -21,7 +22,7 @@ authRoute.get('/get-session', async (c) => {
     }
   }
 
-  if (isSqlite || process.env['MOMONEY_LOCAL_MODE'] === 'true') {
+  if (isSqlite || isLocalModeEnv()) {
     await ensureLocalUserAndSeed()
     const localUserRow = await db.query.users.findFirst({
       where: eq(users.id, LOCAL_USER_ID),

@@ -38,7 +38,7 @@ export function PreferencesTab() {
       <div>
         <h2 className="text-lg font-semibold text-foreground">Preferences</h2>
         <p className="text-sm text-muted-foreground">
-          Customize how MoMoney looks on your device.
+          Customize how Wridhy looks on your device.
         </p>
       </div>
 

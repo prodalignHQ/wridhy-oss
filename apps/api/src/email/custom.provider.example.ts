@@ -1,4 +1,4 @@
-import { defineEmailProvider } from '@momoney/db/email'
+import { defineEmailProvider } from '@wridhy/db/email'
 
 export default defineEmailProvider({
   async send(message) {

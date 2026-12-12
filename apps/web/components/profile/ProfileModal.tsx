@@ -77,7 +77,7 @@ export function ProfileModal() {
           lowerErr.includes('email_doesn') ||
           lowerErr.includes('linking_different_emails')
         ) {
-          toast.error('Please select the Google account matching your MoMoney email on file.')
+          toast.error('Please select the Google account matching your Wridhy email on file.')
         } else {
           toast.error(`Failed to link Google account: ${errorParam}`)
         }

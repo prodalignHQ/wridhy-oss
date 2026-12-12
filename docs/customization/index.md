@@ -1,6 +1,6 @@
-# MoMoney Customization & Developer Architecture
+# Wridhy Customization & Developer Architecture
 
-This section covers how to extend, customize, and contribute to MoMoney.
+This section covers how to extend, customize, and contribute to Wridhy.
 
 ---
 

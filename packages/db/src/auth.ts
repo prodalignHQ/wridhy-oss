@@ -1,3 +1,4 @@
+import { isLocalModeEnv } from './compat.js'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { db, isSqlite } from './index.js'
@@ -62,16 +63,16 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      if (isSqlite || process.env['MOMONEY_LOCAL_MODE'] === 'true') {
+      if (isSqlite || isLocalModeEnv()) {
         console.log(`[Local Auth] Verification URL: ${url}`)
         return
       }
       try {
         await sendEmail({
           to: user.email,
-          subject: 'Verify your MoMoney email',
-          text: `Verify your email for MoMoney by visiting this link:\n\n${url}`,
-          html: `<p>Verify your email for <strong>MoMoney</strong>.</p><p><a href="${url}">Verify email</a></p><p>${url}</p>`,
+          subject: 'Verify your Wridhy email',
+          text: `Verify your email for Wridhy by visiting this link:\n\n${url}`,
+          html: `<p>Verify your email for <strong>Wridhy</strong>.</p><p><a href="${url}">Verify email</a></p><p>${url}</p>`,
         })
       } catch (err) {
         console.warn('Failed to send verification email, continuing:', err)

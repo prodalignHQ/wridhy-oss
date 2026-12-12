@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const GITHUB_URL =
-  process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/prodalignHQ/nuffmoney"
+  process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/prodalignHQ/wridhy-oss"
 
 export function getAppUrl(path: string = ""): string {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"

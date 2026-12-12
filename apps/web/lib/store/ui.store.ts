@@ -34,7 +34,7 @@ export const useUIStore = create<UIState>()(
       setProfileModalTab: (tab) => set({ profileModalTab: tab }),
     }),
     {
-      name: 'momoney-ui-storage',
+      name: 'wridhy-ui-storage',
       partialize: (state) => ({
         isSidebarCollapsed: state.isSidebarCollapsed,
         isPrivacyMode: state.isPrivacyMode,

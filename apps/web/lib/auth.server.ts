@@ -25,7 +25,7 @@ export async function getServerSession(): Promise<AuthSession | null> {
       },
       user: {
         id: 'local-user',
-        email: 'local@momoney.internal',
+        email: 'local@wridhy.internal',
         emailVerified: true,
         name: 'Local User',
       },

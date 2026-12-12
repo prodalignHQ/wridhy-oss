@@ -12,8 +12,9 @@ services:
         condition: service_healthy
 
   postgres:
+    # The user, password and database keep the old app name so that existing volumes still open.
     image: postgres:16-alpine
-    container_name: momoney_postgres
+    container_name: wridhy_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: momoney

@@ -7,7 +7,7 @@ import createDebug from 'debug'
  * take effect immediately.
  *
  * Enabled by:
- *   - DEBUG=true, DEBUG=1, DEBUG=*, DEBUG=momoney:*, DEBUG=parsers*
+ *   - DEBUG=true, DEBUG=1, DEBUG=*, DEBUG=wridhy:*, DEBUG=parsers*
  *   - PARSER_DEBUG=1, PARSER_DEBUG=true
  *   - LOG_LEVEL=debug, LOG_LEVEL=trace
  *   - Programmatic: setDebug(true)
@@ -18,7 +18,7 @@ let forceDebug: boolean | null = null
 export function setDebug(enabled: boolean | null): void {
   forceDebug = enabled
   if (enabled === true) {
-    createDebug.enable('momoney:parsers:*')
+    createDebug.enable('wridhy:parsers:*')
   } else if (enabled === false) {
     createDebug.disable()
   }
@@ -57,8 +57,8 @@ export function isDebugEnabled(): boolean {
         pattern === 'parsers' ||
         pattern.startsWith('parsers') ||
         pattern.includes('parser') ||
-        pattern.startsWith('momoney') ||
-        pattern === '@momoney/parsers'
+        pattern.startsWith('wridhy') ||
+        pattern === '@wridhy/parsers'
       ) {
         return true
       }
@@ -82,7 +82,7 @@ export interface ParserLogger {
 
 export function createParserLogger(parserName: string): ParserLogger {
   const tag = `[Parsers:${parserName}]`
-  const debugNamespace = `momoney:parsers:${parserName.replace(/_/g, '-')}`
+  const debugNamespace = `wridhy:parsers:${parserName.replace(/_/g, '-')}`
   const debugInstance = createDebug(debugNamespace)
 
   return {

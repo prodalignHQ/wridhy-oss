@@ -4,6 +4,7 @@ function getSecretKey(): Buffer {
   const raw =
     process.env['ENCRYPTION_KEY'] ??
     process.env['BETTER_AUTH_SECRET'] ??
+    // Old app name kept on purpose: changing it would make stored tokens unreadable
     'momoney-dev-fallback-secret-change-in-prod'
   return createHash('sha256').update(raw).digest()
 }

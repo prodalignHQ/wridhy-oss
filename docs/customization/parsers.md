@@ -1,6 +1,6 @@
 # How to Write Custom Bank Statement Parsers
 
-MoMoney features a modular parsing package located in `packages/parsers`. Parsers convert raw file buffers (CSV, XLS, XLSX, PDF) into a standardized transaction format.
+Wridhy features a modular parsing package located in `packages/parsers`. Parsers convert raw file buffers (CSV, XLS, XLSX, PDF) into a standardized transaction format.
 
 ---
 
@@ -34,7 +34,7 @@ export interface BankParser {
 ```
 
 > [!IMPORTANT]
-> **Amount Convention**: In MoMoney, `amount` must **always be a positive number** (`Math.abs(...)`). The `type` field (`'debit'` or `'credit'`) defines whether money entered or left the account. The API layer handles sign conversions during database insertion.
+> **Amount Convention**: In Wridhy, `amount` must **always be a positive number** (`Math.abs(...)`). The `type` field (`'debit'` or `'credit'`) defines whether money entered or left the account. The API layer handles sign conversions during database insertion.
 
 ---
 
@@ -162,7 +162,7 @@ export * from './banks/my-bank.parser.js'
 
 ## 5. Adding the Bank to the UI Dropdown
 
-To allow users to select the new bank when creating an account in the web app, update the bank options array in [`apps/web/app/(app)/accounts/page.tsx`](file:///Users/rohanmallya/Development/prodalign/momoney/apps/web/app/(app)/accounts/page.tsx):
+To allow users to select the new bank when creating an account in the web app, update the bank options array in [`apps/web/app/(app)/accounts/page.tsx`](../../apps/web/app/(app)/accounts/page.tsx):
 
 ```typescript
 const BANK_OPTIONS = [

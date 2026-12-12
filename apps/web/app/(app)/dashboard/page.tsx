@@ -3,7 +3,7 @@ import { getServerSession } from '@/lib/auth.server'
 import { DashboardClient } from '@/components/dashboard/DashboardClient'
 
 export const metadata = {
-  title: 'Dashboard | MoMoney',
+  title: 'Dashboard | Wridhy',
   description: 'Your personal financial overview, connected accounts, and monthly cash flow.',
 }
 

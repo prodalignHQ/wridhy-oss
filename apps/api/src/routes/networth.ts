@@ -1,17 +1,17 @@
 import { Hono } from 'hono'
-import { db } from '@momoney/db'
+import { db } from '@wridhy/db'
 import {
   assets,
   liabilities,
   netWorthSnapshots,
   netWorthDrafts,
   owners,
-} from '@momoney/db'
+} from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, desc, asc, sum, or, isNull, inArray } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
-import { resolveAssetTag } from '@momoney/utils'
+import { resolveAssetTag } from '@wridhy/utils'
 
 export const networthRoute = new Hono<{
   Variables: { userId: string }

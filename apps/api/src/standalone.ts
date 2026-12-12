@@ -2,13 +2,12 @@ import './standalone-logger.js'
 import './polyfill.js'
 import { logFilePath, handleFatalCrash } from './standalone-logger.js'
 import { createApiApp } from './app.js'
-import { ensureLocalUserAndSeed } from '@momoney/db/local-seed'
-import { isSqlite, rawPgSql } from '@momoney/db'
-import { ensurePostgresInitAndSeed } from '@momoney/db/postgres-init'
+import { ensureLocalUserAndSeed } from '@wridhy/db/local-seed'
+import { isSqlite, rawPgSql } from '@wridhy/db'
+import { ensurePostgresInitAndSeed } from '@wridhy/db/postgres-init'
 import { embeddedAssets } from './embedded-assets.js'
 import { spawn } from 'node:child_process'
-import os from 'node:os'
-import path from 'node:path'
+import { getDefaultSqlitePath } from '@wridhy/db/compat'
 
 const app = createApiApp()
 
@@ -102,13 +101,13 @@ function openBrowser(url: string) {
 
 async function main() {
   console.log(`\n==================================================`)
-  console.log(`  💰 MoMoney — Privacy-First Personal Finance`)
+  console.log(`  💰 Wridhy — Privacy-First Personal Finance`)
   console.log(`==================================================`)
 
   // Ensure DB and seed data
   if (isSqlite) {
     await ensureLocalUserAndSeed()
-    const dbFile = process.env['SQLITE_DB_PATH'] || path.join(os.homedir(), '.momoney', 'momoney.db')
+    const dbFile = process.env['SQLITE_DB_PATH'] || getDefaultSqlitePath()
     console.log(`  📂 Database: SQLite (${dbFile})`)
   } else {
     if (rawPgSql) {

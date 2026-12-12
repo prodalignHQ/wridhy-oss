@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
-import { db } from '@momoney/db'
-import { financialYearIncomes, owners, salarySources, salaryRevisions } from '@momoney/db'
+import { db } from '@wridhy/db'
+import { financialYearIncomes, owners, salarySources, salaryRevisions } from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, desc, asc, isNull } from 'drizzle-orm'
