@@ -34,7 +34,27 @@ const listQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).default(50),
 })
 
-async function buildTransactionConditions(userId: string, filters: z.infer<typeof listQuerySchema>) {
+async function getUncategorizedCondition(userId: string) {
+  const uncatCategories = await db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(
+      and(
+        or(eq(categories.userId, userId), isNull(categories.userId)),
+        eq(sql`lower(${categories.name})`, 'uncategorized')
+      )
+    )
+  const uncatIds = uncatCategories.map((c) => c.id)
+  return uncatIds.length > 0
+    ? or(isNull(transactions.categoryId), inArray(transactions.categoryId, uncatIds))!
+    : isNull(transactions.categoryId)
+}
+
+async function buildTransactionConditions(
+  userId: string,
+  filters: z.infer<typeof listQuerySchema>,
+  uncatCondition?: ReturnType<typeof isNull> | ReturnType<typeof or>
+) {
   const { accountId, startDate, endDate, categoryId, ownerId, type, nature, isOneTime, search } = filters
 
   const conditions = [eq(transactions.userId, userId)]
@@ -50,7 +70,7 @@ async function buildTransactionConditions(userId: string, filters: z.infer<typeo
 
   if (categoryId && categoryId !== 'all') {
     if (categoryId === 'uncategorized') {
-      conditions.push(isNull(transactions.categoryId))
+      conditions.push(uncatCondition ?? (await getUncategorizedCondition(userId)))
     } else {
       conditions.push(eq(transactions.categoryId, categoryId))
     }
@@ -131,9 +151,10 @@ transactionsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
   const query = c.req.valid('query')
   const { page, limit } = query
 
-  const { conditions } = await buildTransactionConditions(userId, query)
+  const uncatCondition = await getUncategorizedCondition(userId)
+  const { conditions } = await buildTransactionConditions(userId, query, uncatCondition)
   const { conditions: uncatBaseConditions } = query.categoryId && query.categoryId !== 'all'
-    ? await buildTransactionConditions(userId, { ...query, categoryId: undefined })
+    ? await buildTransactionConditions(userId, { ...query, categoryId: undefined }, uncatCondition)
     : { conditions }
 
   if (!conditions) {
@@ -176,7 +197,7 @@ transactionsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
       ? db
           .select({ count: sql<number>`count(*)` })
           .from(transactions)
-          .where(and(...uncatBaseConditions, isNull(transactions.categoryId)))
+          .where(and(...uncatBaseConditions, uncatCondition))
       : Promise.resolve([{ count: 0 }]),
   ])
 

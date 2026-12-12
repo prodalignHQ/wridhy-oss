@@ -249,13 +249,7 @@ categoriesRoute.delete('/:id', async (c) => {
     finalTargetId = targetCategory.id
   } else if (moveToCategoryId === null) {
     // Explicitly requested to uncategorize
-    const uncategorized = await db.query.categories.findFirst({
-      where: and(
-        eq(categories.name, 'Uncategorized'),
-        isNull(categories.userId)
-      ),
-    })
-    finalTargetId = uncategorized?.id ?? null
+    finalTargetId = null
   }
 
   await db.transaction(async (tx) => {

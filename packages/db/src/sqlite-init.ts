@@ -379,4 +379,24 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('statements', 'skipped_transactions', 'TEXT')
   ensureColumn('statements', 'source', 'TEXT')
   ensureColumn('statements', 'file_name', 'TEXT')
+
+  // Normalize legacy 'Uncategorized' category rows to NULL category_id
+  execute(`
+    UPDATE transactions
+      SET category_id = NULL
+      WHERE category_id IN (SELECT id FROM categories WHERE lower(name) = 'uncategorized');
+    UPDATE invoice_items
+      SET category_id = NULL
+      WHERE category_id IN (SELECT id FROM categories WHERE lower(name) = 'uncategorized');
+    UPDATE merchants
+      SET default_category_id = NULL
+      WHERE default_category_id IN (SELECT id FROM categories WHERE lower(name) = 'uncategorized');
+    UPDATE categories
+      SET parent_id = NULL
+      WHERE parent_id IN (SELECT id FROM categories WHERE lower(name) = 'uncategorized');
+    DELETE FROM categorization_rules
+      WHERE category_id IN (SELECT id FROM categories WHERE lower(name) = 'uncategorized');
+    DELETE FROM categories
+      WHERE lower(name) = 'uncategorized';
+  `)
 }
