@@ -157,7 +157,7 @@ function PreviewTable({ rows, totalCount }: { rows: PreviewRow[]; totalCount: nu
           <tbody className="divide-y divide-border/60">
             {rows.map((row, i) => (
               <tr key={i} className="hover:bg-muted/40 transition-colors">
-                <td className="px-4 py-2.5 text-muted-foreground tabular-nums whitespace-nowrap">
+                <td className="px-4 py-2.5 text-muted-foreground font-mono tabular-nums whitespace-nowrap">
                   {new Date(row.date).toLocaleDateString('en-IN', {
                     day: '2-digit',
                     month: 'short',
@@ -316,7 +316,7 @@ function InlineImportedTransactions({
               className="px-4 py-2.5 flex items-center justify-between gap-4 text-xs hover:bg-muted/30 transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <span className="text-muted-foreground tabular-nums shrink-0 w-14">
+                <span className="text-muted-foreground font-mono tabular-nums shrink-0 w-14">
                   {new Date(txn.date).toLocaleDateString('en-IN', {
                     day: '2-digit',
                     month: 'short',
@@ -327,7 +327,7 @@ function InlineImportedTransactions({
                   {txn.description}
                 </span>
                 {txn.category ? (
-                  <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-background/60 text-foreground/80 border border-border shrink-0 text-[11px]">
+                  <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-background/60 text-foreground/80 border border-border shrink-0 text-2xs">
                     {txn.category.color && (
                       <span
                         className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -337,7 +337,7 @@ function InlineImportedTransactions({
                     {txn.category.name}
                   </span>
                 ) : (
-                  <span className="hidden sm:inline text-muted-foreground/60 shrink-0 text-[11px]">
+                  <span className="hidden sm:inline text-muted-foreground/60 shrink-0 text-2xs">
                     Uncategorized
                   </span>
                 )}
@@ -403,7 +403,7 @@ function StatementHistory({
     <div className="space-y-5">
       {/* Section Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-foreground">Import History</h2>
+        <h2 className="font-bold text-xl text-foreground">Import History</h2>
         <span className="text-xs text-muted-foreground">
           {statements.length} statement{statements.length !== 1 ? 's' : ''} across {sortedMonths.length}{' '}
           month{sortedMonths.length !== 1 ? 's' : ''}
@@ -462,7 +462,7 @@ function StatementHistory({
                                 {s.account.accountName}
                               </span>
                               {sourceLabel && (
-                                <span className="inline-flex items-center rounded-full bg-muted border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                <span className="inline-flex items-center rounded-full bg-muted border border-border px-2 py-0.5 text-2xs font-medium text-muted-foreground">
                                   {sourceLabel}
                                 </span>
                               )}
@@ -832,7 +832,7 @@ export default function StatementsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Statements</h1>
+          <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">Statements</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             Sync monthly statements from Gmail, or upload a PDF manually.
           </p>

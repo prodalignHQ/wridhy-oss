@@ -132,7 +132,7 @@ export default function IncomeGrowthPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Income Growth</h1>
+            <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">Income Growth</h1>
             <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
               Financial Years
             </span>
@@ -333,7 +333,7 @@ export default function IncomeGrowthPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-muted/40 border-b border-border text-muted-foreground font-medium uppercase tracking-wider text-[11px]">
+                <thead className="bg-muted/40 border-b border-border text-muted-foreground font-medium uppercase tracking-wider text-2xs">
                   <tr>
                     <th className="py-3 px-4">Financial Year</th>
                     <th className="py-3 px-4">Gross Income</th>
@@ -360,7 +360,7 @@ export default function IncomeGrowthPage() {
                             </span>
                             {record.owner && (
                               <span
-                                className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full border"
+                                className="inline-block text-2xs font-medium px-2 py-0.5 rounded-full border"
                                 style={{
                                   borderColor: `${record.owner.color}40`,
                                   backgroundColor: `${record.owner.color}15`,
@@ -379,7 +379,7 @@ export default function IncomeGrowthPage() {
 
                         <td className="py-3.5 px-4 font-mono text-muted-foreground">
                           {formatINR(record.taxPaidNumber)}
-                          <span className="text-[10px] ml-1.5 text-muted-foreground/75">
+                          <span className="text-2xs ml-1.5 text-muted-foreground/75">
                             ({record.effectiveTaxRate.toFixed(1)}%)
                           </span>
                         </td>
@@ -405,13 +405,13 @@ export default function IncomeGrowthPage() {
                               )}
                               {isPositiveYoY ? '+' : ''}
                               {record.yoyGrowthPercentage.toFixed(1)}%
-                              <span className="text-[10px] font-normal text-muted-foreground ml-1">
+                              <span className="text-2xs font-normal text-muted-foreground ml-1">
                                 ({isPositiveYoY ? '+' : ''}
                                 {formatINR(record.yoyGrowthAmount)})
                               </span>
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/60 text-[11px]">Baseline</span>
+                            <span className="text-muted-foreground/60 text-2xs">Baseline</span>
                           )}
                         </td>
 
@@ -423,7 +423,7 @@ export default function IncomeGrowthPage() {
                                 .map(([key, amt]) => (
                                   <span
                                     key={key}
-                                    className="inline-block bg-muted/60 text-[10px] px-1.5 py-0.5 rounded text-foreground/80 font-mono capitalize"
+                                    className="inline-block bg-muted/60 text-2xs px-1.5 py-0.5 rounded text-foreground/80 font-mono capitalize"
                                   >
                                     {key}: {formatINR(amt)}
                                   </span>
@@ -434,7 +434,7 @@ export default function IncomeGrowthPage() {
                               {record.notes}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/40 text-[11px]">—</span>
+                            <span className="text-muted-foreground/40 text-2xs">—</span>
                           )}
                         </td>
 

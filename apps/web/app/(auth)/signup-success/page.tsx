@@ -18,7 +18,7 @@ function SignupSuccessContent() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
             <CheckCircle2 className="h-7 w-7" />
           </div>
-          <CardTitle className="text-3xl font-semibold text-foreground">Account created</CardTitle>
+          <CardTitle className="text-foreground text-2xl">Account created</CardTitle>
           <CardDescription className="text-muted-foreground">
             Your Wridhy account is ready. We&apos;ve sent a verification email so you can unlock the app.
           </CardDescription>

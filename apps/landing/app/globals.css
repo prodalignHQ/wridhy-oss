@@ -5,8 +5,13 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-caladea), Georgia, serif;
+  --font-heading: var(--font-caladea), Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Smallest type step: badges, chart ticks and dense table metadata (DESIGN.md) */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 0.875rem;
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
   --color-muted-foreground: var(--muted-foreground);
@@ -62,6 +67,11 @@
 }
 
 @layer base {
+  /* Page titles and section headings (DESIGN.md: headline-lg / headline-md) */
+  h1,
+  h2 {
+    @apply font-serif font-bold;
+  }
   * {
     @apply border-border;
   }

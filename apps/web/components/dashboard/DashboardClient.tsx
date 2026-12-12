@@ -130,7 +130,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
       {/* ─── Header & Period Selector ─────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">
             Welcome back, {displayName} 👋
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
@@ -259,7 +259,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
       {/* ─── Accounts Section ─────────────────────────────────────────────── */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+          <h2 className="font-bold text-xl text-foreground flex items-center gap-2">
             <Landmark size={18} className="text-primary" />
             Accounts
             <Badge variant="secondary" className="text-xs font-mono">
@@ -324,12 +324,12 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h4 className="font-semibold text-foreground text-sm truncate" title={acc.accountName}>
+                        <h4 className="font-serif font-bold text-foreground text-sm truncate" title={acc.accountName}>
                           {acc.accountName}
                         </h4>
                         <Badge
                           variant="secondary"
-                          className="text-[10px] font-medium uppercase tracking-wider shrink-0 bg-muted text-muted-foreground"
+                          className="text-2xs font-medium uppercase tracking-wider shrink-0 bg-muted text-muted-foreground"
                         >
                           {formatAccountType(acc.accountType)}
                         </Badge>
@@ -356,7 +356,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
       <Card className="bg-card border-border">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+            <CardTitle className="text-base text-foreground flex items-center gap-2">
               <PieChart size={18} className="text-primary" />
               Top Spending Categories ({monthLabel})
             </CardTitle>
@@ -398,7 +398,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
                     </div>
                     <div className="flex items-center gap-2 font-mono shrink-0">
                       <span className="text-foreground font-semibold">{formatINR(cat.amount)}</span>
-                      <span className="text-muted-foreground text-[11px]">({cat.percentage.toFixed(1)}%)</span>
+                      <span className="text-muted-foreground text-2xs">({cat.percentage.toFixed(1)}%)</span>
                     </div>
                   </div>
                   <div className="h-2 w-full bg-muted rounded-full overflow-hidden">

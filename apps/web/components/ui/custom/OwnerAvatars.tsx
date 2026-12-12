@@ -27,7 +27,7 @@ interface OwnerAvatarProps {
 
 function OwnerAvatar({ name, color = "indigo", size = "sm" }: OwnerAvatarProps) {
   const colors = COLOR_MAP[color] ?? COLOR_MAP.indigo!
-  const sizeClass = size === "sm" ? "w-6 h-6 text-[10px]" : "w-8 h-8 text-xs"
+  const sizeClass = size === "sm" ? "w-6 h-6 text-2xs" : "w-8 h-8 text-xs"
 
   return (
     <div
@@ -89,7 +89,7 @@ export function OwnerAvatars({
         >
           <span
             className={cn(
-              "w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-semibold flex-shrink-0",
+              "w-4 h-4 rounded-full flex items-center justify-center text-2xs font-semibold flex-shrink-0",
               colors.bg,
               colors.text
             )}
@@ -113,7 +113,7 @@ export function OwnerAvatars({
         </div>
         <span className={cn(
           "font-medium",
-          size === "sm" ? "text-[11px]" : "text-xs"
+          size === "sm" ? "text-2xs" : "text-xs"
         )}>
           Unassigned
         </span>
@@ -135,7 +135,7 @@ export function OwnerAvatars({
         <div
           className={cn(
             "-ml-1.5 rounded-full bg-card ring-2 ring-zinc-900 flex items-center justify-center font-semibold text-zinc-300",
-            size === "sm" ? "w-6 h-6 text-[9px]" : "w-8 h-8 text-xs"
+            size === "sm" ? "w-6 h-6 text-2xs" : "w-8 h-8 text-xs"
           )}
         >
           +{overflow}

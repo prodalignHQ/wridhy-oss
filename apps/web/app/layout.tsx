@@ -1,15 +1,22 @@
 import type { Metadata } from "next"
-import { Poppins, Geist_Mono } from "next/font/google"
+import { Mulish, Caladea, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ThemeProvider } from "@/components/theme/ThemeProvider"
 import { Toaster } from "sonner"
 
-const poppins = Poppins({
-  variable: "--font-inter",
+const mulish = Mulish({
+  variable: "--font-mulish",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500", "600", "700"],
+})
+
+const caladea = Caladea({
+  variable: "--font-caladea",
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
 })
 
 const geistMono = Geist_Mono({
@@ -30,7 +37,11 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${mulish.variable} ${caladea.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -65,7 +76,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${poppins.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className="antialiased bg-background text-foreground"
       >
         <ThemeProvider>
           <TooltipProvider>

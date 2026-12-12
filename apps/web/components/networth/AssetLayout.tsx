@@ -27,9 +27,9 @@ export function AssetLayout({ assets, onAdd, onDelete, owners, defaultOwnerId, i
     <div className="space-y-6">
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
         <div className="p-4 border-b border-border bg-card/50">
-          <h2 className="text-lg font-semibold text-foreground flex items-center justify-between">
+          <h2 className="font-bold text-xl text-foreground flex items-center justify-between">
             Assets Breakdown
-            <span className="text-sm font-normal text-muted-foreground">Total: {assets.length} items</span>
+            <span className="font-sans text-sm font-normal text-muted-foreground">Total: {assets.length} items</span>
           </h2>
         </div>
 

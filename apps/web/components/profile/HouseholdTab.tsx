@@ -257,7 +257,7 @@ export function HouseholdTab() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Household</h2>
+          <h2 className="font-bold text-xl text-foreground">Household</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Manage people and linked profiles for splitting transactions and sharing statements.
           </p>
@@ -389,11 +389,11 @@ export function HouseholdTab() {
                 <div className="mt-3 pt-2.5 border-t border-border/60 w-full flex flex-col items-center gap-1.5">
                   {owner.linkedUser ? (
                     <>
-                      <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                      <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
                         Linked · {owner.linkedUser.name}
                       </Badge>
                       {owner.gmailSyncShared && owner.hasGmailConnected && (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-primary">
+                        <span className="inline-flex items-center gap-1 text-2xs text-primary">
                           <Mail className="h-3 w-3" /> Gmail Sync Shared
                         </span>
                       )}
@@ -404,7 +404,7 @@ export function HouseholdTab() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleGenerateInvite(owner)}
-                      className="h-7 text-[11px] gap-1.5"
+                      className="h-7 text-2xs gap-1.5"
                     >
                       <Link2 className="h-3 w-3" />
                       Link Profile
@@ -425,7 +425,7 @@ export function HouseholdTab() {
             <Plus className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
           </div>
           <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">Add Person</span>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">Split Expenses</p>
+          <p className="text-2xs text-muted-foreground uppercase tracking-widest mt-0.5">Split Expenses</p>
         </button>
       </div>
 

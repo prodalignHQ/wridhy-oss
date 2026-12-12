@@ -57,7 +57,7 @@ export default function Philosophy() {
           <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
             The Philosophy
           </span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Your money doesn&apos;t need a live commentary.
           </h2>
           <div className="mt-6 space-y-4 text-base sm:text-lg leading-relaxed text-muted-foreground">
@@ -89,7 +89,7 @@ export default function Philosophy() {
                     <span className="font-mono text-2xl font-bold tracking-tight text-primary dark:text-sky-300">
                       {step.num}
                     </span>
-                    <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                    <span className="rounded-full bg-surface px-2.5 py-0.5 text-2xs font-semibold text-muted-foreground">
                       {step.tag}
                     </span>
                   </div>

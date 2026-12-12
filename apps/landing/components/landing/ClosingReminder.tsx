@@ -10,7 +10,7 @@ export default function ClosingReminder() {
             A Monthly Ritual
           </span>
 
-          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             An hour with your money.
             <br />
             <span className="text-primary font-serif italic font-normal dark:text-sky-300">

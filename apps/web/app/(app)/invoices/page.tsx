@@ -282,7 +282,7 @@ function InvoicesContent() {
     setExportingId(invoiceId)
     try {
       const detail = await apiClient.fetch<InvoiceDetail>(`/v1/invoices/${invoiceId}`)
-      exportInvoicePdf({ invoice: detail, includeTransactions: true })
+      await exportInvoicePdf({ invoice: detail, includeTransactions: true })
       toast.success('Exported All-Users Household PDF')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to export PDF')
@@ -349,7 +349,7 @@ function InvoicesContent() {
               Back to Invoices
             </button>
           )}
-          <h1 className="text-2xl font-semibold text-foreground">
+          <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">
             {activeView === 'create' ? 'Create Draft' : 'Invoices'}
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -377,10 +377,10 @@ function InvoicesContent() {
             {/* Step 1: Statement Month */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-6">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                <p className="text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                   1 · STATEMENT MONTH
                 </p>
-                <h2 className="mt-1 text-base font-semibold text-foreground">
+                <h2 className="font-bold text-lg mt-1 text-foreground">
                   Which month are you invoicing?
                 </h2>
               </div>
@@ -412,7 +412,7 @@ function InvoicesContent() {
             <div className="space-y-3 border-b border-border/60 pb-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  <p className="text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                     2 · STATEMENTS TO INCLUDE
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -496,7 +496,7 @@ function InvoicesContent() {
                               )}
                               <span
                                 className={cn(
-                                  'rounded-md border px-1.5 py-0.5 text-[10px] font-medium',
+                                  'rounded-md border px-1.5 py-0.5 text-2xs font-medium',
                                   isGmail
                                     ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                                     : 'border-border bg-muted/60 text-muted-foreground'
@@ -523,7 +523,7 @@ function InvoicesContent() {
 
             {/* Step 3: Draft Name */}
             <div className="space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              <p className="text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 3 · DRAFT NAME
               </p>
               <div className="flex flex-wrap items-center gap-3">
@@ -647,7 +647,7 @@ function InvoicesContent() {
                           </h3>
                           <span
                             className={cn(
-                              'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                              'rounded-full border px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide',
                               isDraft
                                 ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
                                 : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
@@ -674,7 +674,7 @@ function InvoicesContent() {
                       {summary && (
                         <div className="grid grid-cols-3 gap-3 rounded-xl border border-border/70 bg-background/60 p-3.5">
                           <div>
-                            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                            <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
                               SPEND
                             </p>
                             <p className="mt-1 font-mono text-sm font-semibold text-foreground truncate tabular-nums">
@@ -682,7 +682,7 @@ function InvoicesContent() {
                             </p>
                           </div>
                           <div>
-                            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                            <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
                               INVEST
                             </p>
                             <p className="mt-1 font-mono text-sm font-semibold text-foreground truncate tabular-nums">
@@ -690,7 +690,7 @@ function InvoicesContent() {
                             </p>
                           </div>
                           <div>
-                            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                            <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
                               OUTFLOW
                             </p>
                             <p className="mt-1 font-mono text-sm font-semibold text-primary truncate tabular-nums">
@@ -706,7 +706,7 @@ function InvoicesContent() {
                           {summary.ownerTotals.map((owner) => (
                             <span
                               key={`${invoice.id}-${owner.ownerId ?? owner.name}`}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/70 px-2.5 py-1 text-[11px] text-foreground/85"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/70 px-2.5 py-1 text-2xs text-foreground/85"
                             >
                               <span
                                 className="h-2 w-2 rounded-full shrink-0"

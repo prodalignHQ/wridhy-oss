@@ -112,7 +112,7 @@ export function ProfileModal() {
 
         {/* Left Sidebar Categories */}
         <aside className="sm:w-56 shrink-0 border-b sm:border-b-0 sm:border-r border-border bg-muted/30 p-3 flex flex-col gap-1">
-          <DialogTitle className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <DialogTitle className="font-sans px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Account
           </DialogTitle>
           <nav className="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-x-visible">

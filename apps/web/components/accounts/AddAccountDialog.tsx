@@ -234,7 +234,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
         {step === 'type' && (
           <div className="p-6 pt-3 space-y-5 animate-in fade-in-0 slide-in-from-right-2 duration-200">
             <DialogHeader className="space-y-1">
-              <DialogTitle className="text-lg font-semibold">Add an Account</DialogTitle>
+              <DialogTitle>Add an Account</DialogTitle>
               <DialogDescription className="text-muted-foreground text-sm">
                 What type of account would you like to connect?
               </DialogDescription>
@@ -288,7 +288,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
         {step === 'bank' && (
           <div className="p-6 pt-3 space-y-5 animate-in fade-in-0 slide-in-from-right-2 duration-200">
             <DialogHeader className="space-y-1">
-              <DialogTitle className="text-lg font-semibold">Select your bank</DialogTitle>
+              <DialogTitle>Select your bank</DialogTitle>
               <DialogDescription className="text-muted-foreground text-sm">
                 Choose the bank for your{' '}
                 {accountType === 'credit_card' ? 'Credit Card' : 'Savings Account'}.
@@ -334,7 +334,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
               >
                 <ArrowLeft className="h-4 w-4 mr-1.5" /> Back
               </Button>
-              <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+              <span className="text-2xs text-muted-foreground inline-flex items-center gap-1">
                 <Sparkles className="h-3 w-3" /> More banks coming soon
               </span>
             </div>
@@ -345,7 +345,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
         {step === 'details' && selectedBank && (
           <div className="p-6 pt-3 space-y-4 animate-in fade-in-0 slide-in-from-right-2 duration-200">
             <DialogHeader className="space-y-1">
-              <DialogTitle className="text-lg font-semibold">
+              <DialogTitle>
                 {accountType === 'credit_card' ? 'Your Credit Card details' : 'Your Savings Account details'}
               </DialogTitle>
               <DialogDescription className="text-muted-foreground text-sm">
@@ -377,7 +377,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                       <div className="text-xs font-bold tracking-widest uppercase opacity-95">
                         {selectedBank.name}
                       </div>
-                      <div className="text-[10px] tracking-wider uppercase text-white/65">
+                      <div className="text-2xs tracking-wider uppercase text-white/65">
                         {cardKind.trim() || 'Credit Card'}
                       </div>
                     </div>
@@ -443,7 +443,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                   )}
 
                   {/* Bottom row */}
-                  <div className="mt-4 flex items-center justify-between text-[11px] text-white/75">
+                  <div className="mt-4 flex items-center justify-between text-2xs text-white/75">
                     <span className="truncate max-w-[220px] font-medium">
                       {accountName.trim() || `${selectedBank.short} Credit Card`}
                     </span>
@@ -466,7 +466,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                       : 'Enter first & last 4 digits instead'}
                   </button>
                   {numberMode === 'full' && fullNumber.length >= 8 && (
-                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                    <span className="text-2xs text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
                       <Lock className="h-3 w-3" /> Encrypted
                     </span>
                   )}
@@ -507,7 +507,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                     <div className="flex items-center gap-2.5">
                       <div
                         className={cn(
-                          'flex h-8 w-8 items-center justify-center rounded-lg text-[10px] font-bold tracking-wider',
+                          'flex h-8 w-8 items-center justify-center rounded-lg text-2xs font-bold tracking-wider',
                           selectedBank.badgeBg,
                           selectedBank.badgeText
                         )}
@@ -516,7 +516,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                       </div>
                       <div>
                         <div className="text-xs font-semibold text-foreground">{selectedBank.name}</div>
-                        <div className="text-[11px] text-muted-foreground">Savings Account Number</div>
+                        <div className="text-2xs text-muted-foreground">Savings Account Number</div>
                       </div>
                     </div>
                     <button
@@ -525,7 +525,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                         setErrorMsg(null)
                         setNumberMode(numberMode === 'split' ? 'full' : 'split')
                       }}
-                      className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
+                      className="text-2xs text-primary hover:underline font-medium cursor-pointer"
                     >
                       {numberMode === 'split' ? 'Enter full number' : 'First & last 4 only'}
                     </button>
@@ -534,7 +534,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                   {numberMode === 'split' ? (
                     <div className="flex items-center justify-center gap-3 pt-1">
                       <div className="flex-1 space-y-1">
-                        <Label htmlFor="savings-first4" className="text-[11px] text-muted-foreground">
+                        <Label htmlFor="savings-first4" className="text-2xs text-muted-foreground">
                           First 4 digits
                         </Label>
                         <Input
@@ -559,7 +559,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                         •••• ••••
                       </span>
                       <div className="flex-1 space-y-1">
-                        <Label htmlFor="savings-last4" className="text-[11px] text-muted-foreground">
+                        <Label htmlFor="savings-last4" className="text-2xs text-muted-foreground">
                           Last 4 digits
                         </Label>
                         <Input
@@ -575,7 +575,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                     </div>
                   ) : (
                     <div className="space-y-1.5 pt-1">
-                      <Label htmlFor="savings-full" className="text-[11px] text-muted-foreground">
+                      <Label htmlFor="savings-full" className="text-2xs text-muted-foreground">
                         Full Account Number (stored encrypted)
                       </Label>
                       <Input
@@ -588,7 +588,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                         className="bg-card border-border font-mono text-sm tracking-wider h-10"
                       />
                       {fullNumber.length >= 8 && (
-                        <p className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        <p className="text-2xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                           <Lock className="h-3 w-3" />
                           Will match statements as {effectiveFirst4} •••• {effectiveLast4}
                         </p>
@@ -637,7 +637,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                   {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Encrypted and used only to unlock password-protected bank statements.
               </p>
             </div>
@@ -671,7 +671,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
         {step === 'review' && selectedBank && (
           <div className="p-6 pt-3 space-y-5 animate-in fade-in-0 slide-in-from-right-2 duration-200">
             <DialogHeader className="space-y-1">
-              <DialogTitle className="text-lg font-semibold">Review your account</DialogTitle>
+              <DialogTitle>Review your account</DialogTitle>
               <DialogDescription className="text-muted-foreground text-sm">
                 Confirm your details before adding this account.
               </DialogDescription>
@@ -681,7 +681,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
               <div className="p-4 flex items-center gap-3 bg-muted/30">
                 <div
                   className={cn(
-                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[10px] font-bold tracking-wider',
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-2xs font-bold tracking-wider',
                     selectedBank.badgeBg,
                     selectedBank.badgeText
                   )}

@@ -100,7 +100,7 @@ function EmvChip() {
 
 function FamilyAccountBadge({ ownerName }: { ownerName?: string | null }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300">
+    <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 text-2xs font-medium text-sky-700 dark:text-sky-300">
       <Users className="h-3 w-3" />
       {ownerName ? `${ownerName}'s account` : 'Family account'}
     </span>
@@ -118,7 +118,7 @@ function AccountCardActions({
 }) {
   if (account.isReadOnly) {
     return (
-      <span className="text-[11px] text-muted-foreground">
+      <span className="text-2xs text-muted-foreground">
         Managed by {account.ownerName ?? 'owner'}
       </span>
     )
@@ -247,7 +247,7 @@ export default function AccountsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+          <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">
             Accounts
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
@@ -279,7 +279,7 @@ export default function AccountsPage() {
             )}
           >
             <span>All Accounts</span>
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs font-mono text-muted-foreground">
               {accounts.length}
             </span>
           </button>
@@ -296,7 +296,7 @@ export default function AccountsPage() {
           >
             <CreditCard className="h-3.5 w-3.5" />
             <span>Credit Cards</span>
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs font-mono text-muted-foreground">
               {creditCards.length}
             </span>
           </button>
@@ -313,13 +313,13 @@ export default function AccountsPage() {
           >
             <Landmark className="h-3.5 w-3.5" />
             <span>Savings Accounts</span>
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs font-mono text-muted-foreground">
               {savingsAccounts.length}
             </span>
           </button>
         </div>
 
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-2xs text-muted-foreground">
           Statement passwords encrypted locally for auto-import
         </p>
       </div>
@@ -332,7 +332,7 @@ export default function AccountsPage() {
       ) : accounts.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center border border-dashed border-border rounded-2xl">
           <Landmark size={44} className="text-muted-foreground/70 mb-4" />
-          <h2 className="font-serif text-lg font-semibold text-foreground/80 mb-1.5">
+          <h2 className="font-bold text-xl text-foreground/80 mb-1.5">
             No accounts yet
           </h2>
           <p className="text-sm text-muted-foreground max-w-sm mb-6">
@@ -357,7 +357,7 @@ export default function AccountsPage() {
           {showCreditCards && (
             <section className="space-y-3.5">
               <div className="flex items-baseline justify-between">
-                <h2 className="font-serif text-xl font-semibold text-foreground">Credit Cards</h2>
+                <h2 className="font-bold text-xl text-foreground">Credit Cards</h2>
                 <span className="text-xs font-mono text-muted-foreground">
                   {creditCards.length} {creditCards.length === 1 ? 'Card' : 'Cards'}
                 </span>
@@ -381,7 +381,7 @@ export default function AccountsPage() {
                           <div className="flex items-center gap-3 min-w-0">
                             <div
                               className={cn(
-                                'h-10 w-10 rounded-lg flex items-center justify-center font-bold text-[10px] tracking-wider shrink-0 shadow-xs',
+                                'h-10 w-10 rounded-lg flex items-center justify-center font-bold text-2xs tracking-wider shrink-0 shadow-xs',
                                 bankBadge.className
                               )}
                             >
@@ -389,7 +389,7 @@ export default function AccountsPage() {
                             </div>
                             <div className="min-w-0">
                               <h3
-                                className="font-serif text-base font-semibold text-white truncate"
+                                className="font-serif text-base font-bold text-white truncate"
                                 title={account.accountName}
                               >
                                 {account.accountName}
@@ -401,7 +401,7 @@ export default function AccountsPage() {
                           {account.cardKind && (
                             <span
                               className={cn(
-                                'shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold tracking-tight shadow-2xs',
+                                'shrink-0 rounded-full px-3 py-1 text-2xs font-semibold tracking-tight shadow-2xs',
                                 theme.pill
                               )}
                             >
@@ -417,7 +417,7 @@ export default function AccountsPage() {
                               {first4} &nbsp;•••• &nbsp;•••• &nbsp;{last4}
                             </span>
                           </div>
-                          <span className="font-mono text-[11px] uppercase text-white/70">
+                          <span className="font-mono text-2xs uppercase text-white/70">
                             {account.currency}
                           </span>
                         </div>
@@ -426,7 +426,7 @@ export default function AccountsPage() {
                       {/* Footer Bar */}
                       <div className="px-5 py-3 bg-card flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/80 px-2.5 py-1 text-[11px] font-medium text-foreground/80">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/80 px-2.5 py-1 text-2xs font-medium text-foreground/80">
                             <CreditCard className="h-3 w-3 text-muted-foreground" />
                             Credit Card
                           </span>
@@ -434,7 +434,7 @@ export default function AccountsPage() {
                             <FamilyAccountBadge ownerName={account.ownerName} />
                           )}
                           {account.hasPdfPassword && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-2xs font-medium text-emerald-700 dark:text-emerald-400">
                               <Lock className="h-3 w-3" />
                               Password saved
                             </span>
@@ -458,7 +458,7 @@ export default function AccountsPage() {
           {showSavingsAccounts && (
             <section className="space-y-3.5">
               <div className="flex items-baseline justify-between">
-                <h2 className="font-serif text-xl font-semibold text-foreground">
+                <h2 className="font-bold text-xl text-foreground">
                   Savings Accounts
                 </h2>
                 <span className="text-xs font-mono text-muted-foreground">
@@ -483,7 +483,7 @@ export default function AccountsPage() {
                           <div className="flex items-center gap-3 min-w-0">
                             <div
                               className={cn(
-                                'h-10 w-10 rounded-lg flex items-center justify-center font-bold text-[10px] tracking-wider shrink-0 shadow-xs',
+                                'h-10 w-10 rounded-lg flex items-center justify-center font-bold text-2xs tracking-wider shrink-0 shadow-xs',
                                 bankBadge.className
                               )}
                             >
@@ -491,7 +491,7 @@ export default function AccountsPage() {
                             </div>
                             <div className="min-w-0">
                               <h3
-                                className="font-serif text-base font-semibold text-foreground truncate"
+                                className="font-serif text-base font-bold text-foreground truncate"
                                 title={account.accountName}
                               >
                                 {account.accountName}
@@ -502,7 +502,7 @@ export default function AccountsPage() {
                             </div>
                           </div>
 
-                          <span className="shrink-0 rounded-full border border-border bg-background/80 px-2.5 py-0.5 text-[11px] font-mono text-muted-foreground">
+                          <span className="shrink-0 rounded-full border border-border bg-background/80 px-2.5 py-0.5 text-2xs font-mono text-muted-foreground">
                             {account.currency}
                           </span>
                         </div>
@@ -522,7 +522,7 @@ export default function AccountsPage() {
                       {/* Footer Bar */}
                       <div className="px-5 py-3 bg-muted/25 border-t border-border/60 flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/80 px-2.5 py-1 text-[11px] font-medium text-foreground/80">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/80 px-2.5 py-1 text-2xs font-medium text-foreground/80">
                             <Landmark className="h-3 w-3 text-muted-foreground" />
                             Savings Account
                           </span>
@@ -530,7 +530,7 @@ export default function AccountsPage() {
                             <FamilyAccountBadge ownerName={account.ownerName} />
                           )}
                           {account.hasPdfPassword && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-2xs font-medium text-emerald-700 dark:text-emerald-400">
                               <Lock className="h-3 w-3" />
                               Password saved
                             </span>

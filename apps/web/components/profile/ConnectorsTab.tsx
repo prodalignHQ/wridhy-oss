@@ -103,7 +103,7 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Connectors</h2>
+        <h2 className="font-bold text-xl text-foreground">Connectors</h2>
         <p className="text-xs text-muted-foreground mt-0.5">
           Connect external accounts to automatically fetch bank &amp; credit card statements.
         </p>
@@ -131,7 +131,7 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold text-sm text-foreground">Gmail Statement Sync</h3>
-                <Badge variant="outline" className="text-[10px]">Read-only</Badge>
+                <Badge variant="outline" className="text-2xs">Read-only</Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {status?.selfConnection
@@ -190,18 +190,18 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-medium text-sm text-foreground">{src.name}</span>
                   {src.isDefault ? (
-                    <Badge variant="outline" className="text-[10px]">You</Badge>
+                    <Badge variant="outline" className="text-2xs">You</Badge>
                   ) : src.isLinked ? (
-                    <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                    <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
                       Linked Profile
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-400 border-amber-500/30">
+                    <Badge variant="outline" className="text-2xs text-amber-600 dark:text-amber-400 border-amber-500/30">
                       Unlinked
                     </Badge>
                   )}
                   {src.needsReconnect && (
-                    <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-400 border-amber-500/40 bg-amber-500/10">
+                    <Badge variant="outline" className="text-2xs text-amber-600 dark:text-amber-400 border-amber-500/40 bg-amber-500/10">
                       Needs Reconnect
                     </Badge>
                   )}
@@ -219,7 +219,7 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
                 </p>
               </div>
               {src.lastSyncedAt && (
-                <span className="text-[11px] text-muted-foreground shrink-0">
+                <span className="text-2xs text-muted-foreground shrink-0">
                   Last synced: {new Date(src.lastSyncedAt).toLocaleDateString()}
                 </span>
               )}

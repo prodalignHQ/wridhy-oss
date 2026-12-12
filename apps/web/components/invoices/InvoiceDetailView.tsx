@@ -613,11 +613,11 @@ export function InvoiceDetailView({
                 className="h-9 w-auto min-w-[260px] max-w-md border-transparent bg-transparent px-1 text-2xl font-semibold text-foreground hover:border-border focus-visible:border-border focus-visible:bg-background"
               />
             ) : (
-              <h1 className="text-2xl font-semibold text-foreground">{invoice.name}</h1>
+              <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">{invoice.name}</h1>
             )}
             <span
               className={cn(
-                'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize',
+                'rounded-full border px-2.5 py-0.5 text-2xs font-semibold capitalize',
                 invoice.status === 'draft'
                   ? 'border-border bg-muted/60 text-muted-foreground'
                   : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
@@ -760,14 +760,14 @@ export function InvoiceDetailView({
         <TabsList variant="line" className="mb-1">
           <TabsTrigger value="transactions" className="flex items-center gap-2">
             <span>Transactions</span>
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-2xs font-semibold font-mono tabular-nums text-muted-foreground">
               {invoice.transactions.length}
             </span>
           </TabsTrigger>
           <TabsTrigger value="analysis" className="flex items-center gap-2">
             <span>Analysis</span>
             {uncategorizedCount > 0 && (
-              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-2xs font-semibold text-rose-600 dark:text-rose-400">
                 {uncategorizedCount} uncategorized
               </span>
             )}
@@ -923,7 +923,7 @@ export function InvoiceDetailView({
                     )}
                     <th
                       onClick={() => handleSort('date')}
-                      className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground select-none"
+                      className="px-4 py-3 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground select-none"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>DATE &amp; MERCHANT</span>
@@ -938,21 +938,21 @@ export function InvoiceDetailView({
                         )}
                       </div>
                     </th>
-                    <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-4 py-3 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                       ACCOUNT
                     </th>
-                    <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-4 py-3 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                       CATEGORY
                     </th>
-                    <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-4 py-3 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                       ASSIGNEES
                     </th>
-                    <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-4 py-3 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                       TYPE
                     </th>
                     <th
                       onClick={() => handleSort('amount')}
-                      className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground select-none"
+                      className="px-4 py-3 text-right text-2xs font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground select-none"
                     >
                       <div className="flex items-center justify-end gap-1.5">
                         <span>AMOUNT</span>

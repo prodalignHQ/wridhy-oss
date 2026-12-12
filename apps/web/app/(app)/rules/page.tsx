@@ -169,7 +169,7 @@ function RuleRow({
       {/* Actions */}
       <div className="flex items-center gap-2">
         {isSystem && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground/80 uppercase tracking-wider">
+          <span className="text-2xs px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground/80 uppercase tracking-wider">
             Default
           </span>
         )}
@@ -570,7 +570,7 @@ export default function RulesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Rules</h1>
+          <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">Rules</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             Auto-categorize transactions based on patterns
           </p>
@@ -660,7 +660,7 @@ export default function RulesPage() {
       {/* Categories Section */}
       <div className="mt-8 pt-6 border-t border-border">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Categories</h2>
+          <h2 className="font-bold text-xl text-foreground">Categories</h2>
           <Button
             variant="outline"
             size="sm"
@@ -692,7 +692,7 @@ export default function RulesPage() {
                 {cat.name}
                 {cat.type && cat.type !== 'expense' && (
                   <span className={cn(
-                    "text-[10px] px-1.5 py-0.2 rounded font-medium uppercase tracking-wider",
+                    "text-2xs px-1.5 py-0.2 rounded font-medium uppercase tracking-wider",
                     getCategoryTypeBadgeClass(cat.type, false)
                   )}>
                     {cat.type}
@@ -728,7 +728,7 @@ export default function RulesPage() {
       }}>
         <DialogContent className="sm:max-w-[640px] max-h-[90vh] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-card border-border text-foreground p-6 gap-5">
           <DialogHeader className="pb-4 border-b border-border -mx-6 px-6 shrink-0">
-            <DialogTitle className="font-serif text-xl font-semibold tracking-tight">
+            <DialogTitle>
               {editingRule ? 'Edit Rule' : 'Create New Rule'}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground text-sm">
@@ -823,7 +823,7 @@ export default function RulesPage() {
                           {selectedCategory.type && selectedCategory.type !== 'expense' && (
                             <span
                               className={cn(
-                                'text-[9px] px-1 py-0.2 rounded font-medium uppercase ml-1',
+                                'text-2xs px-1 py-0.2 rounded font-medium uppercase ml-1',
                                 getCategoryTypeBadgeClass(selectedCategory.type)
                               )}
                             >
@@ -887,7 +887,7 @@ export default function RulesPage() {
                       }}
                       className="h-8 bg-muted border-border text-xs font-mono"
                     />
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-2xs text-muted-foreground">
                       Lower number = higher priority.
                     </p>
                   </div>
@@ -1027,7 +1027,7 @@ export default function RulesPage() {
       >
         <DialogContent className="sm:max-w-[520px] grid-cols-[minmax(0,1fr)] overflow-hidden bg-card border-border text-foreground p-6 gap-5">
           <DialogHeader className="pb-4 border-b border-border -mx-6 px-6">
-            <DialogTitle className="font-serif text-xl font-semibold tracking-tight">
+            <DialogTitle>
               New Category
             </DialogTitle>
             <DialogDescription className="text-muted-foreground text-sm">
@@ -1053,7 +1053,7 @@ export default function RulesPage() {
                       {categoryName.trim() || 'Category Name'}
                     </span>
                     {categoryType !== 'expense' && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground font-medium uppercase tracking-wide shrink-0">
+                      <span className="text-2xs px-1.5 py-0.2 rounded bg-muted text-muted-foreground font-medium uppercase tracking-wide shrink-0">
                         {categoryType}
                       </span>
                     )}
@@ -1310,7 +1310,7 @@ export default function RulesPage() {
                                   />
                                   <span>{cat.name}</span>
                                   {cat.type && cat.type !== 'expense' && (
-                                    <span className="text-[10px] px-1 py-0.2 rounded font-mono text-muted-foreground uppercase">
+                                    <span className="text-2xs px-1 py-0.2 rounded font-mono text-muted-foreground uppercase">
                                       {cat.type}
                                     </span>
                                   )}

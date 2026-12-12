@@ -25,7 +25,7 @@ export default function Features() {
           <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
             Capability &amp; Scope
           </span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Everything you need. Nothing you don&apos;t.
           </h2>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground">
@@ -115,12 +115,12 @@ export default function Features() {
                 <div className="mt-6 space-y-2.5">
                   <div className="flex items-center justify-between rounded-xl border border-border/80 bg-surface/50 px-3.5 py-2.5 text-xs">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#b91c1c]/10 text-[#b91c1c] font-bold text-[11px]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#b91c1c]/10 text-[#b91c1c] font-bold text-2xs">
                         ICICI
                       </span>
                       <div>
                         <p className="font-semibold text-foreground">Salary Savings A/C</p>
-                        <p className="text-[11px] text-muted-foreground font-mono">•••• 4821 · Active</p>
+                        <p className="text-2xs text-muted-foreground font-mono">•••• 4821 · Active</p>
                       </div>
                     </div>
                     <span className="text-right font-mono font-semibold text-foreground">
@@ -130,12 +130,12 @@ export default function Features() {
 
                   <div className="flex items-center justify-between rounded-xl border border-border/80 bg-surface/50 px-3.5 py-2.5 text-xs">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1e40af]/10 text-[#1e40af] font-bold text-[11px]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1e40af]/10 text-[#1e40af] font-bold text-2xs">
                         HDFC
                       </span>
                       <div>
                         <p className="font-semibold text-foreground">Diners Black Metal</p>
-                        <p className="text-[11px] text-muted-foreground font-mono">•••• 9012 · Credit</p>
+                        <p className="text-2xs text-muted-foreground font-mono">•••• 9012 · Credit</p>
                       </div>
                     </div>
                     <span className="text-right font-mono font-semibold text-foreground">
@@ -169,11 +169,11 @@ export default function Features() {
                       <FileSpreadsheet size={15} className="text-primary dark:text-sky-300" />
                       <span>HDFC_Bank_Statement_Mar2026.pdf</span>
                     </div>
-                    <span className="rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-bold">
+                    <span className="rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-2xs font-bold">
                       Extracted
                     </span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
+                  <div className="mt-3 flex items-center justify-between text-2xs text-muted-foreground">
                     <span>142 transactions parsed</span>
                     <span className="text-emerald-700 dark:text-emerald-400 font-medium">✓ 0 duplicates found</span>
                     <span>Organized: March 2026</span>
@@ -201,33 +201,33 @@ export default function Features() {
                 {/* Visual: Rule builder mapping */}
                 <div className="mt-6 grid gap-3 sm:grid-cols-3 text-xs">
                   <div className="rounded-xl border border-border bg-surface/50 p-3.5">
-                    <span className="text-[10px] font-mono uppercase text-muted-foreground">If description has</span>
+                    <span className="text-2xs font-mono uppercase text-muted-foreground">If description has</span>
                     <p className="font-mono font-semibold text-foreground mt-1">&quot;SWIGGY&quot; or &quot;ZOMATO&quot;</p>
                     <div className="mt-3 pt-2 border-t border-border/50 flex items-center justify-between">
                       <span className="text-muted-foreground">Category:</span>
-                      <span className="rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-semibold px-1.5 py-0.5 text-[10px]">
+                      <span className="rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-semibold px-1.5 py-0.5 text-2xs">
                         Food &amp; Dining
                       </span>
                     </div>
                   </div>
 
                   <div className="rounded-xl border border-border bg-surface/50 p-3.5">
-                    <span className="text-[10px] font-mono uppercase text-muted-foreground">If description has</span>
+                    <span className="text-2xs font-mono uppercase text-muted-foreground">If description has</span>
                     <p className="font-mono font-semibold text-foreground mt-1">&quot;LANDLORD NEFT&quot;</p>
                     <div className="mt-3 pt-2 border-t border-border/50 flex items-center justify-between">
                       <span className="text-muted-foreground">Split Rule:</span>
-                      <span className="rounded bg-primary/10 text-primary dark:text-sky-300 font-semibold px-1.5 py-0.5 text-[10px]">
+                      <span className="rounded bg-primary/10 text-primary dark:text-sky-300 font-semibold px-1.5 py-0.5 text-2xs">
                         50% Self / 50% Partner
                       </span>
                     </div>
                   </div>
 
                   <div className="rounded-xl border border-border bg-surface/50 p-3.5">
-                    <span className="text-[10px] font-mono uppercase text-muted-foreground">If description has</span>
+                    <span className="text-2xs font-mono uppercase text-muted-foreground">If description has</span>
                     <p className="font-mono font-semibold text-foreground mt-1">&quot;ZERODHA BROKING&quot;</p>
                     <div className="mt-3 pt-2 border-t border-border/50 flex items-center justify-between">
                       <span className="text-muted-foreground">Category:</span>
-                      <span className="rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold px-1.5 py-0.5 text-[10px]">
+                      <span className="rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold px-1.5 py-0.5 text-2xs">
                         Investments &amp; SIP
                       </span>
                     </div>
@@ -317,7 +317,7 @@ export default function Features() {
                     <span>REPORT #2026-03</span>
                     <span>₹72,400 TOTAL</span>
                   </div>
-                  <div className="mt-2 space-y-1 text-muted-foreground text-[11px]">
+                  <div className="mt-2 space-y-1 text-muted-foreground text-2xs">
                     <div className="flex justify-between">
                       <span>Shared House Rent (50/50)</span>
                       <span className="text-foreground">₹25,000</span>
@@ -355,15 +355,15 @@ export default function Features() {
                   <div className="md:col-span-7 rounded-xl border border-border/80 bg-surface/50 p-4 sm:p-5">
                     <div className="grid grid-cols-3 gap-3 text-center">
                       <div className="rounded-lg bg-card p-3 border border-border/60">
-                        <span className="text-[10px] uppercase font-medium text-muted-foreground">Total Assets</span>
+                        <span className="text-2xs uppercase font-medium text-muted-foreground">Total Assets</span>
                         <p className="text-base sm:text-lg font-bold text-foreground font-mono mt-0.5">₹26,20,000</p>
                       </div>
                       <div className="rounded-lg bg-card p-3 border border-border/60">
-                        <span className="text-[10px] uppercase font-medium text-muted-foreground">Liabilities</span>
+                        <span className="text-2xs uppercase font-medium text-muted-foreground">Liabilities</span>
                         <p className="text-base sm:text-lg font-bold text-[#b91c1c] dark:text-rose-400 font-mono mt-0.5">-₹7,75,000</p>
                       </div>
                       <div className="rounded-lg bg-primary text-primary-foreground p-3">
-                        <span className="text-[10px] uppercase font-medium opacity-80">Net Worth</span>
+                        <span className="text-2xs uppercase font-medium opacity-80">Net Worth</span>
                         <p className="text-base sm:text-lg font-bold font-mono mt-0.5">₹18,45,000</p>
                       </div>
                     </div>

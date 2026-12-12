@@ -318,7 +318,7 @@ export function GmailSyncModal({
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-sm font-medium text-foreground truncate">{c.subject}</p>
-                        <span className="text-[11px] text-muted-foreground shrink-0">
+                        <span className="text-2xs text-muted-foreground shrink-0">
                           {new Date(c.receivedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
                         </span>
                       </div>
@@ -328,7 +328,7 @@ export function GmailSyncModal({
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {c.matchReasons.map((r) => (
-                          <Badge key={r} variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/30">
+                          <Badge key={r} variant="outline" className="text-2xs bg-primary/10 text-primary border-primary/30">
                             {r}
                           </Badge>
                         ))}
@@ -365,7 +365,7 @@ export function GmailSyncModal({
                           className="h-8 text-xs bg-background border-border max-w-[160px]"
                         />
                         {!targetAcc?.isReadOnly && (
-                          <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap cursor-pointer">
+                          <label className="flex items-center gap-1 text-2xs text-muted-foreground whitespace-nowrap cursor-pointer">
                             <input
                               type="checkbox"
                               checked={savePasswordByKey[k] ?? true}

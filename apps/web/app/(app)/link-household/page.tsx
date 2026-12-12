@@ -88,7 +88,7 @@ function LinkHouseholdContent() {
           <Link2 className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-lg font-semibold text-foreground">Link Your Profile</h1>
+          <h1 className="font-bold tracking-tight text-xl text-foreground">Link Your Profile</h1>
           <p className="text-xs text-muted-foreground">
             {invite.inviterName} ({invite.inviterEmail}) invited you to link as <strong>{invite.ownerName}</strong>.
           </p>

@@ -138,7 +138,7 @@ export function NetWorthAllocation({ assets, totalAssets, netWorth, className }:
             <PieChart size={18} className="text-primary" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-foreground">Asset Allocation</h2>
+            <h2 className="font-bold text-xl text-foreground">Asset Allocation</h2>
             <p className="text-xs text-muted-foreground">
               Breakdown of your portfolio across Equity, Debt, and Cash
             </p>
@@ -204,7 +204,7 @@ export function NetWorthAllocation({ assets, totalAssets, netWorth, className }:
                 <p className="text-xl font-bold font-mono text-foreground">
                   {formatINR(item.data.total)}
                 </p>
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-1">
+                <div className="flex items-center justify-between text-2xs text-muted-foreground mt-1">
                   <span>
                     {item.data.count} asset{item.data.count === 1 ? '' : 's'}
                   </span>

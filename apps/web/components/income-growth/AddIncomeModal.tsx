@@ -476,7 +476,7 @@ export function AddIncomeModal({
       <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto bg-card border-border">
         <form onSubmit={handleSubmit}>
           <DialogHeader className="mb-4">
-            <DialogTitle className="text-lg font-semibold text-foreground">
+            <DialogTitle className="text-foreground">
               {isEditing ? 'Edit Financial Year Income' : 'Record Financial Year Income'}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -492,7 +492,7 @@ export function AddIncomeModal({
                   <Calculator className="h-3.5 w-3.5" />
                   Have salary sources with hikes?
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   Calculate weighted earnings based on mid-year hikes
                 </p>
               </div>
@@ -521,7 +521,7 @@ export function AddIncomeModal({
                     Financial Year <span className="text-destructive">*</span>
                   </Label>
                   {fullFY && (
-                    <span className="text-[11px] font-mono font-semibold text-primary px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20">
+                    <span className="text-2xs font-mono font-semibold text-primary px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20">
                       {fullFY}
                     </span>
                   )}
@@ -569,7 +569,7 @@ export function AddIncomeModal({
                     </Button>
                   </div>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   Given YY (e.g. 2024 or 24), ZZ is calculated as YY+1 ({zz ? `-${zz}` : '-ZZ'}).
                 </p>
               </div>
@@ -606,7 +606,7 @@ export function AddIncomeModal({
                   <p className="font-semibold text-xs">
                     Data already exists for {matchedExistingRecord.financialYear}
                   </p>
-                  <p className="text-[11px] opacity-90 leading-relaxed">
+                  <p className="text-2xs opacity-90 leading-relaxed">
                     Present Gross: <span className="font-mono font-medium">{formatINR(parseFloat(matchedExistingRecord.grossIncome))}</span> | Net: <span className="font-mono font-medium">{formatINR(parseFloat(matchedExistingRecord.netIncome))}</span>.
                     You can add to this FY to avoid double entries and preserve accurate trajectory calculations.
                   </p>
@@ -669,7 +669,7 @@ export function AddIncomeModal({
               >
                 <span className="flex items-center gap-1.5">
                   <span>Source Breakdown (Optional)</span>
-                  <span className="text-[11px] text-muted-foreground font-normal">
+                  <span className="text-2xs text-muted-foreground font-normal">
                     Salary, Bonus, Business, etc.
                   </span>
                 </span>
@@ -679,7 +679,7 @@ export function AddIncomeModal({
               {showBreakdown && (
                 <div className="p-3 border-t border-border/60 grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-muted/15">
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">Salary</Label>
+                    <Label className="text-2xs text-muted-foreground">Salary</Label>
                     <Input
                       type="number"
                       placeholder="0"
@@ -689,7 +689,7 @@ export function AddIncomeModal({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">Bonus / Incentives</Label>
+                    <Label className="text-2xs text-muted-foreground">Bonus / Incentives</Label>
                     <Input
                       type="number"
                       placeholder="0"
@@ -699,7 +699,7 @@ export function AddIncomeModal({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">Business / Practice</Label>
+                    <Label className="text-2xs text-muted-foreground">Business / Practice</Label>
                     <Input
                       type="number"
                       placeholder="0"
@@ -709,7 +709,7 @@ export function AddIncomeModal({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">Investments / Dividends</Label>
+                    <Label className="text-2xs text-muted-foreground">Investments / Dividends</Label>
                     <Input
                       type="number"
                       placeholder="0"
@@ -719,7 +719,7 @@ export function AddIncomeModal({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">Rental</Label>
+                    <Label className="text-2xs text-muted-foreground">Rental</Label>
                     <Input
                       type="number"
                       placeholder="0"
@@ -729,7 +729,7 @@ export function AddIncomeModal({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">Freelance / Consulting</Label>
+                    <Label className="text-2xs text-muted-foreground">Freelance / Consulting</Label>
                     <Input
                       type="number"
                       placeholder="0"
@@ -739,7 +739,7 @@ export function AddIncomeModal({
                     />
                   </div>
                   <div className="space-y-1 col-span-2 sm:col-span-3">
-                    <Label className="text-[11px] text-muted-foreground">Other Income</Label>
+                    <Label className="text-2xs text-muted-foreground">Other Income</Label>
                     <Input
                       type="number"
                       placeholder="0"

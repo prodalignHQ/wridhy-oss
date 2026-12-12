@@ -206,7 +206,7 @@ export function OwnerPicker({
                 >
                   <div
                     className={cn(
-                      'w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0',
+                      'w-6 h-6 rounded-full flex items-center justify-center text-2xs font-semibold shrink-0',
                       colors.bg,
                       colors.text
                     )}
@@ -239,7 +239,7 @@ export function OwnerPicker({
 
         {(hasChanges || showSplitSummary) && (
           <div className="border-t border-border pt-1.5 flex items-center justify-between gap-2 px-1">
-            <span className="text-[11px] text-muted-foreground truncate">
+            <span className="text-2xs text-muted-foreground truncate">
               {showSplitSummary
                 ? `Split ${selectedIds.size} ways · ${formatINR(parsedAmount / selectedIds.size)}`
                 : `${selectedIds.size} selected`}

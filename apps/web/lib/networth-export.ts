@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf'
-import autoTable from 'jspdf-autotable'
+import { PDF_MONO, PDF_SANS, PDF_SERIF, brandTable, registerPdfFonts } from './pdf-fonts'
 import { format } from 'date-fns'
 import { resolveAssetTag, ASSET_TAG_LABELS } from '@wridhy/utils'
 
@@ -32,7 +32,7 @@ export interface NetWorthExportOptions {
 }
 
 /**
- * Formats a number in Indian number system with Rs. prefix for clean PDF rendering.
+ * Formats a number in Indian number system with a ₹ prefix for clean PDF rendering.
  * Uses ASCII '-' for negative numbers to avoid PDF WinAnsi glyph encoding bugs.
  */
 export function formatPdfCurrency(num: number): string {
@@ -41,7 +41,7 @@ export function formatPdfCurrency(num: number): string {
   const formatted = new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 0,
   }).format(absVal)
-  return `${isNegative ? '-Rs. ' : 'Rs. '}${formatted}`
+  return `${isNegative ? '-₹' : '₹'}${formatted}`
 }
 
 /**
@@ -62,7 +62,7 @@ export function formatPdfGain(gain: number, inv: number): string {
   const gainPct = (gain / inv) * 100
   const formatted = formatIndianNumber(Math.abs(gain))
   const sign = isNeg ? '-' : '+'
-  return `${sign}Rs. ${formatted} (${sign}${Math.abs(gainPct).toFixed(1)}%)`
+  return `${sign}₹${formatted} (${sign}${Math.abs(gainPct).toFixed(1)}%)`
 }
 
 const OWNER_PDF_COLORS: Record<string, [number, number, number]> = {
@@ -234,7 +234,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
     doc.setFillColor(248, 250, 252)
     doc.setDrawColor(226, 232, 240)
     doc.roundedRect(margin, currentY, pageWidth - margin * 2, 40, 4, 4, 'FD')
-    doc.setFont('helvetica', 'normal')
+    doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(8.5)
     doc.setTextColor(100, 116, 139)
     doc.text(emptyMessage, margin + 16, currentY + 24)
@@ -249,10 +249,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       currentY = 40
     }
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
     doc.setTextColor(15, 23, 42)
     doc.text(`1. Mutual Funds (${mfAssets.length})`, margin, currentY)
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(mfTotal)}`, pageWidth - margin, currentY, { align: 'right' })
@@ -272,7 +273,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       return [asset.name, catFolio, tagLabel, inv > 0 ? formatPdfCurrency(inv) : '-', formatPdfCurrency(pres), gainStr]
     })
 
-    autoTable(doc, {
+    brandTable(doc, {
       startY: currentY + 6,
       margin: { left: margin, right: margin },
       head: [mfHead],
@@ -311,10 +312,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       currentY = 40
     }
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
     doc.setTextColor(15, 23, 42)
     doc.text(`2. Stocks & Direct Equities (${stockAssets.length})`, margin, currentY)
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(stockTotal)}`, pageWidth - margin, currentY, { align: 'right' })
@@ -340,7 +342,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       ]
     })
 
-    autoTable(doc, {
+    brandTable(doc, {
       startY: currentY + 6,
       margin: { left: margin, right: margin },
       head: [stockHead],
@@ -380,10 +382,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       currentY = 40
     }
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
     doc.setTextColor(15, 23, 42)
     doc.text(`3. Fixed Deposits & PPF (${depositAssets.length})`, margin, currentY)
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(depositTotal)}`, pageWidth - margin, currentY, { align: 'right' })
@@ -401,7 +404,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       return [`${asset.name} (${typeLabel})`, acc, rate, inv > 0 ? formatPdfCurrency(inv) : '-', matDate, matAmt, formatPdfCurrency(pres)]
     })
 
-    autoTable(doc, {
+    brandTable(doc, {
       startY: currentY + 6,
       margin: { left: margin, right: margin },
       head: [depHead],
@@ -441,10 +444,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       currentY = 40
     }
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
     doc.setTextColor(15, 23, 42)
     doc.text(`4. Savings Bank Accounts (${savingsAssets.length})`, margin, currentY)
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(savingsTotal)}`, pageWidth - margin, currentY, { align: 'right' })
@@ -456,7 +460,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       return [asset.name, acc, formatPdfCurrency(pres)]
     })
 
-    autoTable(doc, {
+    brandTable(doc, {
       startY: currentY + 6,
       margin: { left: margin, right: margin },
       head: [savHead],
@@ -492,10 +496,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       currentY = 40
     }
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
     doc.setTextColor(15, 23, 42)
     doc.text(`5. Real Estate & Other Assets (${genericAssets.length})`, margin, currentY)
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(genericTotal)}`, pageWidth - margin, currentY, { align: 'right' })
@@ -508,7 +513,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       return [asset.name, cat, comm, formatPdfCurrency(pres)]
     })
 
-    autoTable(doc, {
+    brandTable(doc, {
       startY: currentY + 6,
       margin: { left: margin, right: margin },
       head: [genHead],
@@ -545,10 +550,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       currentY = 40
     }
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
     doc.setTextColor(15, 23, 42)
     doc.text(`6. Liabilities & Loans (${liabilities.length})`, margin, currentY)
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
     doc.setTextColor(225, 29, 72)
     doc.text(`Subtotal: ${formatPdfCurrency(liabTotal)}`, pageWidth - margin, currentY, { align: 'right' })
@@ -562,7 +568,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       return [liab.name, typeLabel, rate, emi, formatPdfCurrency(amt)]
     })
 
-    autoTable(doc, {
+    brandTable(doc, {
       startY: currentY + 6,
       margin: { left: margin, right: margin },
       head: [liabHead],
@@ -606,6 +612,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     unit: 'pt',
     format: 'a4',
   })
+  await registerPdfFonts(doc)
 
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
@@ -628,19 +635,20 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   doc.setFillColor(99, 102, 241) // Indigo
   doc.roundedRect(margin + 14, 38, 70, 18, 4, 4, 'F')
   doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(PDF_SANS, 'bold')
   doc.setFontSize(9)
   doc.text('WRIDHY', margin + 49, 50, { align: 'center' })
 
   // Document Title
   doc.setFontSize(14)
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(PDF_SERIF, 'bold')
   doc.setTextColor(255, 255, 255)
   doc.text('NET WORTH STATEMENT', margin + 92, 51)
+  doc.setFont(PDF_SANS, 'bold')
 
   // Scope Pill & Subtitle
   doc.setFontSize(8.5)
-  doc.setFont('helvetica', 'normal')
+  doc.setFont(PDF_SANS, 'normal')
   doc.setTextColor(148, 163, 184) // Slate-400
   doc.text(`Scope: ${scopeLabel}`, margin + 14, 75)
   doc.text(`Statement Date: ${dateStr}`, pageWidth - margin - 14, 51, { align: 'right' })
@@ -658,7 +666,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   doc.roundedRect(margin, cardY, cardWidth, cardHeight, 5, 5, 'FD')
   doc.setFillColor(16, 185, 129) // Emerald dot
   doc.circle(margin + 14, cardY + 18, 3, 'F')
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(PDF_SANS, 'bold')
   doc.setFontSize(8)
   doc.setTextColor(100, 116, 139) // Slate-500
   doc.text(isMultiMember ? 'COMBINED TOTAL ASSETS' : 'TOTAL ASSETS', margin + 22, cardY + 21)
@@ -672,7 +680,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   doc.roundedRect(card2X, cardY, cardWidth, cardHeight, 5, 5, 'FD')
   doc.setFillColor(244, 63, 94) // Rose dot
   doc.circle(card2X + 14, cardY + 18, 3, 'F')
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(PDF_SANS, 'bold')
   doc.setFontSize(8)
   doc.setTextColor(100, 116, 139)
   doc.text(isMultiMember ? 'COMBINED LIABILITIES' : 'TOTAL LIABILITIES', card2X + 22, cardY + 21)
@@ -686,7 +694,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   doc.roundedRect(card3X, cardY, cardWidth, cardHeight, 5, 5, 'FD')
   doc.setFillColor(99, 102, 241) // Indigo dot
   doc.circle(card3X + 14, cardY + 18, 3, 'F')
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(PDF_SANS, 'bold')
   doc.setFontSize(8)
   doc.setTextColor(100, 116, 139)
   doc.text(isMultiMember ? 'COMBINED NET WORTH' : 'NET WORTH', card3X + 22, cardY + 21)
@@ -720,12 +728,13 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   doc.setDrawColor(226, 232, 240)
   doc.roundedRect(margin, allocY, contentWidth, 72, 5, 5, 'FD')
 
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(PDF_SERIF, 'bold')
   doc.setFontSize(9.5)
   doc.setTextColor(15, 23, 42)
   doc.text(isMultiMember ? 'Combined Asset Allocation Split' : 'Asset Allocation Split', margin + 14, allocY + 18)
+  doc.setFont(PDF_SANS, 'bold')
 
-  doc.setFont('helvetica', 'normal')
+  doc.setFont(PDF_SANS, 'normal')
   doc.setFontSize(8)
   doc.setTextColor(100, 116, 139)
   doc.text(
@@ -773,8 +782,9 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   splits.forEach(s => {
     doc.setFillColor(s.color[0], s.color[1], s.color[2])
     doc.circle(chipX + 3, legendY - 3, 3, 'F')
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8)
+    // Measured and drawn in the same face, so the chips never overlap
+    doc.setFont(PDF_MONO, 'normal')
+    doc.setFontSize(7.5)
     doc.setTextColor(71, 85, 105)
     doc.text(`${s.label}: ${formatPdfCurrency(s.val)} (${s.pct.toFixed(1)}%)`, chipX + 9, legendY)
     chipX += doc.getTextWidth(`${s.label}: ${formatPdfCurrency(s.val)} (${s.pct.toFixed(1)}%)`) + 16
@@ -804,7 +814,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     ['Net Worth', '', formatPdfCurrency(data.netWorth), '-'],
   ]
 
-  autoTable(doc, {
+  brandTable(doc, {
     startY: 270,
     margin: { left: margin, right: margin },
     head: [[isMultiMember ? 'Combined Asset / Liability Category' : 'Asset / Liability Category', 'Holdings', 'Value (INR)', '% Portfolio']],
@@ -863,10 +873,11 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       nextSectionY += 16
     }
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
     doc.setTextColor(15, 23, 42)
     doc.text('Individual Member Net Worth Overview', margin, nextSectionY)
+    doc.setFont(PDF_SANS, 'bold')
 
     const memberOverviewRows = memberMetrics.map(m => [
       `${m.member.name}${m.member.isDefault ? ' (Self)' : ''}`,
@@ -886,7 +897,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       '-',
     ])
 
-    autoTable(doc, {
+    brandTable(doc, {
       startY: nextSectionY + 6,
       margin: { left: margin, right: margin },
       head: [['Member', 'Total Assets', 'Total Liabilities', 'Net Worth', '% Share', 'Asset Allocation']],
@@ -942,12 +953,13 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
 
     const histHead = isMultiMember ? ['Snapshot Date', 'Member', 'Assets', 'Liabilities', 'Net Worth'] : ['Snapshot Date', 'Assets', 'Liabilities', 'Net Worth']
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(8.5)
     doc.setTextColor(15, 23, 42)
     doc.text('Recent Snapshot Trajectory', margin, nextSectionY + 14)
+    doc.setFont(PDF_SANS, 'bold')
 
-    autoTable(doc, {
+    brandTable(doc, {
       startY: nextSectionY + 18,
       margin: { left: margin, right: margin },
       head: [histHead],
@@ -979,12 +991,12 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     doc.setFillColor(99, 102, 241)
     doc.rect(0, 0, pageWidth, 3, 'F')
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8)
     doc.setTextColor(100, 116, 139)
     doc.text('WRIDHY NET WORTH STATEMENT', margin, 24)
 
-    doc.setFont('helvetica', 'normal')
+    doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(7.5)
     doc.text(`${scopeLabel} | As of ${dateStr}`, pageWidth - margin, 24, { align: 'right' })
 
@@ -1003,12 +1015,12 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
         doc.setFillColor(r, g, b)
         doc.rect(0, 0, pageWidth, 3, 'F')
 
-        doc.setFont('helvetica', 'bold')
+        doc.setFont(PDF_SANS, 'bold')
         doc.setFontSize(8)
         doc.setTextColor(100, 116, 139)
         doc.text(`WRIDHY NET WORTH STATEMENT — ${m.member.name.toUpperCase()}${m.member.isDefault ? ' (SELF)' : ''}`, margin, 24)
 
-        doc.setFont('helvetica', 'normal')
+        doc.setFont(PDF_SANS, 'normal')
         doc.setFontSize(7.5)
         doc.text(`Individual Portfolio Breakdown | As of ${dateStr}`, pageWidth - margin, 24, { align: 'right' })
 
@@ -1031,12 +1043,13 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       doc.roundedRect(margin + 12, bannerY + 12, 6, bannerH - 24, 3, 3, 'F')
 
       // Member Title
-      doc.setFont('helvetica', 'bold')
+      doc.setFont(PDF_SERIF, 'bold')
       doc.setFontSize(13)
       doc.setTextColor(255, 255, 255)
       doc.text(`${m.member.name.toUpperCase()}${m.member.isDefault ? ' (SELF)' : ''}`, margin + 26, bannerY + 26)
+      doc.setFont(PDF_SANS, 'bold')
 
-      doc.setFont('helvetica', 'normal')
+      doc.setFont(PDF_SANS, 'normal')
       doc.setFontSize(8)
       doc.setTextColor(148, 163, 184)
       doc.text(`Individual Portfolio Breakdown | Share of Combined Net Worth: ${m.shareOfNetWorth.toFixed(1)}%`, margin + 26, bannerY + 44)
@@ -1055,7 +1068,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       doc.roundedRect(margin, mCardY, mCardWidth, mCardHeight, 4, 4, 'FD')
       doc.setFillColor(16, 185, 129)
       doc.circle(margin + 12, mCardY + 14, 2.5, 'F')
-      doc.setFont('helvetica', 'bold')
+      doc.setFont(PDF_SANS, 'bold')
       doc.setFontSize(7.5)
       doc.setTextColor(100, 116, 139)
       doc.text('TOTAL ASSETS', margin + 18, mCardY + 16)
@@ -1069,7 +1082,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       doc.roundedRect(mCard2X, mCardY, mCardWidth, mCardHeight, 4, 4, 'FD')
       doc.setFillColor(244, 63, 94)
       doc.circle(mCard2X + 12, mCardY + 14, 2.5, 'F')
-      doc.setFont('helvetica', 'bold')
+      doc.setFont(PDF_SANS, 'bold')
       doc.setFontSize(7.5)
       doc.setTextColor(100, 116, 139)
       doc.text('TOTAL LIABILITIES', mCard2X + 18, mCardY + 16)
@@ -1083,7 +1096,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       doc.roundedRect(mCard3X, mCardY, mCardWidth, mCardHeight, 4, 4, 'FD')
       doc.setFillColor(r, g, b)
       doc.circle(mCard3X + 12, mCardY + 14, 2.5, 'F')
-      doc.setFont('helvetica', 'bold')
+      doc.setFont(PDF_SANS, 'bold')
       doc.setFontSize(7.5)
       doc.setTextColor(100, 116, 139)
       doc.text('NET WORTH', mCard3X + 18, mCardY + 16)
@@ -1127,7 +1140,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   const totalPages = (doc as any).internal.getNumberOfPages()
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i)
-    doc.setFont('helvetica', 'normal')
+    doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(7.5)
     doc.setTextColor(148, 163, 184) // Slate-400
 

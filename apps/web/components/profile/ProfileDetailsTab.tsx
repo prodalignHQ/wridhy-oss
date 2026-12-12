@@ -237,7 +237,7 @@ export function ProfileDetailsTab({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">
+        <h2 className="font-bold text-xl text-foreground">
           {isSetup ? 'Set Up Your Wridhy Profile' : 'Profile'}
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
@@ -272,12 +272,12 @@ export function ProfileDetailsTab({
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold text-foreground truncate">{name || 'Unnamed User'}</p>
             {profile?.emailVerified ? (
-              <Badge variant="outline" className="text-[10px] gap-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+              <Badge variant="outline" className="text-2xs gap-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
                 <CheckCircle2 className="h-3 w-3" />
                 Verified
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-[10px] gap-1 text-amber-600 dark:text-amber-400 border-amber-500/30">
+              <Badge variant="outline" className="text-2xs gap-1 text-amber-600 dark:text-amber-400 border-amber-500/30">
                 <ShieldAlert className="h-3 w-3" />
                 Unverified
               </Badge>
@@ -285,7 +285,7 @@ export function ProfileDetailsTab({
           </div>
           <p className="text-xs text-muted-foreground truncate mt-0.5">{email}</p>
           {profile?.createdAt && (
-            <p className="text-[11px] text-muted-foreground/80 mt-1">
+            <p className="text-2xs text-muted-foreground/80 mt-1">
               Member since {new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
             </p>
           )}
@@ -329,7 +329,7 @@ export function ProfileDetailsTab({
             className="bg-background border-border"
           />
           {profile && email.trim().toLowerCase() !== profile.email.toLowerCase() && (
-            <p className="text-[11px] text-amber-600 dark:text-amber-400">
+            <p className="text-2xs text-amber-600 dark:text-amber-400">
               Changing your email address will require re-verifying your new email and reconnecting Google / Gmail.
             </p>
           )}
@@ -407,7 +407,7 @@ export function ProfileDetailsTab({
               <span className="text-sm font-medium text-foreground">Google</span>
             </div>
             {isGoogleLinked ? (
-              <Badge variant="outline" className="text-[11px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+              <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
                 Linked
               </Badge>
             ) : (

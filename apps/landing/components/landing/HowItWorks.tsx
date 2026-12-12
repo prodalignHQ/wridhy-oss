@@ -33,7 +33,7 @@ export default function HowItWorks() {
           <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
             The Workflow
           </span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             From bank statement to financial clarity.
           </h2>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground">
