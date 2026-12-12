@@ -72,6 +72,7 @@ export interface TransactionFilters {
 interface TransactionsState {
   transactions: Transaction[]
   total: number
+  uncategorizedCount: number
   totalPages: number
   isLoading: boolean
   error: string | null
@@ -91,6 +92,7 @@ interface TransactionsState {
 export const useTransactionsStore = create<TransactionsState>((set, get) => ({
   transactions: [],
   total: 0,
+  uncategorizedCount: 0,
   totalPages: 1,
   isLoading: false,
   error: null,
@@ -132,12 +134,14 @@ export const useTransactionsStore = create<TransactionsState>((set, get) => ({
       const data = await apiClient.fetch<{
         transactions: Transaction[]
         total: number
+        uncategorizedCount?: number
         totalPages: number
       }>(`/v1/transactions?${params.toString()}`)
 
       set({
         transactions: data.transactions,
         total: data.total,
+        uncategorizedCount: data.uncategorizedCount ?? 0,
         totalPages: data.totalPages,
         isLoading: false,
       })

@@ -25,6 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { NetWorthWidget } from '@/components/networth/NetWorthWidget'
 import { AddAccountDialog } from '@/components/accounts/AddAccountDialog'
+import { PendingHouseholdInviteBanner } from '@/components/dashboard/PendingHouseholdInviteBanner'
 import { MonthlyInsight } from '@momoney/types'
 
 interface Account {
@@ -77,7 +78,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
   const loadInsights = useCallback(async (month: string) => {
     setInsightsLoading(true)
     try {
-      const data = await apiClient.fetch<MonthlyInsight>(`/v1/insights/monthly?month=${month}`).catch(() => null)
+      const data = await apiClient.fetch<MonthlyInsight>(`/v1/insights/monthly?month=${month}&mode=transaction`).catch(() => null)
       setInsights(data)
     } catch (err) {
       console.error('Failed to load insights', err)
@@ -124,6 +125,8 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
 
   return (
     <div className="space-y-6 pb-12">
+      <PendingHouseholdInviteBanner />
+
       {/* ─── Header & Period Selector ─────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

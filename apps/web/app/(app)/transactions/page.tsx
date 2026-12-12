@@ -1,19 +1,21 @@
 'use client'
 
-import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import {
   Search,
   Download,
-  MoreHorizontal,
   ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   RefreshCw,
   Loader2,
   Zap,
-  Filter,
+  Calendar,
+  ListFilter,
   User,
   X,
+  Check,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -25,13 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Dialog,
   DialogContent,
@@ -42,7 +38,8 @@ import {
 } from '@/components/ui/dialog'
 import { OwnerAvatars } from '@/components/ui/custom/OwnerAvatars'
 import { SplitOwnerModal } from '@/components/transactions/split-owner-modal'
-import { CategoryPicker } from '@/components/transactions/category-picker'
+import { OwnerPicker } from '@/components/transactions/owner-picker'
+import { CategoryPicker, type PickerCategory } from '@/components/transactions/category-picker'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import {
   useTransactionsStore,
@@ -60,6 +57,65 @@ const formatINR = (value: string | number) =>
     Math.abs(parseFloat(String(value)))
   )
 
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function toYMD(year: number, monthIndex: number, day: number): string {
+  const m = String(monthIndex + 1).padStart(2, '0')
+  const d = String(day).padStart(2, '0')
+  return `${year}-${m}-${d}`
+}
+
+function getMonthRange(year: number, monthIndex: number): { startDate: string; endDate: string } {
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate()
+  return {
+    startDate: toYMD(year, monthIndex, 1),
+    endDate: toYMD(year, monthIndex, lastDay),
+  }
+}
+
+function formatDateFilterLabel(startDate?: string, endDate?: string): string {
+  if (!startDate && !endDate) return 'All Dates'
+
+  if (startDate && endDate) {
+    const startMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate)
+    const endMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(endDate)
+    if (startMatch && endMatch) {
+      const sy = Number(startMatch[1])
+      const sm = Number(startMatch[2]) - 1
+      const sd = Number(startMatch[3])
+      const ey = Number(endMatch[1])
+      const em = Number(endMatch[2]) - 1
+      const ed = Number(endMatch[3])
+      const lastDay = new Date(sy, sm + 1, 0).getDate()
+      if (sy === ey && sm === em && sd === 1 && ed === lastDay) {
+        return `${MONTH_NAMES[sm]} ${sy}`
+      }
+    }
+  }
+
+  const fmt = (d: string) =>
+    new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })
+
+  if (startDate && endDate) return `${fmt(startDate)} – ${fmt(endDate)}`
+  if (startDate) return `From ${fmt(startDate)}`
+  return `Until ${fmt(endDate!)}`
+}
+
 interface FinancialAccount {
   id: string
   accountName: string
@@ -73,6 +129,7 @@ export default function TransactionsPage() {
   const {
     transactions,
     total,
+    uncategorizedCount,
     totalPages,
     isLoading,
     filters,
@@ -91,6 +148,11 @@ export default function TransactionsPage() {
   const [accounts, setAccounts] = useState<FinancialAccount[]>([])
   const [searchInput, setSearchInput] = useState(filters.search ?? '')
   const [ownerFilter, setOwnerFilter] = useState<string[]>([])
+
+  // Popover states
+  const [datePopoverOpen, setDatePopoverOpen] = useState(false)
+  const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear())
+  const [morePopoverOpen, setMorePopoverOpen] = useState(false)
 
   // Selection & Bulk actions
   const [selectedTransactionIds, setSelectedTransactionIds] = useState<Set<string>>(new Set())
@@ -147,7 +209,7 @@ export default function TransactionsPage() {
     }, 300)
   }
 
-  // Owner options for assignee filter dropdown
+  // Owner options for assignee filter
   const ownerOptions = useMemo(() => {
     const sorted = [...owners]
       .map((o) => ({ value: o.id, label: o.name }))
@@ -164,6 +226,13 @@ export default function TransactionsPage() {
     setFilters({
       ownerId: next.length === 0 ? undefined : next.join(','),
       page: 1,
+    })
+  }
+
+  const handleCategoryCreated = (created: PickerCategory) => {
+    setCategories((prev) => {
+      if (prev.some((c) => c.id === created.id)) return prev
+      return [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
     })
   }
 
@@ -222,6 +291,27 @@ export default function TransactionsPage() {
     }
   }
 
+  const handleInlineOwnerUpdate = async (txnId: string, ownerIds: string[]) => {
+    const selectedIds = Array.from(selectedTransactionIds)
+    const shouldPrompt = selectedIds.length > 1 && selectedTransactionIds.has(txnId)
+
+    if (shouldPrompt) {
+      setPendingOwnerChange({
+        transactionId: txnId,
+        ownerIds,
+        selectedIds,
+      })
+      return
+    }
+
+    try {
+      await updateTransactionOwners(txnId, ownerIds)
+      toast.success('Owners updated')
+    } catch {
+      toast.error('Failed to update owners')
+    }
+  }
+
   const handleOwnerSave = async (ownerIds: string[]) => {
     if (!splitTarget) return
 
@@ -269,8 +359,7 @@ export default function TransactionsPage() {
     try {
       await bulkUpdateOneTime(ids, isOneTime)
       toast.success(
-        `Marked ${ids.length} transaction${ids.length === 1 ? '' : 's'} as ${
-          isOneTime ? 'one-time' : 'regular'
+        `Marked ${ids.length} transaction${ids.length === 1 ? '' : 's'} as ${isOneTime ? 'one-time' : 'regular'
         }`
       )
       setSelectedTransactionIds(new Set())
@@ -286,8 +375,7 @@ export default function TransactionsPage() {
     try {
       await bulkUpdateCategory(pendingCategoryChange.selectedIds, pendingCategoryChange.categoryId)
       toast.success(
-        `Updated category for ${pendingCategoryChange.selectedIds.length} selected transaction${
-          pendingCategoryChange.selectedIds.length === 1 ? '' : 's'
+        `Updated category for ${pendingCategoryChange.selectedIds.length} selected transaction${pendingCategoryChange.selectedIds.length === 1 ? '' : 's'
         }`
       )
       setSelectedTransactionIds(new Set())
@@ -323,8 +411,7 @@ export default function TransactionsPage() {
     try {
       await bulkUpdateOwners(pendingOwnerChange.selectedIds, pendingOwnerChange.ownerIds)
       toast.success(
-        `Updated owners for ${pendingOwnerChange.selectedIds.length} selected transaction${
-          pendingOwnerChange.selectedIds.length === 1 ? '' : 's'
+        `Updated owners for ${pendingOwnerChange.selectedIds.length} selected transaction${pendingOwnerChange.selectedIds.length === 1 ? '' : 's'
         }`
       )
       setSelectedTransactionIds(new Set())
@@ -381,15 +468,18 @@ export default function TransactionsPage() {
     }
   }
 
+  const advancedFilterCount =
+    (filters.nature && filters.nature !== 'all' ? 1 : 0) +
+    (ownerFilter.length > 0 ? 1 : 0) +
+    (filters.type && filters.type !== 'all' ? 1 : 0)
+
   const hasActiveFilters = Boolean(
     filters.search ||
-      filters.accountId ||
-      filters.startDate ||
-      filters.endDate ||
-      (filters.categoryId && filters.categoryId !== 'all') ||
-      (filters.ownerId && filters.ownerId !== 'all') ||
-      (filters.type && filters.type !== 'all') ||
-      (filters.nature && filters.nature !== 'all')
+    filters.accountId ||
+    filters.startDate ||
+    filters.endDate ||
+    (filters.categoryId && filters.categoryId !== 'all') ||
+    advancedFilterCount > 0
   )
 
   const handleClearFilters = () => {
@@ -409,163 +499,236 @@ export default function TransactionsPage() {
     })
   }
 
+  const isUncategorizedActive = filters.categoryId === 'uncategorized'
+  const dateLabel = formatDateFilterLabel(filters.startDate, filters.endDate)
+
   return (
     <div className="space-y-5">
       {/* ── Header ── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Transactions</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            Transactions
+          </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {total > 0
               ? `${total.toLocaleString('en-IN')} total transaction${total === 1 ? '' : 's'}`
-              : 'Browse, filter, and organize your transactions.'}
+              : isLoading
+                ? 'Loading transactions…'
+                : '0 total transactions'}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <PrivacyFlip />
           <Button
             variant="outline"
-            className="border-border text-foreground/80 hover:text-foreground gap-2 text-xs h-9"
+            className="rounded-xl border-border bg-card/60 text-foreground/85 hover:text-foreground gap-2 text-xs h-9 px-3.5"
             onClick={handleReapplyRules}
             disabled={reapplyLoading}
           >
             {reapplyLoading ? (
-              <Loader2 size={15} className="animate-spin" />
+              <Loader2 size={14} className="animate-spin" />
             ) : (
-              <RefreshCw size={15} />
+              <RefreshCw size={14} />
             )}
-            <span className="hidden sm:inline">Re-apply Rules</span>
+            <span>Re-apply Rules</span>
           </Button>
           <Button
             variant="outline"
-            className="border-border text-foreground/80 hover:text-foreground gap-2 text-xs h-9"
+            className="rounded-xl border-border bg-card/60 text-foreground/85 hover:text-foreground gap-2 text-xs h-9 px-3.5"
             onClick={handleExport}
           >
-            <Download size={15} />
-            Export CSV
+            <Download size={14} />
+            <span>Export CSV</span>
           </Button>
         </div>
       </div>
 
-      {/* ── Filter Bar ── */}
-      <div className="rounded-2xl border border-border bg-card/60 p-4 space-y-3">
-        {/* Main filters matching Invoices */}
+      {/* ── Single-Layer Filter Bar ── */}
+      <div className="rounded-2xl border border-border bg-card/60 p-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Search */}
-          <div className="relative min-w-56 flex-1 sm:flex-initial">
+          <div className="relative min-w-[210px] flex-1">
             <Search
-              size={15}
+              size={14}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               value={searchInput}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Filter by description"
-              className="border-border bg-background/80 pl-8 text-foreground text-xs h-9"
+              placeholder="Filter by description..."
+              className="rounded-xl border-border bg-background/70 pl-8.5 text-foreground text-xs h-9"
             />
           </div>
 
-          {/* Nature filter (Regular, One-Time, Investments) */}
-          <Select
-            value={filters.nature ?? 'all'}
-            onValueChange={(val) =>
-              setFilters({
-                nature: val === 'all' ? undefined : (val as 'regular' | 'one_time' | 'investment'),
-                page: 1,
-              })
-            }
-          >
-            <SelectTrigger className="w-[170px] border-border bg-background/80 text-foreground/90 text-xs h-9">
-              <SelectValue placeholder="Nature" />
-            </SelectTrigger>
-            <SelectContent className="border-border bg-card">
-              <SelectItem value="all">All items</SelectItem>
-              <SelectItem value="regular">Regular spending</SelectItem>
-              <SelectItem value="one_time">⚡ One-time only</SelectItem>
-              <SelectItem value="investment">📈 Investments only</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Category filter */}
-          <Select
-            value={filters.categoryId ?? 'all'}
-            onValueChange={(val) =>
-              setFilters({
-                categoryId: val === 'all' || !val ? undefined : val,
-                page: 1,
-              })
-            }
-          >
-            <SelectTrigger className="w-[165px] border-border bg-background/80 text-foreground/90 text-xs h-9">
-              <div className="flex items-center gap-2 truncate">
-                <Filter size={13} className="text-muted-foreground shrink-0" />
-                <SelectValue placeholder="Category" />
-              </div>
-            </SelectTrigger>
-            <SelectContent className="border-border bg-card">
-              <SelectItem value="all">All categories</SelectItem>
-              <SelectItem value="uncategorized">— Uncategorized</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Assignee / Owner filter (Multi-select dropdown matching Invoices) */}
-          <DropdownMenu>
-            <DropdownMenuTrigger
+          {/* Month / Date Picker Popover */}
+          <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
+            <PopoverTrigger
               render={
                 <Button
                   variant="outline"
-                  className="w-[160px] justify-start border-border bg-background/80 text-foreground/90 hover:bg-background hover:text-foreground text-xs h-9"
+                  className={cn(
+                    'rounded-xl border-border bg-background/70 hover:bg-background text-xs h-9 px-3 gap-2 font-normal',
+                    filters.startDate || filters.endDate
+                      ? 'text-foreground border-primary/40'
+                      : 'text-foreground/85'
+                  )}
                 >
-                  <div className="flex items-center gap-2 truncate">
-                    <User size={13} className="text-muted-foreground shrink-0" />
-                    <span className="truncate">
-                      {ownerFilter.length === 0
-                        ? 'All assignees'
-                        : ownerFilter.length === 1
-                          ? ownerOptions.find((o) => o.value === ownerFilter[0])?.label ?? '1 selected'
-                          : `${ownerFilter.length} selected`}
-                    </span>
-                  </div>
+                  <span>{dateLabel}</span>
+                  <Calendar size={14} className="text-muted-foreground shrink-0" />
                 </Button>
               }
             />
-            <DropdownMenuContent className="w-[170px] border-border bg-card">
-              {ownerOptions.map((option) => (
-                <DropdownMenuCheckboxItem
-                  key={option.value}
-                  checked={ownerFilter.includes(option.value)}
-                  onCheckedChange={() => handleOwnerFilterToggle(option.value)}
+            <PopoverContent className="w-72 p-3 bg-card border-border space-y-3" align="start">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setPickerYear((y) => y - 1)}
+                  className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label="Previous year"
                 >
-                  {option.label}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <ChevronLeft size={15} />
+                </button>
+                <span className="text-xs font-semibold text-foreground">{pickerYear}</span>
+                <button
+                  type="button"
+                  onClick={() => setPickerYear((y) => y + 1)}
+                  className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label="Next year"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
 
-          {/* Type / Amounts filter (All, Debit, Credit) */}
-          <Select
-            value={filters.type ?? 'all'}
-            onValueChange={(val) =>
+              <div className="grid grid-cols-3 gap-1.5">
+                {SHORT_MONTHS.map((label, idx) => {
+                  const range = getMonthRange(pickerYear, idx)
+                  const isSelected =
+                    filters.startDate === range.startDate && filters.endDate === range.endDate
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setFilters({ ...range, page: 1 })
+                        setDatePopoverOpen(false)
+                      }}
+                      className={cn(
+                        'py-1.5 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer',
+                        isSelected
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted/50 text-foreground/80 hover:bg-muted hover:text-foreground'
+                      )}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="pt-2 border-t border-border/60 space-y-2">
+                <span className="text-[11px] font-medium text-muted-foreground block">
+                  Custom range
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    type="date"
+                    value={filters.startDate ?? ''}
+                    className="h-8 bg-background/70 border-border text-foreground/85 text-[11px]"
+                    onChange={(e) =>
+                      setFilters({ startDate: e.target.value || undefined, page: 1 })
+                    }
+                  />
+                  <Input
+                    type="date"
+                    value={filters.endDate ?? ''}
+                    className="h-8 bg-background/70 border-border text-foreground/85 text-[11px]"
+                    onChange={(e) =>
+                      setFilters({ endDate: e.target.value || undefined, page: 1 })
+                    }
+                  />
+                </div>
+              </div>
+
+              {(filters.startDate || filters.endDate) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setFilters({ startDate: undefined, endDate: undefined, page: 1 })
+                    setDatePopoverOpen(false)
+                  }}
+                  className="w-full h-7 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  All Dates
+                </Button>
+              )}
+            </PopoverContent>
+          </Popover>
+
+          {/* Category filter */}
+          <CategoryPicker
+            categoryId={
+              filters.categoryId && filters.categoryId !== 'all' && filters.categoryId !== 'uncategorized'
+                ? filters.categoryId
+                : null
+            }
+            category={
+              filters.categoryId && filters.categoryId !== 'all' && filters.categoryId !== 'uncategorized'
+                ? categories.find((c) => c.id === filters.categoryId) ?? null
+                : null
+            }
+            categories={categories}
+            topOption={{
+              label: 'All Categories',
+              selected: !filters.categoryId || filters.categoryId === 'all',
+              onSelect: () => setFilters({ categoryId: undefined, page: 1 }),
+            }}
+            allowCreate={false}
+            triggerClassName={cn(
+              'w-[165px] flex items-center justify-between rounded-xl border border-border bg-background/70 hover:bg-background px-3 text-xs h-9',
+              filters.categoryId && filters.categoryId !== 'all'
+                ? 'text-foreground border-primary/40'
+                : 'text-foreground/85'
+            )}
+            trigger={
+              <>
+                <span className="flex items-center gap-2 truncate">
+                  {filters.categoryId === 'uncategorized' ? (
+                    <>
+                      <span className="w-2 h-2 rounded-full bg-muted-foreground/60 shrink-0" />
+                      <span className="truncate">Uncategorized</span>
+                    </>
+                  ) : filters.categoryId && filters.categoryId !== 'all' ? (
+                    (() => {
+                      const activeCat = categories.find((c) => c.id === filters.categoryId)
+                      return activeCat ? (
+                        <>
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: activeCat.color }}
+                          />
+                          <span className="truncate">{activeCat.name}</span>
+                        </>
+                      ) : (
+                        <span className="truncate">Category</span>
+                      )
+                    })()
+                  ) : (
+                    <span className="truncate">All Categories</span>
+                  )}
+                </span>
+                <ChevronDown size={14} className="text-muted-foreground shrink-0 opacity-70 ml-1" />
+              </>
+            }
+            onUpdate={(categoryId) => {
               setFilters({
-                type: val === 'all' ? undefined : (val as 'debit' | 'credit'),
+                categoryId: categoryId ?? 'uncategorized',
                 page: 1,
               })
-            }
-          >
-            <SelectTrigger className="w-[140px] border-border bg-background/80 text-foreground/90 text-xs h-9">
-              <SelectValue placeholder="All amounts" />
-            </SelectTrigger>
-            <SelectContent className="border-border bg-card">
-              <SelectItem value="all">All amounts</SelectItem>
-              <SelectItem value="debit">Debit only</SelectItem>
-              <SelectItem value="credit">Credit only</SelectItem>
-            </SelectContent>
-          </Select>
+            }}
+          />
 
           {/* Account filter */}
           <Select
@@ -574,7 +737,7 @@ export default function TransactionsPage() {
               setFilters({ accountId: v === 'all' || !v ? undefined : v, page: 1 })
             }
           >
-            <SelectTrigger className="w-40 border-border bg-background/80 text-foreground/90 text-xs h-9">
+            <SelectTrigger className="w-[155px] rounded-xl border-border bg-background/70 text-foreground/85 text-xs h-9">
               <SelectValue placeholder="All Accounts" />
             </SelectTrigger>
             <SelectContent className="bg-card border-border">
@@ -586,40 +749,171 @@ export default function TransactionsPage() {
               ))}
             </SelectContent>
           </Select>
-        </div>
 
-        {/* Secondary row: Date range & clear filters */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-border/40">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/75">
-              Dates:
+          {/* Uncategorized Pill Toggle */}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              setFilters({
+                categoryId: isUncategorizedActive ? undefined : 'uncategorized',
+                page: 1,
+              })
+            }
+            className={cn(
+              'rounded-xl h-9 px-3 text-xs gap-2 font-medium transition-colors',
+              isUncategorizedActive
+                ? 'border-primary/50 bg-primary/15 text-foreground hover:bg-primary/20'
+                : 'border-border bg-background/70 text-muted-foreground hover:text-foreground hover:bg-background'
+            )}
+          >
+            <span
+              className={cn(
+                'w-1.5 h-1.5 rounded-full',
+                isUncategorizedActive ? 'bg-primary' : 'bg-muted-foreground/70'
+              )}
+            />
+            <span>
+              Uncategorized{uncategorizedCount > 0 ? ` (${uncategorizedCount})` : ''}
             </span>
-            <Input
-              type="date"
-              value={filters.startDate ?? ''}
-              className="w-auto h-8 bg-background/70 border-border text-foreground/80 text-xs"
-              onChange={(e) => setFilters({ startDate: e.target.value || undefined, page: 1 })}
-            />
-            <span className="text-muted-foreground text-xs">to</span>
-            <Input
-              type="date"
-              value={filters.endDate ?? ''}
-              className="w-auto h-8 bg-background/70 border-border text-foreground/80 text-xs"
-              onChange={(e) => setFilters({ endDate: e.target.value || undefined, page: 1 })}
-            />
-          </div>
+          </Button>
 
-          {hasActiveFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClearFilters}
-              className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <X size={13} />
-              Reset filters
-            </Button>
-          )}
+          {/* More (Advanced Filters) Popup */}
+          <Popover open={morePopoverOpen} onOpenChange={setMorePopoverOpen}>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={cn(
+                    'rounded-xl h-9 px-3 text-xs gap-2 font-medium',
+                    advancedFilterCount > 0
+                      ? 'border-primary/50 bg-primary/15 text-foreground'
+                      : 'border-border bg-background/70 text-foreground/85 hover:text-foreground hover:bg-background'
+                  )}
+                >
+                  <ListFilter size={14} />
+                  <span>More</span>
+                  {advancedFilterCount > 0 && (
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold">
+                      {advancedFilterCount}
+                    </span>
+                  )}
+                </Button>
+              }
+            />
+            <PopoverContent className="w-80 p-4 bg-card border-border space-y-4" align="end">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-foreground">Advanced Filters</span>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleClearFilters()
+                      setMorePopoverOpen(false)
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X size={12} />
+                    Reset all
+                  </button>
+                )}
+              </div>
+
+              {/* Nature */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  Spending Nature
+                </label>
+                <Select
+                  value={filters.nature ?? 'all'}
+                  onValueChange={(val) =>
+                    setFilters({
+                      nature:
+                        val === 'all' ? undefined : (val as 'regular' | 'one_time' | 'investment'),
+                      page: 1,
+                    })
+                  }
+                >
+                  <SelectTrigger className="w-full border-border bg-background/80 text-foreground/90 text-xs h-8">
+                    <SelectValue placeholder="Nature" />
+                  </SelectTrigger>
+                  <SelectContent className="border-border bg-card">
+                    <SelectItem value="all">All items</SelectItem>
+                    <SelectItem value="regular">Regular spending</SelectItem>
+                    <SelectItem value="one_time">⚡ One-time only</SelectItem>
+                    <SelectItem value="investment">📈 Investments only</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Amount Type */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  Transaction Type
+                </label>
+                <div className="grid grid-cols-3 gap-1 p-0.5 bg-muted/60 rounded-lg text-xs">
+                  {(
+                    [
+                      { value: 'all', label: 'All' },
+                      { value: 'debit', label: 'Debit' },
+                      { value: 'credit', label: 'Credit' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = (filters.type ?? 'all') === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          setFilters({
+                            type: opt.value === 'all' ? undefined : opt.value,
+                            page: 1,
+                          })
+                        }
+                        className={cn(
+                          'py-1.5 rounded-md font-medium transition-colors cursor-pointer',
+                          active
+                            ? 'bg-background text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground'
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Assignees / Owners */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  Assignees
+                </label>
+                <div className="max-h-36 overflow-y-auto space-y-1 pr-1">
+                  {ownerOptions.map((option) => {
+                    const checked = ownerFilter.includes(option.value)
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => handleOwnerFilterToggle(option.value)}
+                        className={cn(
+                          'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer',
+                          checked
+                            ? 'bg-primary/15 text-foreground font-medium'
+                            : 'text-foreground/80 hover:bg-muted'
+                        )}
+                      >
+                        <span>{option.label}</span>
+                        {checked && <Check size={13} className="text-primary" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
 
@@ -704,23 +998,28 @@ export default function TransactionsPage() {
           <p className="text-sm text-muted-foreground">Loading transactions…</p>
         </div>
       ) : transactions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
+        <div className="flex flex-col items-center justify-center py-24 text-center rounded-2xl border border-border bg-card/30">
           <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
             <ArrowLeftRight size={26} className="text-muted-foreground/70" />
           </div>
           <p className="text-sm font-semibold text-muted-foreground mb-1">No transactions found</p>
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-xs text-muted-foreground/70 mb-3">
             {hasActiveFilters
               ? 'Try adjusting or clearing your filters'
               : 'Upload a bank statement to get started'}
           </p>
+          {hasActiveFilters && (
+            <Button variant="outline" size="sm" onClick={handleClearFilters} className="text-xs h-8">
+              Clear filters
+            </Button>
+          )}
         </div>
       ) : (
         <div className="rounded-2xl border border-border overflow-x-auto bg-card/40">
           <table className="w-full text-sm">
-            <thead className="bg-background/80 border-b border-border">
+            <thead className="bg-background/60 border-b border-border">
               <tr>
-                <th className="sticky left-0 z-20 bg-card border-r border-border/50 px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground w-12">
+                <th className="sticky left-0 z-20 bg-card/95 px-4 py-3.5 text-left w-11">
                   <input
                     type="checkbox"
                     checked={allSelected}
@@ -729,46 +1028,45 @@ export default function TransactionsPage() {
                     aria-label="Select all transactions on page"
                   />
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap">
+                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                   Date
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Description
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Category
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap">
-                  One-Time?
+                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                  One-Time
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground hidden lg:table-cell whitespace-nowrap">
+                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden lg:table-cell whitespace-nowrap">
                   Account
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap">
-                  Owners
+                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                  Owner
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground whitespace-nowrap">
+                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                   Amount
                 </th>
-                <th className="px-3 py-3 w-10" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800">
+            <tbody className="divide-y divide-border/50">
               {transactions.map((txn) => (
-                <tr key={txn.id} className="group hover:bg-muted/30 transition-colors h-12">
+                <tr key={txn.id} className="group hover:bg-muted/30 transition-colors">
                   {/* Row Checkbox */}
-                  <td className="sticky left-0 z-10 bg-card group-hover:bg-muted/30 border-r border-border/50 px-4 py-2.5 align-middle">
+                  <td className="sticky left-0 z-10 bg-card/95 group-hover:bg-muted/30 px-4 py-3 align-middle">
                     <input
                       type="checkbox"
                       checked={selectedTransactionIds.has(txn.id)}
                       onChange={(e) => toggleTransactionSelection(txn.id, e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded border-border bg-card text-primary cursor-pointer"
+                      className="h-4 w-4 rounded border-border bg-card text-primary cursor-pointer"
                       aria-label={`Select transaction ${txn.description}`}
                     />
                   </td>
 
                   {/* Date */}
-                  <td className="px-4 py-2.5 text-muted-foreground tabular-nums whitespace-nowrap text-xs">
+                  <td className="px-4 py-3 text-muted-foreground tabular-nums whitespace-nowrap text-xs">
                     {new Date(txn.date).toLocaleDateString('en-IN', {
                       day: '2-digit',
                       month: 'short',
@@ -777,42 +1075,44 @@ export default function TransactionsPage() {
                   </td>
 
                   {/* Description */}
-                  <td className="px-4 py-2.5 text-foreground/90 max-w-sm">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate block" title={txn.description}>
-                        {txn.description}
-                      </span>
+                  <td className="px-4 py-3 text-foreground/95 max-w-xs">
+                    <div className="font-mono text-xs font-medium leading-relaxed line-clamp-2" title={txn.description}>
+                      {txn.description}
                     </div>
                     {txn.comment && (
-                      <span className="text-xs text-muted-foreground truncate block">{txn.comment}</span>
+                      <span className="text-[11px] text-muted-foreground truncate block mt-0.5">
+                        {txn.comment}
+                      </span>
                     )}
                   </td>
 
                   {/* Category Picker */}
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <CategoryPicker
                       categoryId={txn.categoryId}
                       category={txn.category}
+                      categories={categories}
                       onUpdate={(categoryId) => handleCategoryUpdate(txn.id, categoryId)}
+                      onCategoryCreated={handleCategoryCreated}
                     />
                   </td>
 
-                  {/* One-Time Toggle (matching Invoices) */}
-                  <td className="px-4 py-2.5 whitespace-nowrap">
+                  {/* One-Time Toggle */}
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => void handleToggleOneTime(txn)}
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                        'inline-flex items-center gap-1 rounded-full text-xs transition-colors cursor-pointer',
                         txn.isOneTime
-                          ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
-                          : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted/80 hover:text-foreground'
+                          ? 'border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 px-2.5 py-0.5 font-medium'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 px-2 py-1'
                       )}
                       title="Click to toggle One-Time vs Regular"
                     >
                       {txn.isOneTime ? (
                         <>
-                          <Zap size={12} className="text-amber-600 dark:text-amber-400" />
+                          <Zap size={11} className="text-amber-600 dark:text-amber-400" />
                           One-Time
                         </>
                       ) : (
@@ -822,73 +1122,39 @@ export default function TransactionsPage() {
                   </td>
 
                   {/* Account Name */}
-                  <td className="px-4 py-2.5 text-muted-foreground text-xs hidden lg:table-cell whitespace-nowrap">
+                  <td className="px-4 py-3 text-muted-foreground text-xs hidden lg:table-cell whitespace-nowrap">
                     {txn.account?.accountName ?? '—'}
                   </td>
 
-                  {/* Owners */}
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsBulkOwnerAssign(false)
-                        setSplitTarget(txn)
-                      }}
-                      className="rounded-lg transition-colors cursor-pointer hover:bg-muted/60 p-0.5"
-                      title="Click to assign owners"
-                    >
-                      <OwnerAvatars
-                        owners={txn.transactionOwners.map((to) => ({
-                          name: to.owner.name,
-                          color: to.owner.color,
-                        }))}
-                      />
-                    </button>
+                  {/* Owner */}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <OwnerPicker
+                      transactionOwners={txn.transactionOwners.map((to) => ({
+                        ownerId: to.ownerId,
+                        name: to.owner.name,
+                        color: to.owner.color,
+                      }))}
+                      owners={owners}
+                      amount={txn.amount}
+                      trigger={
+                        <OwnerAvatars
+                          variant="pill"
+                          owners={txn.transactionOwners.map((to) => ({
+                            name: to.owner.name,
+                            color: to.owner.color,
+                          }))}
+                        />
+                      }
+                      onUpdate={(ownerIds) => handleInlineOwnerUpdate(txn.id, ownerIds)}
+                    />
                   </td>
 
                   {/* Amount */}
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
-                    <span
-                      className={
-                        txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'
-                      }
-                    >
-                      {txn.type === 'debit' ? '−' : '+'}
+                  <td className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap text-xs font-medium">
+                    <span className={txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'}>
+                      {txn.type === 'debit' ? '-' : '+'}
                       {formatINR(txn.amount)}
                     </span>
-                  </td>
-
-                  {/* Actions Dropdown */}
-                  <td className="px-3 py-2.5 text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <button
-                            type="button"
-                            className="w-7 h-7 rounded hover:bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground/90 transition-colors outline-none cursor-pointer"
-                          >
-                            <MoreHorizontal size={15} />
-                          </button>
-                        }
-                      />
-                      <DropdownMenuContent align="end" className="bg-card border-border w-44">
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setIsBulkOwnerAssign(false)
-                            setSplitTarget(txn)
-                          }}
-                          className="text-foreground/80 focus:bg-muted focus:text-foreground"
-                        >
-                          Assign Owners
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => void handleToggleOneTime(txn)}
-                          className="text-foreground/80 focus:bg-muted focus:text-foreground"
-                        >
-                          {txn.isOneTime ? 'Mark as Regular' : '⚡ Mark as One-Time'}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </td>
                 </tr>
               ))}
@@ -938,7 +1204,7 @@ export default function TransactionsPage() {
         onSave={handleOwnerSave}
       />
 
-      {/* ── Bulk Category Confirmation Dialog (matching Invoices) ── */}
+      {/* ── Bulk Category Confirmation Dialog ── */}
       <Dialog
         open={!!pendingCategoryChange}
         onOpenChange={(open) => {
@@ -984,7 +1250,7 @@ export default function TransactionsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* ── Bulk Owner Confirmation Dialog (matching Invoices) ── */}
+      {/* ── Bulk Owner Confirmation Dialog ── */}
       <Dialog
         open={!!pendingOwnerChange}
         onOpenChange={(open) => {

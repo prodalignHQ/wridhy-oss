@@ -11,7 +11,6 @@ import {
   Landmark,
   Sliders,
   Receipt,
-  History,
   Lock,
   LogOut,
   ChevronLeft,
@@ -23,7 +22,6 @@ import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/lib/store/auth.store"
 import { useUIStore } from "@/lib/store/ui.store"
 import { Button } from "@/components/ui/button"
-import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { PrivacyToggle } from "@/components/privacy/PrivacyToggle"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -32,7 +30,6 @@ const financeNavItems = [
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/statements", label: "Statements", icon: FileText },
   { href: "/invoices", label: "Invoices", icon: Receipt },
-  { href: "/invoices/past", label: "Past Invoices", icon: History },
   { href: "/insights", label: "Insights", icon: BarChart3 },
   { href: "/networth", label: "Net Worth", icon: TrendingUp },
   { href: "/income-growth", label: "Income Growth", icon: LineChart },
@@ -234,7 +231,6 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
         ) : null}
 
         <div className={cn("flex flex-col gap-3", isSidebarCollapsed && "items-center")}>
-          <ThemeToggle isCollapsed={isSidebarCollapsed} />
           <PrivacyToggle isCollapsed={isSidebarCollapsed} />
 
           {(() => {

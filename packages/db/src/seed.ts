@@ -22,7 +22,6 @@ export async function seedSystemCategories() {
     { name: 'Income', icon: '💰', color: '#84cc16', type: 'income' },
     { name: 'Transfers', icon: '🔄', color: '#64748b', type: 'transfer' },
     { name: 'Subscriptions', icon: '📅', color: '#ec4899', type: 'expense' },
-    { name: 'Uncategorized', icon: '❓', color: '#94a3b8', type: 'expense' },
   ]
 
   for (const cat of defaultCategories) {

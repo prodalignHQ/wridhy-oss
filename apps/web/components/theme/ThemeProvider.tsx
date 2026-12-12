@@ -1,13 +1,15 @@
 "use client"
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react"
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
-type Theme = "light" | "dark"
+export type ThemePreference = "auto" | "light" | "dark"
+export type ResolvedTheme = "light" | "dark"
 
 type ThemeContextValue = {
-  theme: Theme
+  theme: ThemePreference
+  resolvedTheme: ResolvedTheme
   mounted: boolean
-  setTheme: (theme: Theme) => void
+  setTheme: (theme: ThemePreference) => void
   toggleTheme: () => void
 }
 
@@ -15,7 +17,7 @@ const THEME_STORAGE_KEY = "momoney-theme"
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-function getSystemTheme(): Theme {
+function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") {
     return "dark"
   }
@@ -23,7 +25,20 @@ function getSystemTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
-function applyTheme(theme: Theme) {
+function getStoredTheme(): ThemePreference {
+  if (typeof window === "undefined") {
+    return "auto"
+  }
+
+  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+  if (storedTheme === "auto" || storedTheme === "light" || storedTheme === "dark") {
+    return storedTheme
+  }
+
+  return "auto"
+}
+
+function applyTheme(theme: ResolvedTheme) {
   const isDark = theme === "dark"
   const root = document.documentElement
 
@@ -38,23 +53,28 @@ function applyTheme(theme: Theme) {
   }
 }
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === "undefined") {
-      return "dark"
-    }
+const emptySubscribe = () => () => {}
 
-    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
-    return storedTheme === "light" || storedTheme === "dark"
-      ? storedTheme
-      : getSystemTheme()
-  })
-  const [mounted, setMounted] = useState(false)
+function subscribeSystemTheme(callback: () => void) {
+  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
+  mediaQuery.addEventListener("change", callback)
+  return () => mediaQuery.removeEventListener("change", callback)
+}
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState<ThemePreference>(getStoredTheme)
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
+  const systemTheme = useSyncExternalStore<ResolvedTheme>(
+    subscribeSystemTheme,
+    getSystemTheme,
+    () => "dark"
+  )
+
+  const resolvedTheme: ResolvedTheme = theme === "auto" ? systemTheme : theme
 
   useEffect(() => {
-    applyTheme(theme)
-    setMounted(true)
-  }, [theme])
+    applyTheme(resolvedTheme)
+  }, [resolvedTheme])
 
   useEffect(() => {
     if (!mounted) {
@@ -62,17 +82,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
 
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
-    applyTheme(theme)
   }, [mounted, theme])
 
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme,
+      resolvedTheme,
       mounted,
       setTheme: setThemeState,
-      toggleTheme: () => setThemeState((current) => (current === "dark" ? "light" : "dark")),
+      toggleTheme: () =>
+        setThemeState((current) => {
+          const active = current === "auto" ? systemTheme : current
+          return active === "dark" ? "light" : "dark"
+        }),
     }),
-    [mounted, theme]
+    [mounted, resolvedTheme, systemTheme, theme]
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

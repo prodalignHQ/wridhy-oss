@@ -54,8 +54,11 @@ export async function seedDemo() {
     }
   }
 
-  const getCatId = (name: string): string => {
-    const id = catMap.get(name) || catMap.get('Uncategorized')
+  const getCatId = (name: string): string | null => {
+    if (name.trim().toLowerCase() === 'uncategorized') {
+      return null
+    }
+    const id = catMap.get(name)
     if (!id) {
       throw new Error(`Category "${name}" not found. Ensure categories are seeded.`)
     }

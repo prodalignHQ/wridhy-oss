@@ -48,6 +48,7 @@ interface OwnerAvatarsProps {
   owners: Array<{ name: string; color?: string }>
   max?: number
   size?: "sm" | "md"
+  variant?: "stack" | "pill"
   className?: string
 }
 
@@ -59,8 +60,48 @@ export function OwnerAvatars({
   owners,
   max = 3,
   size = "sm",
+  variant = "stack",
   className,
 }: OwnerAvatarsProps) {
+  if (variant === "pill") {
+    if (owners.length === 0) {
+      return (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 text-xs text-muted-foreground/80 hover:text-foreground transition-colors px-1.5 py-0.5 rounded-md",
+            className
+          )}
+        >
+          + Assign
+        </span>
+      )
+    }
+
+    if (owners.length === 1) {
+      const owner = owners[0]!
+      const colors = COLOR_MAP[owner.color ?? "indigo"] ?? COLOR_MAP.indigo!
+      return (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/70 pl-1 pr-2.5 py-0.5 text-xs font-medium text-foreground",
+            className
+          )}
+        >
+          <span
+            className={cn(
+              "w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-semibold flex-shrink-0",
+              colors.bg,
+              colors.text
+            )}
+          >
+            {getInitials(owner.name)}
+          </span>
+          <span className="truncate max-w-[100px]">{owner.name}</span>
+        </span>
+      )
+    }
+  }
+
   if (owners.length === 0) {
     return (
       <div className={cn("flex items-center gap-2 text-muted-foreground/60 hover:text-muted-foreground transition-colors", className)}>
