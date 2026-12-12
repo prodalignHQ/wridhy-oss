@@ -1,3 +1,3 @@
 # What the videos in docs/media/ currently reflect. Updated by /record-demos.
-recorded_commit: a93511c
-last_changelog: none
+recorded_commit: db42e9e
+last_changelog: 2026-12-13 readme 6067aaa..fe341ff
