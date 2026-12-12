@@ -80,3 +80,97 @@ Backing up your entire financial history takes 5 seconds:
 1. Close MoMoney (press `Ctrl + C` in the terminal window).
 2. Copy the file `~/.momoney/momoney.db` to an external hard drive, iCloud, Google Drive, or Dropbox.
 3. To restore or move your data to a new computer, simply copy `momoney.db` into the `~/.momoney/` folder on the new computer.
+
+---
+
+## 5. Optional: Connect Gmail for Automatic Statement Sync
+
+By default, you can upload bank and credit card PDF statements manually in MoMoney. If you want MoMoney to automatically fetch statement PDFs from your Gmail (read-only), you need to create your own free Google OAuth credentials so your data stays 100% private between your computer and your Google account.
+
+### Step 1: Get Your Google Client ID & Client Secret
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/) and sign in with your Google account.
+2. **Create a Project**:
+   - Click the project dropdown at the top-left $\rightarrow$ **New Project**.
+   - Name it `MoMoney` and click **Create**, then make sure it is selected in the top-left dropdown.
+3. **Enable the Gmail API**:
+   - In the left menu, go to **APIs & Services** $\rightarrow$ **Library**.
+   - Search for **Gmail API**, click it, and click **Enable**.
+4. **Configure the OAuth Consent Screen**:
+   - In the left menu, go to **APIs & Services** $\rightarrow$ **OAuth consent screen** (or **Google Auth platform** $\rightarrow$ **Branding / Audience**).
+   - Select **External** as the User Type and click **Create**.
+   - Enter an App name (e.g., `MoMoney`), your email for **User support email**, and your email for **Developer contact information**. Click **Save and Continue**.
+   - On the **Scopes** step, click **Add or Remove Scopes** and add:
+     - `https://www.googleapis.com/auth/gmail.readonly`
+     - `https://www.googleapis.com/auth/userinfo.email`
+     Click **Update**, then **Save and Continue**.
+   - On the **Test users** step, click **+ Add Users** and add your Gmail address (and any family members' Gmail addresses if sharing). Click **Save and Continue**.
+   - Keep the app in **Testing** mode (you do **not** need to submit it for Google verification).
+5. **Create the OAuth Client ID**:
+   - In the left menu, go to **APIs & Services** $\rightarrow$ **Credentials**.
+   - Click **+ Create Credentials** $\rightarrow$ **OAuth client ID**.
+   - Set **Application type** to **Web application**.
+   - Under **Authorized redirect URIs**, click **+ Add URI** and enter:
+     ```text
+     http://localhost:3000/v1/gmail/callback
+     ```
+   - Click **Create**. Copy the **Client ID** and **Client secret** shown in the popup.
+
+### Step 2: Create a `.env` File Next to the Binary
+
+Create a plain text file named `.env` in the **exact same folder** as your MoMoney binary with the following contents (replace the placeholder values with your own):
+
+```env
+GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-client-secret
+GOOGLE_REDIRECT_URI=http://localhost:3000/v1/gmail/callback
+```
+
+> [!IMPORTANT]
+> If you change the `PORT` environment variable (for example `PORT=4000`), update both `GOOGLE_REDIRECT_URI` in `.env` and the Authorized redirect URI in Google Cloud Console to match (e.g., `http://localhost:4000/v1/gmail/callback`).
+
+#### How to create `.env` and run on each OS
+
+- **macOS**:
+  1. Put `momoney` in a dedicated folder (e.g., `~/Applications/MoMoney` or `~/Downloads/momoney-app`).
+  2. Open **Terminal** and create the `.env` file in that folder:
+     ```bash
+     cd ~/Downloads/momoney-app
+     cat << 'EOF' > .env
+     GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+     GOOGLE_CLIENT_SECRET=your-client-secret
+     GOOGLE_REDIRECT_URI=http://localhost:3000/v1/gmail/callback
+     EOF
+     ```
+  3. Run MoMoney from that same folder in Terminal (do **not** double-click in Finder, because Finder starts apps in your home folder instead of the folder containing `.env`):
+     ```bash
+     ./momoney
+     ```
+
+- **Linux**:
+  1. In the folder containing `momoney-linux-x64`, create `.env`:
+     ```bash
+     cat << 'EOF' > .env
+     GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+     GOOGLE_CLIENT_SECRET=your-client-secret
+     GOOGLE_REDIRECT_URI=http://localhost:3000/v1/gmail/callback
+     EOF
+     ```
+  2. Run the binary from that same folder:
+     ```bash
+     ./momoney-linux-x64
+     ```
+
+- **Windows**:
+  1. Open **Notepad**, paste the three lines above, and click **File $\rightarrow$ Save As**.
+  2. Navigate to the folder containing `momoney-windows-x64.exe`.
+  3. Set **Save as type** to **All Files (`*.*`)** and enter the file name `".env"` (with quotes, so Windows does not save it as `.env.txt`).
+  4. Double-click `momoney-windows-x64.exe` (or run it from Command Prompt / PowerShell inside that folder).
+
+### Step 3: Connect Gmail in MoMoney
+
+1. Once MoMoney opens in your browser (`http://localhost:3000`), open **Settings** (or your profile menu) $\rightarrow$ **Connectors**.
+2. Under **Gmail Statement Sync**, click **Connect Gmail**.
+3. Sign in with the Google account you added under **Test users**.
+4. If Google shows a *"Google hasn't verified this app"* warning, click **Advanced** $\rightarrow$ **Go to MoMoney (unsafe)** (this is expected because your app is in personal Testing mode).
+5. Grant read-only Gmail access. You will be redirected back to MoMoney with Gmail connected!
