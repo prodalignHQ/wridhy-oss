@@ -21,7 +21,6 @@ import { apiClient } from '@/lib/api'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import {
   buildCategoryComparisons,
   buildComparisonColumns,
@@ -355,10 +354,6 @@ function ComparePageContent() {
           <p className="text-xs text-muted-foreground">
             Comparing {columns.map((c) => c.dateLabel).join(' → ')}
           </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <PrivacyFlip />
         </div>
       </div>
 

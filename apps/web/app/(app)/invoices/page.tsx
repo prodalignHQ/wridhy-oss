@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import { InvoiceDetailView } from '@/components/invoices/InvoiceDetailView'
 import { exportInvoicePdf } from '@/lib/invoice-export'
 import {
@@ -360,7 +359,6 @@ function InvoicesContent() {
         </div>
 
         <div className="flex items-center gap-3">
-          <PrivacyFlip />
           {activeView === 'list' && (
             <Button onClick={() => handleViewSwitch('create')} className="gap-2">
               <Plus size={16} />
