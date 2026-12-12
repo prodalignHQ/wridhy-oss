@@ -54,7 +54,7 @@ export default function Philosophy() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Editorial Heading */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary/80">
             The Philosophy
           </span>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
@@ -86,7 +86,7 @@ export default function Philosophy() {
               >
                 <div>
                   <div className="flex items-center justify-between pb-4 border-b border-border/50">
-                    <span className="font-mono text-2xl font-bold tracking-tight text-primary dark:text-sky-300">
+                    <span className="font-mono text-2xl font-bold tracking-tight text-primary">
                       {step.num}
                     </span>
                     <span className="rounded-full bg-surface px-2.5 py-0.5 text-2xs font-semibold text-muted-foreground">
@@ -106,7 +106,7 @@ export default function Philosophy() {
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-border/40 flex items-center gap-1.5 text-xs text-primary dark:text-sky-300 font-semibold">
+                <div className="mt-6 pt-4 border-t border-border/40 flex items-center gap-1.5 text-xs text-primary font-semibold">
                   <CheckCircle2 size={14} />
                   <span>
                     {idx === 0
@@ -128,7 +128,7 @@ export default function Philosophy() {
               const Icon = tenet.icon
               return (
                 <div key={tenet.title} className="flex flex-col">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/25 dark:text-sky-300 mb-3.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary mb-3.5">
                     <Icon size={18} />
                   </div>
                   <h4 className="text-base font-bold text-foreground leading-snug">

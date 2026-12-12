@@ -22,7 +22,7 @@ export default function Features() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary/80">
             Capability &amp; Scope
           </span>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
@@ -84,7 +84,7 @@ export default function Features() {
         {(activeGroup === "all" || activeGroup === "input") && (
           <div className="mt-16 sm:mt-20">
             <div className="flex items-center gap-3 mb-6">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-sky-300 text-xs font-bold font-mono">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold font-mono">
                 A
               </span>
               <h3 className="text-xl font-bold text-foreground">
@@ -97,7 +97,7 @@ export default function Features() {
               {/* Feature 1: Multiple Accounts (5 cols) */}
               <div className="lg:col-span-5 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between shadow-2xs">
                 <div>
-                  <div className="flex items-center gap-2 text-primary dark:text-sky-300 mb-3">
+                  <div className="flex items-center gap-2 text-primary mb-3">
                     <Layers size={18} />
                     <span className="text-xs font-bold uppercase tracking-wider">
                       Account Management
@@ -148,7 +148,7 @@ export default function Features() {
               {/* Feature 2: Statement Imports (7 cols) */}
               <div className="lg:col-span-7 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between shadow-2xs">
                 <div>
-                  <div className="flex items-center gap-2 text-primary dark:text-sky-300 mb-3">
+                  <div className="flex items-center gap-2 text-primary mb-3">
                     <FileSpreadsheet size={18} />
                     <span className="text-xs font-bold uppercase tracking-wider">
                       Statement Imports
@@ -166,7 +166,7 @@ export default function Features() {
                 <div className="mt-6 rounded-xl border border-border/70 bg-surface/40 p-4">
                   <div className="flex items-center justify-between text-xs pb-3 border-b border-border/60">
                     <div className="flex items-center gap-2 font-mono text-foreground font-medium">
-                      <FileSpreadsheet size={15} className="text-primary dark:text-sky-300" />
+                      <FileSpreadsheet size={15} className="text-primary" />
                       <span>HDFC_Bank_Statement_Mar2026.pdf</span>
                     </div>
                     <span className="rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-2xs font-bold">
@@ -184,7 +184,7 @@ export default function Features() {
               {/* Feature 3: Smart Categorization (12 cols full-width visual) */}
               <div className="lg:col-span-12 rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-2xs">
                 <div className="max-w-2xl">
-                  <div className="flex items-center gap-2 text-primary dark:text-sky-300 mb-3">
+                  <div className="flex items-center gap-2 text-primary mb-3">
                     <Tags size={18} />
                     <span className="text-xs font-bold uppercase tracking-wider">
                       Categorization Engine
@@ -216,7 +216,7 @@ export default function Features() {
                     <p className="font-mono font-semibold text-foreground mt-1">&quot;LANDLORD NEFT&quot;</p>
                     <div className="mt-3 pt-2 border-t border-border/50 flex items-center justify-between">
                       <span className="text-muted-foreground">Split Rule:</span>
-                      <span className="rounded bg-primary/10 text-primary dark:text-sky-300 font-semibold px-1.5 py-0.5 text-2xs">
+                      <span className="rounded bg-primary/10 text-primary font-semibold px-1.5 py-0.5 text-2xs">
                         50% Self / 50% Partner
                       </span>
                     </div>
@@ -244,7 +244,7 @@ export default function Features() {
         {(activeGroup === "all" || activeGroup === "household") && (
           <div className="mt-16 sm:mt-20">
             <div className="flex items-center gap-3 mb-6">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-sky-300 text-xs font-bold font-mono">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold font-mono">
                 B
               </span>
               <h3 className="text-xl font-bold text-foreground">
@@ -257,7 +257,7 @@ export default function Features() {
               {/* Feature 4: Household Management (6 cols) */}
               <div className="lg:col-span-6 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between shadow-2xs">
                 <div>
-                  <div className="flex items-center gap-2 text-primary dark:text-sky-300 mb-3">
+                  <div className="flex items-center gap-2 text-primary mb-3">
                     <Users size={18} />
                     <span className="text-xs font-bold uppercase tracking-wider">
                       Household Ownership
@@ -297,7 +297,7 @@ export default function Features() {
               {/* Feature 5: Monthly Reports / Invoices (6 cols) */}
               <div className="lg:col-span-6 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between shadow-2xs">
                 <div>
-                  <div className="flex items-center gap-2 text-primary dark:text-sky-300 mb-3">
+                  <div className="flex items-center gap-2 text-primary mb-3">
                     <FileText size={18} />
                     <span className="text-xs font-bold uppercase tracking-wider">
                       Monthly Invoices &amp; Reports
@@ -338,7 +338,7 @@ export default function Features() {
               <div className="lg:col-span-12 rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-2xs">
                 <div className="grid gap-6 md:grid-cols-12 md:items-center">
                   <div className="md:col-span-5">
-                    <div className="flex items-center gap-2 text-primary dark:text-sky-300 mb-3">
+                    <div className="flex items-center gap-2 text-primary mb-3">
                       <TrendingUp size={18} />
                       <span className="text-xs font-bold uppercase tracking-wider">
                         Net Worth
@@ -380,7 +380,7 @@ export default function Features() {
         {(activeGroup === "all" || activeGroup === "growth") && (
           <div className="mt-16 sm:mt-20">
             <div className="flex items-center gap-3 mb-6">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-sky-300 text-xs font-bold font-mono">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold font-mono">
                 C
               </span>
               <h3 className="text-xl font-bold text-foreground">
@@ -393,7 +393,7 @@ export default function Features() {
               {/* Feature 7: Spending Insights */}
               <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between shadow-2xs">
                 <div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-sky-300 mb-4">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary mb-4">
                     <PieChart size={18} />
                   </div>
                   <h4 className="text-lg font-bold text-foreground">
@@ -404,7 +404,7 @@ export default function Features() {
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-border/50">
-                  <span className="text-xs font-medium text-primary dark:text-sky-300 flex items-center gap-1">
+                  <span className="text-xs font-medium text-primary flex items-center gap-1">
                     <span>Monthly comparison</span>
                     <ArrowRight size={12} />
                   </span>
@@ -414,7 +414,7 @@ export default function Features() {
               {/* Feature 8: Income and Tax Tracker */}
               <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between shadow-2xs">
                 <div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-sky-300 mb-4">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary mb-4">
                     <Landmark size={18} />
                   </div>
                   <h4 className="text-lg font-bold text-foreground">
@@ -425,7 +425,7 @@ export default function Features() {
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-border/50">
-                  <span className="text-xs font-medium text-primary dark:text-sky-300 flex items-center gap-1">
+                  <span className="text-xs font-medium text-primary flex items-center gap-1">
                     <span>Organized by Financial Year</span>
                     <ArrowRight size={12} />
                   </span>
@@ -435,7 +435,7 @@ export default function Features() {
               {/* Feature 9: Salary Growth */}
               <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between shadow-2xs">
                 <div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-sky-300 mb-4">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary mb-4">
                     <BriefcaseBusiness size={18} />
                   </div>
                   <h4 className="text-lg font-bold text-foreground">
@@ -446,7 +446,7 @@ export default function Features() {
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-border/50">
-                  <span className="text-xs font-medium text-primary dark:text-sky-300 flex items-center gap-1">
+                  <span className="text-xs font-medium text-primary flex items-center gap-1">
                     <span>Appraisal timeline view</span>
                     <ArrowRight size={12} />
                   </span>

@@ -73,7 +73,7 @@ export default function PrivacySection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary/80">
             Privacy &amp; Architecture
           </span>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
@@ -105,7 +105,7 @@ export default function PrivacySection() {
         <div className="mt-16 sm:mt-20 rounded-2xl border border-border bg-card p-6 sm:p-10 shadow-2xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-border/70">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-primary dark:text-sky-300">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">
                 Installation Choices
               </span>
               <h3 className="text-xl font-bold text-foreground mt-0.5">

@@ -64,7 +64,7 @@ export default function Hero() {
             <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl/tight">
               Know your money.
               <br />
-              <span className="text-primary font-serif italic font-normal dark:text-sky-300">
+              <span className="text-primary font-serif italic font-normal">
                 Then get on with life.
               </span>
             </h1>
@@ -168,7 +168,7 @@ export default function Hero() {
                 {/* Combined Household Net Worth Banner */}
                 <div className="mt-4 flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 dark:bg-primary/20 px-3.5 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-primary dark:bg-sky-400" />
+                    <span className="h-2 w-2 rounded-full bg-primary" />
                     <span className="text-xs font-medium text-foreground">
                       Combined Net Worth
                     </span>

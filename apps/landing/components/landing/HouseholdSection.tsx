@@ -64,7 +64,7 @@ export default function HouseholdSection() {
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
           {/* Left Column: Story & Principles */}
           <div className="lg:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary dark:text-sky-300 mb-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary mb-4">
               <Users2 size={13} />
               <span>Multi-Member Architecture</span>
             </div>
@@ -72,7 +72,7 @@ export default function HouseholdSection() {
             <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               Money is personal.
               <br />
-              <span className="text-primary font-serif italic font-normal dark:text-sky-300">
+              <span className="text-primary font-serif italic font-normal">
                 Household finances aren&apos;t always.
               </span>
             </h2>
@@ -173,7 +173,7 @@ export default function HouseholdSection() {
                   <p className="text-base font-bold text-emerald-900 dark:text-emerald-200 font-mono mt-0.5">{active.saved}</p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-surface/40 p-3">
-                  <span className="text-2xs text-primary dark:text-sky-300 font-medium uppercase">Net Worth</span>
+                  <span className="text-2xs text-primary font-medium uppercase">Net Worth</span>
                   <p className="text-base font-bold text-foreground font-mono mt-0.5">{active.netWorth}</p>
                 </div>
               </div>

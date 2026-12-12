@@ -6,14 +6,14 @@ export default function ClosingReminder() {
     <section className="relative overflow-hidden py-24 sm:py-32 lg:py-36">
       <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-border bg-card p-8 sm:p-14 lg:p-16 shadow-xs relative">
-          <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary/80">
             A Monthly Ritual
           </span>
 
           <h2 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             An hour with your money.
             <br />
-            <span className="text-primary font-serif italic font-normal dark:text-sky-300">
+            <span className="text-primary font-serif italic font-normal">
               The rest of the month to yourself.
             </span>
           </h2>
