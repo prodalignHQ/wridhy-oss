@@ -480,6 +480,19 @@ function serializeInvoiceSummary(invoice: InvoiceWithStatements) {
 
 function buildSummaryFromTransactions(txns: InvoiceTransactionPayload[]) {
   const analysis = buildAnalysis(txns)
+  let uncategorizedCount = 0
+  let unassignedCount = 0
+
+  for (const txn of txns) {
+    const catName = txn.category?.name ?? 'Uncategorized'
+    if (!txn.categoryId || catName.toLowerCase() === 'uncategorized') {
+      uncategorizedCount += 1
+    }
+    if (!txn.owners || txn.owners.length === 0) {
+      unassignedCount += 1
+    }
+  }
+
   return {
     totalSpend: analysis.totalSpend,
     regularSpend: analysis.regularSpend,
@@ -488,6 +501,8 @@ function buildSummaryFromTransactions(txns: InvoiceTransactionPayload[]) {
     totalIncome: analysis.totalIncome,
     totalOutflow: analysis.totalOutflow,
     transactionCount: txns.length,
+    uncategorizedCount,
+    unassignedCount,
     ownerTotals: analysis.ownerTotals.map((o) => ({
       ownerId: o.ownerId,
       name: o.name,

@@ -56,7 +56,7 @@ statementsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
     orderBy: [desc(statements.importedAt)],
     with: {
       account: {
-        columns: { accountName: true, accountType: true, bankName: true },
+        columns: { accountName: true, accountType: true, bankName: true, cardLast4: true },
       },
     },
   })
@@ -314,7 +314,7 @@ statementsRoute.patch('/:id', zValidator('json', updateStatementSchema), async (
     where: and(eq(statements.id, statementId), eq(statements.userId, userId)),
     with: {
       account: {
-        columns: { accountName: true, accountType: true, bankName: true },
+        columns: { accountName: true, accountType: true, bankName: true, cardLast4: true },
       },
     },
   })

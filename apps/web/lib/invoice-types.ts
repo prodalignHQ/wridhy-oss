@@ -2,10 +2,14 @@ export interface InvoiceStatementOption {
   id: string
   statementMonth: string
   importedCount: number
+  source?: string | null
+  fileName?: string | null
+  importedAt?: string | null
   account: {
     accountName: string
     accountType: string
     bankName: string
+    cardLast4?: string | null
   }
 }
 
@@ -33,6 +37,8 @@ export interface InvoiceCardSummary {
   totalIncome?: number
   totalOutflow: number
   transactionCount: number
+  uncategorizedCount?: number
+  unassignedCount?: number
   ownerTotals: Array<{
     ownerId: string | null
     name: string

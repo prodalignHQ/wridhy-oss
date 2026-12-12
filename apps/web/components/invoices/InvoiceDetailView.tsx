@@ -3,15 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   ArrowUpDown,
-  ChevronDown,
-  ChevronUp,
+  CheckCircle2,
   FileText,
-  Filter,
   Receipt,
   Save,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   User,
@@ -51,8 +51,6 @@ import { InvoiceExportMenu } from '@/components/invoices/InvoiceExportMenu'
 import {
   formatINR,
   formatLongDate,
-  formatMonth,
-  formatShortDate,
   monthFromDate,
   type InvoiceDetail,
   type InvoiceOwner,
@@ -66,6 +64,7 @@ interface InvoiceDetailViewProps {
   invoice: InvoiceDetail
   owners: InvoiceOwner[]
   statements: InvoiceStatementOption[]
+  onBack?: () => void
   onReloadDetail: (invoiceId: string, backgroundRefresh?: boolean) => Promise<void>
   onRefreshList: (preferredId?: string | null) => Promise<string | null | void>
   onDeleted: () => Promise<void> | void
@@ -76,27 +75,30 @@ export function InvoiceDetailView({
   invoice,
   owners,
   statements,
+  onBack,
   onReloadDetail,
   onRefreshList,
   onDeleted,
-  defaultTab = 'analysis',
+  defaultTab,
 }: InvoiceDetailViewProps) {
+  const resolvedDefaultTab =
+    defaultTab ?? (invoice.status === 'draft' ? 'transactions' : 'analysis')
+
   const [savingDraft, setSavingDraft] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [movingToDraft, setMovingToDraft] = useState(false)
   const [deletingInvoice, setDeletingInvoice] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
-  const [isStatementsSelectorCollapsed, setIsStatementsSelectorCollapsed] = useState(false)
+  const [statementsPanelOpen, setStatementsPanelOpen] = useState(false)
 
   const [draftName, setDraftName] = useState(invoice.name)
   const [draftStatementIds, setDraftStatementIds] = useState<string[]>([])
 
   // Transactions filters & sorting
   const [search, setSearch] = useState('')
+  const [quickFilter, setQuickFilter] = useState<'all' | 'uncategorized' | 'unassigned'>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [ownerFilter, setOwnerFilter] = useState<string[]>([])
-  const [typeFilter, setTypeFilter] = useState<'all' | 'debit' | 'credit'>('all')
-  const [natureFilter, setNatureFilter] = useState<'all' | 'regular' | 'one_time' | 'investment'>('all')
   const [sortField, setSortField] = useState<'date' | 'amount' | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
@@ -125,28 +127,8 @@ export function InvoiceDetailView({
     setSelectedTransactionIds(new Set())
     setPendingCategoryChange(null)
     setPendingOwnerChange(null)
+    setStatementsPanelOpen(false)
   }, [invoice.id, invoice.name, invoice.statements])
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('momoney:invoices:statements-collapsed')
-      if (stored !== null) setIsStatementsSelectorCollapsed(stored === 'true')
-    } catch {
-      // ignore
-    }
-  }, [])
-
-  const toggleStatementsSelectorCollapse = () => {
-    setIsStatementsSelectorCollapsed((prev) => {
-      const next = !prev
-      try {
-        localStorage.setItem('momoney:invoices:statements-collapsed', String(next))
-      } catch {
-        // ignore
-      }
-      return next
-    })
-  }
 
   const activeInvoiceMonth = monthFromDate(invoice.invoiceMonth)
   const activeInvoiceAvailableStatements = useMemo(
@@ -161,6 +143,39 @@ export function InvoiceDetailView({
     }
     return labels
   }, [invoice.statements])
+
+  const statementCounts = useMemo(() => {
+    const counts = new Map<string | null, number>()
+    for (const txn of invoice.transactions) {
+      counts.set(txn.statementId, (counts.get(txn.statementId) ?? 0) + 1)
+    }
+    return counts
+  }, [invoice.transactions])
+
+  const uncategorizedCount = useMemo(
+    () =>
+      invoice.transactions.filter((t) => {
+        const name = t.category?.name ?? 'Uncategorized'
+        return !t.categoryId || name.toLowerCase() === 'uncategorized'
+      }).length,
+    [invoice.transactions]
+  )
+
+  const unassignedCount = useMemo(
+    () => invoice.transactions.filter((t) => !t.owners || t.owners.length === 0).length,
+    [invoice.transactions]
+  )
+
+  const headerSubtitle = useMemo(() => {
+    const stmtSummary = invoice.statements
+      .map((s) => `${s.accountName} (${statementCounts.get(s.statementId) ?? 0})`)
+      .join(' + ')
+    const totalOutflow =
+      invoice.analysis?.totalOutflow ??
+      invoice.summary?.totalOutflow ??
+      invoice.transactions.reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0)
+    return [stmtSummary, `Total ${formatINR(totalOutflow)}`].filter(Boolean).join(' · ')
+  }, [invoice.analysis, invoice.statements, invoice.summary, invoice.transactions, statementCounts])
 
   const categoryOptions = useMemo(() => {
     const options = new Map<string, { value: string; label: string }>()
@@ -186,29 +201,36 @@ export function InvoiceDetailView({
   }, [invoice.transactions])
 
   const filteredTransactions = useMemo(() => {
+    const q = search.trim().toLowerCase()
     const filtered = invoice.transactions.filter((transaction) => {
-      const matchesSearch = transaction.description
-        .toLowerCase()
-        .includes(search.trim().toLowerCase())
+      const accountName = (statementLabels.get(transaction.statementId) ?? '').toLowerCase()
+      const ownerNames = transaction.owners.map((o) => o.name.toLowerCase()).join(' ')
+      const matchesSearch =
+        !q ||
+        transaction.description.toLowerCase().includes(q) ||
+        accountName.includes(q) ||
+        ownerNames.includes(q)
+
+      const catName = transaction.category?.name ?? 'Uncategorized'
+      const isUncat = !transaction.categoryId || catName.toLowerCase() === 'uncategorized'
+      const isUnassigned = !transaction.owners || transaction.owners.length === 0
+
+      const matchesQuick =
+        quickFilter === 'all'
+          ? true
+          : quickFilter === 'uncategorized'
+            ? isUncat
+            : isUnassigned
+
       const transactionCategory = transaction.categoryId ?? 'uncategorized'
       const matchesCategory = categoryFilter === 'all' || transactionCategory === categoryFilter
-      const matchesType = typeFilter === 'all' || transaction.type === typeFilter
-      const isInv = transaction.category?.type === 'investment'
-      const isOneTime = Boolean(transaction.isOneTime)
-      const matchesNature =
-        natureFilter === 'all'
-          ? true
-          : natureFilter === 'investment'
-            ? isInv
-            : natureFilter === 'one_time'
-              ? isOneTime && !isInv
-              : !isOneTime && !isInv
+
       const matchesOwner =
         ownerFilter.length === 0 ||
         (ownerFilter.includes('unassigned') && transaction.owners.length === 0) ||
         transaction.owners.some((o) => o.ownerId && ownerFilter.includes(o.ownerId))
 
-      return matchesSearch && matchesCategory && matchesType && matchesNature && matchesOwner
+      return matchesSearch && matchesQuick && matchesCategory && matchesOwner
     })
 
     if (!sortField) return filtered
@@ -224,10 +246,10 @@ export function InvoiceDetailView({
     })
   }, [
     invoice.transactions,
-    categoryFilter,
+    statementLabels,
     search,
-    typeFilter,
-    natureFilter,
+    quickFilter,
+    categoryFilter,
     ownerFilter,
     sortField,
     sortDirection,
@@ -291,13 +313,24 @@ export function InvoiceDetailView({
         method: 'PATCH',
         body: JSON.stringify({ name: draftName.trim(), statementIds: draftStatementIds }),
       })
-      toast.success('Draft saved')
+      toast.success('Draft updated')
       await onRefreshList(invoice.id)
       await onReloadDetail(invoice.id)
+      setStatementsPanelOpen(false)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to save draft')
     } finally {
       setSavingDraft(false)
+    }
+  }
+
+  const handleTitleBlur = () => {
+    if (
+      invoice.status === 'draft' &&
+      draftName.trim() &&
+      draftName.trim() !== invoice.name
+    ) {
+      void handleSaveDraft()
     }
   }
 
@@ -372,9 +405,9 @@ export function InvoiceDetailView({
         return
       }
       await applyOwnerChange([transactionId], ownerIds)
-      toast.success('Owners updated')
+      toast.success('Assignees updated')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to update owners')
+      toast.error(error instanceof Error ? error.message : 'Failed to update assignees')
     }
   }
 
@@ -420,7 +453,7 @@ export function InvoiceDetailView({
     if (invoice.status !== 'draft') return
     try {
       await applyOneTimeChange([transaction.id], !transaction.isOneTime)
-      toast.success(transaction.isOneTime ? 'Marked as regular' : 'Marked as one-time expense')
+      toast.success(transaction.isOneTime ? 'Marked as regular' : 'Marked as one-time')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to update transaction')
     }
@@ -511,11 +544,11 @@ export function InvoiceDetailView({
     try {
       await applyOwnerChange(pendingOwnerChange.selectedIds, pendingOwnerChange.ownerIds)
       toast.success(
-        `Updated owners for ${pendingOwnerChange.selectedIds.length} selected transaction${pendingOwnerChange.selectedIds.length === 1 ? '' : 's'}`
+        `Updated assignees for ${pendingOwnerChange.selectedIds.length} selected transaction${pendingOwnerChange.selectedIds.length === 1 ? '' : 's'}`
       )
       setPendingOwnerChange(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to update owners')
+      toast.error(error instanceof Error ? error.message : 'Failed to update assignees')
     } finally {
       setApplyingOwnerChange(false)
     }
@@ -526,574 +559,549 @@ export function InvoiceDetailView({
     setApplyingOwnerChange(true)
     try {
       await applyOwnerChange([pendingOwnerChange.transactionId], pendingOwnerChange.ownerIds)
-      toast.success('Updated owners for this row')
+      toast.success('Updated assignees for this row')
       setPendingOwnerChange(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to update owners')
+      toast.error(error instanceof Error ? error.message : 'Failed to update assignees')
     } finally {
       setApplyingOwnerChange(false)
     }
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header Card */}
-      <div className="rounded-2xl border border-border bg-card/50 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
+    <div className="space-y-5">
+      {/* Breadcrumb & Auto-saved Status */}
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={13} />
+            Invoices
+          </button>
+        )}
+        {onBack && <span>/</span>}
+        <span className="font-medium text-foreground/80">
+          {invoice.status === 'draft' ? 'Draft' : 'Generated'}
+        </span>
+        {invoice.status === 'draft' ? (
+          <span className="inline-flex items-center gap-1 text-muted-foreground/80">
+            <CheckCircle2 size={12} className="text-emerald-500" />
+            {savingDraft ? 'Saving...' : 'Auto-saved'}
+          </span>
+        ) : invoice.generatedAt ? (
+          <span>· Generated on {formatLongDate(invoice.generatedAt)}</span>
+        ) : null}
+      </div>
+
+      {/* Header Row */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1.5 min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
             {invoice.status === 'draft' ? (
               <Input
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
-                className="h-11 max-w-xl border-border bg-background text-xl font-semibold text-foreground"
+                onBlur={handleTitleBlur}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur()
+                  }
+                }}
+                className="h-9 w-auto min-w-[260px] max-w-md border-transparent bg-transparent px-1 text-2xl font-semibold text-foreground hover:border-border focus-visible:border-border focus-visible:bg-background"
               />
             ) : (
-              <div>
-                <h2 className="text-2xl font-semibold text-foreground">{invoice.name}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Generated on{' '}
-                  {invoice.generatedAt ? formatLongDate(invoice.generatedAt) : '—'}
-                </p>
-              </div>
+              <h1 className="text-2xl font-semibold text-foreground">{invoice.name}</h1>
             )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-border bg-background/80 px-3 py-1 text-xs font-semibold text-foreground/80">
-                {formatMonth(invoice.invoiceMonth)}
-              </span>
-              <span
-                className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide',
-                  invoice.status === 'draft'
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                )}
-              >
-                {invoice.status}
-              </span>
-            </div>
+            <span
+              className={cn(
+                'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize',
+                invoice.status === 'draft'
+                  ? 'border-border bg-muted/60 text-muted-foreground'
+                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              )}
+            >
+              {invoice.status}
+            </span>
           </div>
-
-          {invoice.status === 'draft' ? (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setDeleteConfirmOpen(true)}
-                disabled={deletingInvoice}
-                className="gap-2 border-rose-500/40 text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-200"
-              >
-                <Trash2 size={15} />
-                Delete Invoice
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => void handleSaveDraft()}
-                disabled={savingDraft || !draftHasChanges || draftStatementIds.length === 0}
-                className="gap-2 border-border text-foreground/90"
-              >
-                <Save size={15} />
-                {savingDraft ? 'Saving...' : 'Save Draft'}
-              </Button>
-              <Button
-                onClick={() => void handleGenerateInvoice()}
-                disabled={generating || draftStatementIds.length === 0}
-                className="gap-2 bg-emerald-600 text-white hover:bg-emerald-500"
-              >
-                <Sparkles size={15} />
-                {generating ? 'Generating...' : 'Generate Invoice'}
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <InvoiceExportMenu invoice={invoice} />
-              <Button
-                variant="outline"
-                onClick={() => void handleMoveToDraft()}
-                disabled={movingToDraft}
-                className="gap-2 border-border text-foreground/90 hover:bg-muted"
-              >
-                <FileText size={15} />
-                {movingToDraft ? 'Moving to Draft...' : 'Move to Draft'}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setDeleteConfirmOpen(true)}
-                disabled={deletingInvoice}
-                className="gap-2 border-rose-500/40 text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-200"
-              >
-                <Trash2 size={15} />
-                Delete
-              </Button>
-            </div>
-          )}
+          <p className="text-xs text-muted-foreground pl-1">{headerSubtitle}</p>
         </div>
 
-        <div className="mt-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+        {invoice.status === 'draft' ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setStatementsPanelOpen((prev) => !prev)}
+              className="gap-1.5 border-border bg-card/60 text-foreground/90 hover:bg-muted"
+            >
+              <SlidersHorizontal size={14} />
+              Edit Statements
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteConfirmOpen(true)}
+              disabled={deletingInvoice}
+              className="gap-1.5 border-rose-500/30 bg-rose-500/5 text-rose-600 dark:text-rose-400 hover:bg-rose-500/15"
+            >
+              <Trash2 size={14} />
+              Delete
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => void handleGenerateInvoice()}
+              disabled={generating || draftStatementIds.length === 0}
+              className="gap-1.5"
+            >
+              <CheckCircle2 size={14} />
+              {generating ? 'Generating...' : 'Generate Invoice'}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <InvoiceExportMenu invoice={invoice} size="sm" />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleMoveToDraft()}
+              disabled={movingToDraft}
+              className="gap-1.5 border-border text-foreground/90 hover:bg-muted"
+            >
               <FileText size={14} />
-              Statements
-            </div>
-            {invoice.status === 'draft' && activeInvoiceAvailableStatements.length > 0 && (
-              <button
-                type="button"
-                onClick={toggleStatementsSelectorCollapse}
-                className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
-              >
-                <span>
-                  {isStatementsSelectorCollapsed ? 'Edit statements' : 'Collapse statement selection'}
-                </span>
-                {isStatementsSelectorCollapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
-              </button>
-            )}
+              {movingToDraft ? 'Moving...' : 'Move to Draft'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteConfirmOpen(true)}
+              disabled={deletingInvoice}
+              className="gap-1.5 border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/15"
+            >
+              <Trash2 size={14} />
+              Delete
+            </Button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {invoice.statements.map((statement) => (
-              <span
-                key={statement.id}
-                className="rounded-full border border-border bg-background/80 px-3 py-1 text-xs text-foreground/80"
-              >
-                {statement.accountName}
-              </span>
-            ))}
-          </div>
-
-          {invoice.status === 'draft' && !isStatementsSelectorCollapsed ? (
-            <div className="grid gap-2 pt-2 md:grid-cols-2">
-              {activeInvoiceAvailableStatements.map((statement) => {
-                const checked = draftStatementIds.includes(statement.id)
-                return (
-                  <label
-                    key={statement.id}
-                    className={cn(
-                      'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors',
-                      checked
-                        ? 'border-primary/50 bg-primary/10'
-                        : 'border-border bg-background/70 hover:bg-card'
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) => {
-                        setDraftStatementIds((prev) =>
-                          e.target.checked
-                            ? [...prev, statement.id]
-                            : prev.filter((value) => value !== statement.id)
-                        )
-                      }}
-                      className="mt-1 h-4 w-4 rounded border-border bg-card text-primary"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-foreground">
-                        {statement.account.accountName}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {statement.account.bankName} · {statement.importedCount} transactions
-                      </p>
-                    </div>
-                  </label>
-                )
-              })}
-            </div>
-          ) : null}
-        </div>
+        )}
       </div>
 
-      {/* Analysis First, Transactions Second */}
-      <Tabs defaultValue={defaultTab} className="w-full space-y-4">
-        <TabsList variant="line" className="mb-2">
-          <TabsTrigger value="analysis" className="flex items-center gap-2">
-            <Sparkles size={14} />
-            Analysis (Statement)
-          </TabsTrigger>
+      {/* Collapsible Edit Statements Panel (only when toggled) */}
+      {invoice.status === 'draft' && statementsPanelOpen && (
+        <div className="rounded-2xl border border-border bg-card/50 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Included Statements ({draftStatementIds.length} selected)
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setStatementsPanelOpen(false)}
+                className="h-7 text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => void handleSaveDraft()}
+                disabled={savingDraft || !draftHasChanges || draftStatementIds.length === 0}
+                className="h-7 gap-1.5 text-xs"
+              >
+                <Save size={12} />
+                {savingDraft ? 'Saving...' : 'Save Statements'}
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid gap-2 md:grid-cols-2">
+            {activeInvoiceAvailableStatements.map((statement) => {
+              const checked = draftStatementIds.includes(statement.id)
+              return (
+                <label
+                  key={statement.id}
+                  className={cn(
+                    'flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors',
+                    checked
+                      ? 'border-primary/50 bg-primary/10'
+                      : 'border-border bg-background/70 hover:bg-card'
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => {
+                      setDraftStatementIds((prev) =>
+                        e.target.checked
+                          ? [...prev, statement.id]
+                          : prev.filter((value) => value !== statement.id)
+                      )
+                    }}
+                    className="mt-1 h-4 w-4 rounded border-border bg-card text-primary"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-foreground">
+                      {statement.account.accountName}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {statement.account.bankName} · {statement.importedCount} transactions
+                    </p>
+                  </div>
+                </label>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Tabs: Transactions & Analysis */}
+      <Tabs defaultValue={resolvedDefaultTab} className="w-full space-y-4">
+        <TabsList variant="line" className="mb-1">
           <TabsTrigger value="transactions" className="flex items-center gap-2">
-            <Receipt size={14} />
-            Transactions ({invoice.transactions.length})
+            <span>Transactions</span>
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+              {invoice.transactions.length}
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="analysis" className="flex items-center gap-2">
+            <span>Analysis</span>
+            {uncategorizedCount > 0 && (
+              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                {uncategorizedCount} uncategorized
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="analysis" className="outline-none">
-          <InvoicePaperAnalysis invoice={invoice} />
-        </TabsContent>
-
         <TabsContent value="transactions" className="space-y-4 outline-none">
-          <div className="rounded-2xl border border-border bg-card/50 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-semibold text-foreground">Transactions</h3>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  {filteredTransactions.length} of {invoice.transactions.length} transactions
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {invoice.status === 'draft' && selectedTransactionIds.size > 0 && (
-                  <div className="flex items-center gap-1.5 mr-1 pr-2 border-r border-border">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleBulkOneTime(true)}
-                      className="h-9 gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs"
-                    >
-                      <Zap size={13} />
-                      Mark One-Time
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleBulkOneTime(false)}
-                      className="h-9 gap-1.5 border-border bg-background text-foreground/80 hover:bg-muted text-xs"
-                    >
-                      Mark Regular
-                    </Button>
-                  </div>
-                )}
-
-                <div className="relative min-w-52">
-                  <Search
-                    size={15}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Filter by description"
-                    className="border-border bg-background pl-8 text-foreground text-xs"
-                  />
-                </div>
-
-                <Select
-                  value={natureFilter}
-                  onValueChange={(value) =>
-                    setNatureFilter(value as 'all' | 'regular' | 'one_time' | 'investment')
-                  }
-                >
-                  <SelectTrigger className="w-[170px] border-border bg-background text-foreground/90 text-xs">
-                    <SelectValue placeholder="Nature" />
-                  </SelectTrigger>
-                  <SelectContent className="border-border bg-card">
-                    <SelectItem value="all">All items</SelectItem>
-                    <SelectItem value="regular">Regular spending</SelectItem>
-                    <SelectItem value="one_time">One-time only</SelectItem>
-                    <SelectItem value="investment">Investments only</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={categoryFilter}
-                  onValueChange={(value) => setCategoryFilter(value ?? 'all')}
-                >
-                  <SelectTrigger className="w-[160px] border-border bg-background text-foreground/90 text-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <Filter size={13} className="text-muted-foreground shrink-0" />
-                      <SelectValue placeholder="Category" />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent className="border-border bg-card">
-                    <SelectItem value="all">All categories</SelectItem>
-                    {categoryOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="outline"
-                        className="w-[160px] justify-start border-border bg-background text-foreground/90 hover:bg-background hover:text-foreground text-xs"
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <User size={13} className="text-muted-foreground" />
-                          <span className="truncate">
-                            {ownerFilter.length === 0
-                              ? 'All assignees'
-                              : ownerFilter.length === 1
-                                ? ownerOptions.find((o) => o.value === ownerFilter[0])?.label ??
-                                  '1 selected'
-                                : `${ownerFilter.length} selected`}
-                          </span>
-                        </div>
-                      </Button>
-                    }
-                  />
-                  <DropdownMenuContent className="w-[160px] border-border bg-card">
-                    {ownerOptions.map((option) => (
-                      <DropdownMenuCheckboxItem
-                        key={option.value}
-                        checked={ownerFilter.includes(option.value)}
-                        onCheckedChange={(checked) => {
-                          setOwnerFilter((prev) =>
-                            checked
-                              ? [...prev, option.value]
-                              : prev.filter((v) => v !== option.value)
-                          )
-                        }}
-                      >
-                        {option.label}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <Select
-                  value={typeFilter}
-                  onValueChange={(value) => setTypeFilter(value as 'all' | 'debit' | 'credit')}
-                >
-                  <SelectTrigger className="w-[140px] border-border bg-background text-foreground/90 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="border-border bg-card">
-                    <SelectItem value="all">All amounts</SelectItem>
-                    <SelectItem value="debit">Debit only</SelectItem>
-                    <SelectItem value="credit">Credit only</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+          {/* Filter Bar */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search
+                size={15}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search merchant, account, or member..."
+                className="h-9 border-border bg-card/60 pl-8 text-xs text-foreground"
+              />
             </div>
 
-            {filteredTransactions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                  <Receipt size={24} className="text-muted-foreground/70" />
-                </div>
-                <p className="text-sm font-semibold text-muted-foreground">
-                  No matching transactions
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground/70">
-                  Adjust the filters or add more statements to this invoice.
-                </p>
-              </div>
-            ) : (
-              <div className="mt-5 overflow-x-auto rounded-2xl border border-border">
-                <table className="w-full text-sm">
-                  <thead className="bg-background/80">
-                    <tr className="border-b border-border">
-                      {invoice.status === 'draft' ? (
-                        <th className="sticky left-0 z-20 bg-card border-r border-border/50 px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                          <input
-                            type="checkbox"
-                            checked={allFilteredSelected}
-                            onChange={(e) => toggleFilteredSelection(e.target.checked)}
-                            className="h-4 w-4 rounded border-border bg-card text-primary"
-                            aria-label="Select all filtered transactions"
-                          />
-                        </th>
-                      ) : null}
-                      <th
-                        onClick={() => handleSort('date')}
-                        className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground cursor-pointer hover:bg-muted/50 select-none"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span>Date</span>
-                          {sortField === 'date' ? (
-                            sortDirection === 'asc' ? (
-                              <ArrowUp size={12} className="text-primary" />
-                            ) : (
-                              <ArrowDown size={12} className="text-primary" />
-                            )
-                          ) : (
-                            <ArrowUpDown size={12} className="opacity-40" />
-                          )}
-                        </div>
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        Description
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        Category
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        One-Time?
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        Statement
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        Owners
-                      </th>
-                      <th
-                        onClick={() => handleSort('amount')}
-                        className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground cursor-pointer hover:bg-muted/50 select-none"
-                      >
-                        <div className="flex items-center justify-end gap-1.5">
-                          <span>Amount</span>
-                          {sortField === 'amount' ? (
-                            sortDirection === 'asc' ? (
-                              <ArrowUp size={12} className="text-primary" />
-                            ) : (
-                              <ArrowDown size={12} className="text-primary" />
-                            )
-                          ) : (
-                            <ArrowUpDown size={12} className="opacity-40" />
-                          )}
-                        </div>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-800">
-                    {filteredTransactions.map((transaction) => (
-                      <tr key={transaction.id} className="group hover:bg-muted/30">
-                        {invoice.status === 'draft' ? (
-                          <td className="sticky left-0 z-10 bg-card group-hover:bg-muted/30 border-r border-border/50 px-4 py-3 align-top">
-                            <input
-                              type="checkbox"
-                              checked={selectedTransactionIds.has(transaction.id)}
-                              onChange={(e) =>
-                                toggleTransactionSelection(transaction.id, e.target.checked)
-                              }
-                              className="mt-0.5 h-4 w-4 rounded border-border bg-card text-primary"
-                              aria-label={`Select transaction ${transaction.description}`}
-                            />
-                          </td>
-                        ) : null}
-                        <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
-                          {formatShortDate(transaction.date)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <p className="max-w-md truncate text-foreground">
-                            {transaction.description}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          {invoice.status === 'draft' ? (
-                            <CategoryPicker
-                              categoryId={transaction.categoryId}
-                              category={transaction.category}
-                              onUpdate={(categoryId) =>
-                                handleCategoryUpdate(transaction.id, categoryId)
-                              }
-                            />
-                          ) : transaction.category ? (
-                            <div className="flex items-center gap-1.5">
-                              <CategoryBadge
-                                name={transaction.category.name}
-                                color={transaction.category.color ?? '#6366f1'}
-                              />
-                              {transaction.category.type &&
-                                transaction.category.type !== 'expense' && (
-                                  <span
-                                    className={cn(
-                                      'text-[9px] px-1 py-0.2 rounded font-medium uppercase',
-                                      transaction.category.type === 'investment'
-                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
-                                        : transaction.category.type === 'income'
-                                          ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30'
-                                          : 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30'
-                                    )}
-                                  >
-                                    {transaction.category.type === 'investment'
-                                      ? 'Invest'
-                                      : transaction.category.type}
-                                  </span>
-                                )}
-                            </div>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">— Uncategorized</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          {invoice.status === 'draft' ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleToggleOneTime(transaction)}
-                              className={cn(
-                                'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
-                                transaction.isOneTime
-                                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
-                                  : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted/80 hover:text-foreground'
-                              )}
-                              title="Click to toggle One-Time vs Regular"
-                            >
-                              {transaction.isOneTime ? (
-                                <>
-                                  <Zap size={12} className="text-amber-600 dark:text-amber-400" />
-                                  One-Time
-                                </>
-                              ) : (
-                                'Regular'
-                              )}
-                            </button>
-                          ) : (
-                            <span
-                              className={cn(
-                                'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium',
-                                transaction.isOneTime
-                                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                  : 'border-border bg-muted/40 text-muted-foreground'
-                              )}
-                            >
-                              {transaction.isOneTime ? (
-                                <>
-                                  <Zap size={12} className="text-amber-600 dark:text-amber-400" />
-                                  One-Time
-                                </>
-                              ) : (
-                                'Regular'
-                              )}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {statementLabels.get(transaction.statementId) ?? 'Statement removed'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <OwnerPicker
-                            transactionOwners={transaction.owners}
-                            owners={owners}
-                            amount={transaction.amount}
-                            disabled={invoice.status !== 'draft'}
-                            onUpdate={(ownerIds) => handleOwnerUpdate(transaction.id, ownerIds)}
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono whitespace-nowrap">
-                          <span
-                            className={
-                              transaction.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'
-                            }
-                          >
-                            {transaction.type === 'debit' ? '−' : '+'}
-                            {formatINR(transaction.amount)}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="bg-background/50 border-t border-border">
-                    <tr>
-                      {invoice.status === 'draft' ? (
-                        <td className="sticky left-0 z-10 bg-card border-r border-border/50 px-4 py-4"></td>
-                      ) : null}
-                      <td
-                        className="px-4 py-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                        colSpan={6}
-                      >
-                        Sub-total{' '}
-                        <span className="normal-case font-normal text-muted-foreground/75 ml-1.5">
-                          (Avg: {formatINR(filteredAverage)})
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 text-right font-mono whitespace-nowrap">
-                        <span
-                          className={cn(
-                            'text-base font-bold',
-                            filteredTotal < 0 ? 'text-rose-400' : 'text-emerald-400'
-                          )}
-                        >
-                          {filteredTotal < 0 ? '−' : '+'}
-                          {formatINR(Math.abs(filteredTotal))}
-                        </span>
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { key: 'all' as const, label: `All (${invoice.transactions.length})` },
+                { key: 'uncategorized' as const, label: `Uncategorized (${uncategorizedCount})` },
+                { key: 'unassigned' as const, label: `Unassigned (${unassignedCount})` },
+              ].map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setQuickFilter(pill.key)}
+                  className={cn(
+                    'h-9 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer',
+                    quickFilter === pill.key
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card/60 text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+
+            <Select
+              value={categoryFilter}
+              onValueChange={(value) => setCategoryFilter(value ?? 'all')}
+            >
+              <SelectTrigger className="h-9 w-[150px] border-border bg-card/60 text-xs text-foreground/90">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent className="border-border bg-card">
+                <SelectItem value="all">All Categories</SelectItem>
+                {categoryOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    className="h-9 w-[135px] justify-start border-border bg-card/60 text-xs text-foreground/90 hover:bg-muted"
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <User size={13} className="text-muted-foreground shrink-0" />
+                      <span className="truncate">
+                        {ownerFilter.length === 0
+                          ? 'All Members'
+                          : ownerFilter.length === 1
+                            ? ownerOptions.find((o) => o.value === ownerFilter[0])?.label ??
+                              '1 selected'
+                            : `${ownerFilter.length} members`}
+                      </span>
+                    </div>
+                  </Button>
+                }
+              />
+              <DropdownMenuContent className="w-[170px] border-border bg-card">
+                {ownerOptions.map((option) => (
+                  <DropdownMenuCheckboxItem
+                    key={option.value}
+                    checked={ownerFilter.includes(option.value)}
+                    onCheckedChange={(checked) => {
+                      setOwnerFilter((prev) =>
+                        checked
+                          ? [...prev, option.value]
+                          : prev.filter((v) => v !== option.value)
+                      )
+                    }}
+                  >
+                    {option.label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {invoice.status === 'draft' && selectedTransactionIds.size > 0 && (
+              <div className="flex items-center gap-1.5 pl-2 border-l border-border">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleBulkOneTime(true)}
+                  className="h-9 gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs"
+                >
+                  <Zap size={13} />
+                  Mark One-Time
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleBulkOneTime(false)}
+                  className="h-9 border-border bg-background text-foreground/80 hover:bg-muted text-xs"
+                >
+                  Mark Regular
+                </Button>
               </div>
             )}
           </div>
+
+          {/* Transactions Table */}
+          {filteredTransactions.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/30 py-16 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
+                <Receipt size={24} className="text-muted-foreground/70" />
+              </div>
+              <p className="text-sm font-semibold text-muted-foreground">
+                No matching transactions
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground/70">
+                Adjust your filters or add more statements to this invoice.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-border bg-card/40">
+              <table className="w-full text-sm">
+                <thead className="border-b border-border bg-background/60">
+                  <tr>
+                    {invoice.status === 'draft' && (
+                      <th className="w-10 px-4 py-3 text-left">
+                        <input
+                          type="checkbox"
+                          checked={allFilteredSelected}
+                          onChange={(e) => toggleFilteredSelection(e.target.checked)}
+                          className="h-4 w-4 rounded border-border bg-card text-primary"
+                          aria-label="Select all filtered transactions"
+                        />
+                      </th>
+                    )}
+                    <th
+                      onClick={() => handleSort('date')}
+                      className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground select-none"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span>DATE &amp; MERCHANT</span>
+                        {sortField === 'date' ? (
+                          sortDirection === 'asc' ? (
+                            <ArrowUp size={12} className="text-primary" />
+                          ) : (
+                            <ArrowDown size={12} className="text-primary" />
+                          )
+                        ) : (
+                          <ArrowUpDown size={12} className="opacity-35" />
+                        )}
+                      </div>
+                    </th>
+                    <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      ACCOUNT
+                    </th>
+                    <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      CATEGORY
+                    </th>
+                    <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      ASSIGNEES
+                    </th>
+                    <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      TYPE
+                    </th>
+                    <th
+                      onClick={() => handleSort('amount')}
+                      className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground select-none"
+                    >
+                      <div className="flex items-center justify-end gap-1.5">
+                        <span>AMOUNT</span>
+                        {sortField === 'amount' ? (
+                          sortDirection === 'asc' ? (
+                            <ArrowUp size={12} className="text-primary" />
+                          ) : (
+                            <ArrowDown size={12} className="text-primary" />
+                          )
+                        ) : (
+                          <ArrowUpDown size={12} className="opacity-35" />
+                        )}
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {filteredTransactions.map((transaction) => (
+                    <tr key={transaction.id} className="group hover:bg-muted/30 transition-colors">
+                      {invoice.status === 'draft' && (
+                        <td className="px-4 py-3.5 align-middle">
+                          <input
+                            type="checkbox"
+                            checked={selectedTransactionIds.has(transaction.id)}
+                            onChange={(e) =>
+                              toggleTransactionSelection(transaction.id, e.target.checked)
+                            }
+                            className="h-4 w-4 rounded border-border bg-card text-primary"
+                            aria-label={`Select transaction ${transaction.description}`}
+                          />
+                        </td>
+                      )}
+                      <td className="px-4 py-3.5 align-middle">
+                        <div className="max-w-xs">
+                          <p className="truncate font-medium text-foreground">
+                            {transaction.description}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {formatLongDate(transaction.date)}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 align-middle text-xs text-muted-foreground">
+                        {statementLabels.get(transaction.statementId) ?? 'Statement removed'}
+                      </td>
+                      <td className="px-4 py-3.5 align-middle">
+                        {invoice.status === 'draft' ? (
+                          <CategoryPicker
+                            categoryId={transaction.categoryId}
+                            category={transaction.category}
+                            onUpdate={(categoryId) =>
+                              handleCategoryUpdate(transaction.id, categoryId)
+                            }
+                          />
+                        ) : transaction.category ? (
+                          <div className="flex items-center gap-1.5">
+                            <CategoryBadge
+                              name={transaction.category.name}
+                              color={transaction.category.color ?? '#6366f1'}
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-xs text-rose-500">Uncategorized</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 align-middle">
+                        <OwnerPicker
+                          transactionOwners={transaction.owners}
+                          owners={owners}
+                          amount={transaction.amount}
+                          disabled={invoice.status !== 'draft'}
+                          onUpdate={(ownerIds) => handleOwnerUpdate(transaction.id, ownerIds)}
+                        />
+                      </td>
+                      <td className="px-4 py-3.5 align-middle whitespace-nowrap">
+                        {invoice.status === 'draft' ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleOneTime(transaction)}
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer',
+                              transaction.isOneTime
+                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
+                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                            )}
+                            title="Click to toggle Regular vs One-time"
+                          >
+                            {transaction.isOneTime ? 'One-time' : 'Regular'}
+                          </button>
+                        ) : (
+                          <span
+                            className={cn(
+                              'text-xs font-medium',
+                              transaction.isOneTime
+                                ? 'text-amber-600 dark:text-amber-300'
+                                : 'text-muted-foreground'
+                            )}
+                          >
+                            {transaction.isOneTime ? 'One-time' : 'Regular'}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 align-middle text-right font-mono whitespace-nowrap tabular-nums">
+                        <span
+                          className={
+                            transaction.type === 'credit'
+                              ? 'text-emerald-500 font-medium'
+                              : 'text-foreground font-medium'
+                          }
+                        >
+                          {transaction.type === 'credit' ? '+' : ''}
+                          {formatINR(transaction.amount)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot className="border-t border-border bg-background/50">
+                  <tr>
+                    {invoice.status === 'draft' && <td className="px-4 py-3.5" />}
+                    <td
+                      className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                      colSpan={5}
+                    >
+                      Sub-total{' '}
+                      <span className="normal-case font-normal text-muted-foreground/75 ml-1.5">
+                        (Avg: {formatINR(filteredAverage)})
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-mono whitespace-nowrap tabular-nums">
+                      <span
+                        className={cn(
+                          'text-sm font-bold',
+                          filteredTotal < 0 ? 'text-foreground' : 'text-emerald-500'
+                        )}
+                      >
+                        {filteredTotal < 0 ? '−' : '+'}
+                        {formatINR(Math.abs(filteredTotal))}
+                      </span>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="analysis" className="outline-none">
+          <InvoicePaperAnalysis invoice={invoice} />
         </TabsContent>
       </Tabs>
 
@@ -1159,10 +1167,10 @@ export function InvoiceDetailView({
       >
         <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Apply owners to selected rows?</DialogTitle>
+            <DialogTitle className="text-foreground">Apply assignees to selected rows?</DialogTitle>
             <DialogDescription className="text-muted-foreground">
               {pendingOwnerChange
-                ? `You have ${pendingOwnerChange.selectedIds.length} selected filtered rows. Do you want to apply this ownership change to all of them?`
+                ? `You have ${pendingOwnerChange.selectedIds.length} selected filtered rows. Do you want to apply this assignment change to all of them?`
                 : ''}
             </DialogDescription>
           </DialogHeader>
