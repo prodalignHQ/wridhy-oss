@@ -78,7 +78,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
   const loadInsights = useCallback(async (month: string) => {
     setInsightsLoading(true)
     try {
-      const data = await apiClient.fetch<MonthlyInsight>(`/v1/insights/monthly?month=${month}`).catch(() => null)
+      const data = await apiClient.fetch<MonthlyInsight>(`/v1/insights/monthly?month=${month}&mode=transaction`).catch(() => null)
       setInsights(data)
     } catch (err) {
       console.error('Failed to load insights', err)
