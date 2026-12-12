@@ -8,7 +8,6 @@ import {
   FileText,
   BarChart3,
   TrendingUp,
-  Landmark,
   Sliders,
   Receipt,
   Lock,
@@ -34,7 +33,6 @@ const financeNavItems = [
   { href: "/networth", label: "Net Worth", icon: TrendingUp },
   { href: "/income-growth", label: "Income Growth", icon: LineChart },
   { href: "/salary-progress", label: "Salary Progress", icon: Briefcase },
-  { href: "/accounts", label: "Accounts", icon: Landmark },
 ]
 
 const toolNavItems = [

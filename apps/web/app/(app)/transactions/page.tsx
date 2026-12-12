@@ -40,6 +40,7 @@ import { OwnerAvatars } from '@/components/ui/custom/OwnerAvatars'
 import { SplitOwnerModal } from '@/components/transactions/split-owner-modal'
 import { OwnerPicker } from '@/components/transactions/owner-picker'
 import { CategoryPicker, type PickerCategory } from '@/components/transactions/category-picker'
+import { useRulePrompt } from '@/components/rules/use-rule-prompt'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import {
   useTransactionsStore,
@@ -47,6 +48,7 @@ import {
   type Owner,
   type Category,
 } from '@/lib/store/transactions.store'
+import { useUIStore } from '@/lib/store/ui.store'
 import { apiClient } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -177,13 +179,20 @@ export default function TransactionsPage() {
 
   const searchRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const accountsVersion = useUIStore((state) => state.accountsVersion)
+  const { notifyCategoryChange, ruleDialog } = useRulePrompt()
+  const descriptionOf = (txnId: string) => transactions.find((t) => t.id === txnId)?.description
+
   // Initial data load
   useEffect(() => {
     fetchTransactions()
     apiClient.fetch<Owner[]>('/v1/owners').then(setOwners).catch(console.error)
     apiClient.fetch<Category[]>('/v1/categories').then(setCategories).catch(console.error)
-    apiClient.fetch<FinancialAccount[]>('/v1/accounts').then(setAccounts).catch(console.error)
   }, [fetchTransactions])
+
+  useEffect(() => {
+    apiClient.fetch<FinancialAccount[]>('/v1/accounts').then(setAccounts).catch(console.error)
+  }, [accountsVersion])
 
   // Re-fetch when store filters change
   useEffect(() => {
@@ -284,8 +293,9 @@ export default function TransactionsPage() {
     }
 
     try {
+      const description = descriptionOf(txnId)
       await updateTransactionCategory(txnId, categoryId)
-      toast.success('Category updated')
+      notifyCategoryChange('Category updated', description, categoryId)
     } catch {
       toast.error('Failed to update category')
     }
@@ -373,10 +383,13 @@ export default function TransactionsPage() {
     if (!pendingCategoryChange) return
     setApplyingCategoryChange(true)
     try {
+      const description = descriptionOf(pendingCategoryChange.transactionId)
       await bulkUpdateCategory(pendingCategoryChange.selectedIds, pendingCategoryChange.categoryId)
-      toast.success(
+      notifyCategoryChange(
         `Updated category for ${pendingCategoryChange.selectedIds.length} selected transaction${pendingCategoryChange.selectedIds.length === 1 ? '' : 's'
-        }`
+        }`,
+        description,
+        pendingCategoryChange.categoryId
       )
       setSelectedTransactionIds(new Set())
       setPendingCategoryChange(null)
@@ -391,11 +404,12 @@ export default function TransactionsPage() {
     if (!pendingCategoryChange) return
     setApplyingCategoryChange(true)
     try {
+      const description = descriptionOf(pendingCategoryChange.transactionId)
       await updateTransactionCategory(
         pendingCategoryChange.transactionId,
         pendingCategoryChange.categoryId
       )
-      toast.success('Updated category for this row')
+      notifyCategoryChange('Updated category for this row', description, pendingCategoryChange.categoryId)
       setPendingCategoryChange(null)
     } catch {
       toast.error('Failed to update category')
@@ -507,7 +521,7 @@ export default function TransactionsPage() {
       {/* ── Header ── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">
             Transactions
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -627,14 +641,14 @@ export default function TransactionsPage() {
               </div>
 
               <div className="pt-2 border-t border-border/60 space-y-2">
-                <span className="text-[11px] font-medium text-muted-foreground block">
+                <span className="text-2xs font-medium text-muted-foreground block">
                   Custom range
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <Input
                     type="date"
                     value={filters.startDate ?? ''}
-                    className="h-8 bg-background/70 border-border text-foreground/85 text-[11px]"
+                    className="h-8 bg-background/70 border-border text-foreground/85 text-2xs"
                     onChange={(e) =>
                       setFilters({ startDate: e.target.value || undefined, page: 1 })
                     }
@@ -642,7 +656,7 @@ export default function TransactionsPage() {
                   <Input
                     type="date"
                     value={filters.endDate ?? ''}
-                    className="h-8 bg-background/70 border-border text-foreground/85 text-[11px]"
+                    className="h-8 bg-background/70 border-border text-foreground/85 text-2xs"
                     onChange={(e) =>
                       setFilters({ endDate: e.target.value || undefined, page: 1 })
                     }
@@ -795,7 +809,7 @@ export default function TransactionsPage() {
                   <ListFilter size={14} />
                   <span>More</span>
                   {advancedFilterCount > 0 && (
-                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground text-2xs font-semibold">
                       {advancedFilterCount}
                     </span>
                   )}
@@ -812,7 +826,7 @@ export default function TransactionsPage() {
                       handleClearFilters()
                       setMorePopoverOpen(false)
                     }}
-                    className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="inline-flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <X size={12} />
                     Reset all
@@ -822,7 +836,7 @@ export default function TransactionsPage() {
 
               {/* Nature */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground">
+                <label className="text-2xs font-medium text-muted-foreground">
                   Spending Nature
                 </label>
                 <Select
@@ -849,7 +863,7 @@ export default function TransactionsPage() {
 
               {/* Amount Type */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground">
+                <label className="text-2xs font-medium text-muted-foreground">
                   Transaction Type
                 </label>
                 <div className="grid grid-cols-3 gap-1 p-0.5 bg-muted/60 rounded-lg text-xs">
@@ -887,7 +901,7 @@ export default function TransactionsPage() {
 
               {/* Assignees / Owners */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground">
+                <label className="text-2xs font-medium text-muted-foreground">
                   Assignees
                 </label>
                 <div className="max-h-36 overflow-y-auto space-y-1 pr-1">
@@ -1028,25 +1042,25 @@ export default function TransactionsPage() {
                     aria-label="Select all transactions on page"
                   />
                 </th>
-                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                <th className="px-4 py-3.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                   Date
                 </th>
-                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <th className="px-4 py-3.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Description
                 </th>
-                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <th className="px-4 py-3.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Category
                 </th>
-                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                <th className="px-4 py-3.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                   One-Time
                 </th>
-                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden lg:table-cell whitespace-nowrap">
+                <th className="px-4 py-3.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground hidden lg:table-cell whitespace-nowrap">
                   Account
                 </th>
-                <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                <th className="px-4 py-3.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                   Owner
                 </th>
-                <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                <th className="px-4 py-3.5 text-right text-2xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                   Amount
                 </th>
               </tr>
@@ -1066,7 +1080,7 @@ export default function TransactionsPage() {
                   </td>
 
                   {/* Date */}
-                  <td className="px-4 py-3 text-muted-foreground tabular-nums whitespace-nowrap text-xs">
+                  <td className="px-4 py-3 text-muted-foreground font-mono tabular-nums whitespace-nowrap text-xs">
                     {new Date(txn.date).toLocaleDateString('en-IN', {
                       day: '2-digit',
                       month: 'short',
@@ -1080,7 +1094,7 @@ export default function TransactionsPage() {
                       {txn.description}
                     </div>
                     {txn.comment && (
-                      <span className="text-[11px] text-muted-foreground truncate block mt-0.5">
+                      <span className="text-2xs text-muted-foreground truncate block mt-0.5">
                         {txn.comment}
                       </span>
                     )}
@@ -1295,6 +1309,8 @@ export default function TransactionsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {ruleDialog}
     </div>
   )
 }

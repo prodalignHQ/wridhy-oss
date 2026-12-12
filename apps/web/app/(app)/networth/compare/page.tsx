@@ -83,7 +83,7 @@ function DeltaBadge({
 
   if (isZero) {
     return (
-      <span className={cn('inline-flex items-center gap-1 font-mono tabular-nums text-muted-foreground', compact ? 'text-[10px]' : 'text-xs')}>
+      <span className={cn('inline-flex items-center gap-1 font-mono tabular-nums text-muted-foreground', compact ? 'text-2xs' : 'text-xs')}>
         <Minus size={compact ? 10 : 12} />
         <span>₹0</span>
       </span>
@@ -98,7 +98,7 @@ function DeltaBadge({
       : ''
 
   return (
-    <span className={cn('inline-flex items-center gap-1 font-mono tabular-nums', colorClass, compact ? 'text-[10px]' : 'text-xs font-medium')}>
+    <span className={cn('inline-flex items-center gap-1 font-mono tabular-nums', colorClass, compact ? 'text-2xs' : 'text-xs font-medium')}>
       {delta > 0 ? (
         <TrendingUp size={compact ? 10 : 12} className="shrink-0" />
       ) : (
@@ -139,7 +139,7 @@ function SummaryMetricCard({
           const val = getValue(col)
           return (
             <div key={col.key} className="min-w-0">
-              <div className="text-[11px] text-muted-foreground truncate">{col.dateLabel}</div>
+              <div className="text-2xs text-muted-foreground truncate">{col.dateLabel}</div>
               <div className="text-sm sm:text-base font-bold font-mono tabular-nums text-foreground mt-0.5 truncate">
                 {val < 0 ? '−' : ''}
                 {formatINR(Math.abs(val))}
@@ -268,7 +268,7 @@ function ComparePageContent() {
         </Link>
         <div className="bg-card border border-border rounded-xl p-10 text-center space-y-3">
           <GitCompareArrows size={32} className="mx-auto text-muted-foreground/60" />
-          <h1 className="text-lg font-semibold text-foreground">Not enough snapshots to compare</h1>
+          <h1 className="font-bold tracking-tight text-xl text-foreground">Not enough snapshots to compare</h1>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
             Please select at least 2 snapshots from the Snapshot History table on the Net Worth page.
           </p>
@@ -320,7 +320,7 @@ function ComparePageContent() {
             Back to Net Worth
           </Link>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground flex items-center gap-2">
               <GitCompareArrows size={22} className="text-primary" />
               Snapshot Comparison
             </h1>
@@ -386,7 +386,7 @@ function ComparePageContent() {
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
         <div className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-foreground">
+            <h2 className="font-bold text-xl text-foreground">
               Category & Participant Breakdown
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -452,7 +452,7 @@ function ComparePageContent() {
                               key={m.id}
                               title={m.name}
                               className={cn(
-                                'w-4 h-4 rounded-full inline-flex items-center justify-center text-[8px] text-white font-bold',
+                                'w-4 h-4 rounded-full inline-flex items-center justify-center text-2xs text-white font-bold',
                                 AVATAR_COLOR_MAP[m.color] || 'bg-primary'
                               )}
                             >
@@ -463,7 +463,7 @@ function ComparePageContent() {
                       </div>
                     )}
                     {idx > 0 && (
-                      <div className="text-[10px] font-normal normal-case text-muted-foreground mt-0.5">
+                      <div className="text-2xs font-normal normal-case text-muted-foreground mt-0.5">
                         vs {columns[idx - 1]!.dateLabel}
                       </div>
                     )}
@@ -471,7 +471,7 @@ function ComparePageContent() {
                 ))}
                 <th className="px-4 py-3 text-right min-w-[170px]">
                   <div className="text-foreground font-semibold">Overall Change</div>
-                  <div className="text-[10px] font-normal normal-case text-muted-foreground mt-0.5">
+                  <div className="text-2xs font-normal normal-case text-muted-foreground mt-0.5">
                     {columns[0]!.dateLabel} → {columns[columns.length - 1]!.dateLabel}
                   </div>
                 </th>
@@ -513,7 +513,7 @@ function ComparePageContent() {
                               )}
                             </span>
                             <span>{cat.label}</span>
-                            <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                            <span className="text-2xs font-normal px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                               {cat.participants.length}
                             </span>
                           </div>
@@ -581,13 +581,13 @@ function ComparePageContent() {
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="w-1.5 h-1.5 rounded-full bg-border shrink-0" />
                                   <span className="font-medium text-foreground">{p.name}</span>
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground capitalize">
+                                  <span className="text-2xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground capitalize">
                                     {formatAssetTypeLabel(p.type)}
                                   </span>
                                   {isAggregated && p.owner && (
                                     <span
                                       className={cn(
-                                        'inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full border font-medium',
+                                        'inline-flex items-center gap-1 text-2xs px-1.5 py-0.5 rounded-full border font-medium',
                                         OWNER_BADGE_COLORS[p.owner.color] ||
                                           'bg-primary/10 text-primary border-primary/20'
                                       )}

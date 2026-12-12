@@ -108,12 +108,12 @@ export function SavingsTable({ assets, onAdd, onDelete, owners, defaultOwnerId, 
               <span className="text-sm text-foreground/90 flex items-center gap-2">
                 {asset.name}
                 {owner && (
-                  <span className={cn("text-[9px] px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
+                  <span className={cn("text-2xs px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
                     {owner.name}
                   </span>
                 )}
               </span>
-              <span className={cn('text-[10px] font-medium px-1.5 py-0.2 rounded-full border leading-tight', tagStyle.badge)}>
+              <span className={cn('text-2xs font-medium px-1.5 py-0.2 rounded-full border leading-tight', tagStyle.badge)}>
                 {ASSET_TAG_LABELS[tag]}
               </span>
             </div>

@@ -30,10 +30,10 @@ export default function HowItWorks() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-primary/80 dark:text-sky-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary/80">
             The Workflow
           </span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             From bank statement to financial clarity.
           </h2>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground">
@@ -55,7 +55,7 @@ export default function HowItWorks() {
                   <div>
                     {/* Step badge & Icon */}
                     <div className="flex items-center justify-between pb-4 border-b border-border/50">
-                      <span className="font-mono text-2xl font-extrabold text-primary dark:text-sky-300">
+                      <span className="font-mono text-2xl font-extrabold text-primary">
                         {item.step}
                       </span>
                       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface text-foreground border border-border/60">
@@ -73,7 +73,7 @@ export default function HowItWorks() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-border/40 text-xs text-muted-foreground flex items-center gap-1.5 font-medium">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary/70 dark:bg-sky-400" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary/70" />
                     <span>{item.note}</span>
                   </div>
                 </div>

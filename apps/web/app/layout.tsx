@@ -1,38 +1,45 @@
-import type { Metadata } from "next"
-import { Poppins, Geist_Mono } from "next/font/google"
-import "./globals.css"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { ThemeProvider } from "@/components/theme/ThemeProvider"
-import { Toaster } from "sonner"
+import type { Metadata } from "next";
+import { Mulish, Caladea, Geist_Mono } from "next/font/google";
+import "./globals.css";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { Toaster } from "sonner";
 
-const poppins = Poppins({
-  variable: "--font-inter",
+const mulish = Mulish({
+  variable: "--font-mulish",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500", "600", "700"],
-})
+});
+
+const caladea = Caladea({
+  variable: "--font-caladea",
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+});
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
-})
+});
 
 export const metadata: Metadata = {
   title: "Wridhy — Personal Finance",
   description:
     "Privacy-first personal finance. Import statements, track spending, and understand your money.",
-}
+};
 
 export default function RootLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
   return (
     <html
       lang="en"
-      className={`${poppins.variable} ${geistMono.variable}`}
+      className={`${mulish.variable} ${caladea.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -68,13 +75,9 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body
-        className="antialiased bg-background text-foreground"
-      >
+      <body className="antialiased bg-background text-foreground">
         <ThemeProvider>
-          <TooltipProvider>
-            {children}
-          </TooltipProvider>
+          <TooltipProvider>{children}</TooltipProvider>
           <Toaster
             richColors
             position="bottom-right"
@@ -87,5 +90,5 @@ export default function RootLayout({
         </ThemeProvider>
       </body>
     </html>
-  )
+  );
 }

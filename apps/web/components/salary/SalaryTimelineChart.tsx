@@ -56,13 +56,13 @@ const CustomTooltip = ({ active, payload, label }: any) => {
         <div className="flex items-center justify-between gap-2">
           <p className="font-semibold text-foreground">{event?.companyName}</p>
           {event?.isFinalHike && (
-            <span className="text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.2 rounded">
+            <span className="text-2xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.2 rounded">
               Final Hike
             </span>
           )}
         </div>
-        <p className="text-[11px] text-muted-foreground">{event?.designation || event?.role}</p>
-        <p className="text-[10px] text-muted-foreground font-mono mt-0.5">Effective: {label}</p>
+        <p className="text-2xs text-muted-foreground">{event?.designation || event?.role}</p>
+        <p className="text-2xs text-muted-foreground font-mono mt-0.5">Effective: {label}</p>
       </div>
 
       <div className="flex items-center justify-between">

@@ -31,6 +31,20 @@ insightsRoute.get('/monthly', zValidator('query', monthlyQuerySchema), async (c)
   return c.json({ success: true, data })
 })
 
+// ─── GET /v1/insights/dashboard ────────────────────────────────────────────────
+
+const dashboardQuerySchema = monthlyQuerySchema.pick({ month: true }).extend({
+  ownerId: z.string().uuid().optional(), // omitted = whole household
+})
+
+insightsRoute.get('/dashboard', zValidator('query', dashboardQuerySchema), async (c) => {
+  const userId = c.get('userId')
+  const { month, ownerId } = c.req.valid('query')
+
+  const data = await insightsService.getDashboardSummary(userId, month, ownerId)
+  return c.json({ success: true, data })
+})
+
 // ─── GET /v1/insights/yearly ──────────────────────────────────────────────────
 
 const yearlyQuerySchema = commonQuerySchema.extend({

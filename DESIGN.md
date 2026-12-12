@@ -1,6 +1,6 @@
 ---
 name: "Wealth Ledger"
-description: "Editorial wealth-tracking design system pairing authoritative serif headings, crisp geometric sans body copy, and monospace tabular numerals across neutral cool-gray light and charcoal dark surfaces."
+description: "Editorial wealth-tracking design system pairing authoritative serif headings, crisp geometric sans body copy, and Geist Mono tabular numerals across neutral cool-gray light and charcoal dark surfaces."
 ---
 
 ## Overview
@@ -101,7 +101,13 @@ colors:
 
 ## Typography
 
-A three-font editorial system: **Caladea** brings classic financial authority to page titles and card names; **Mulish** delivers clean legibility for UI labels and metadata; **Spline Sans Mono** ensures masked account numbers, balances, and currency codes align with precision.
+A three-font editorial system: **Caladea** brings classic financial authority to page titles and card names; **Mulish** delivers clean legibility for UI labels and metadata; **Geist Mono** ensures masked account numbers, balances, and currency codes align with precision.
+
+- **Fonts load** through `next/font` in each app's root layout, with the variable classes on `<html>` so the root `font-family` can resolve them.
+- **Caladea is for words only:** `h1`, `h2`, card titles, dialog titles and account names. It ships in 400 and 700, so headings are always 700. It has no `₹` glyph, so amounts are never set in it.
+- **Every figure** (amounts, account numbers, dates in tables, percentages) uses Geist Mono with `tabular-nums`.
+- **11px (`label-xs`, `text-2xs`) is the floor.** Use it only for badges, chart ticks and dense table metadata.
+- **PDF exports** embed the same three families.
 
 ```yaml
 typography:
@@ -159,20 +165,26 @@ typography:
     fontWeight: 600
     lineHeight: 16px
     letterSpacing: 0.2px
+  label-xs:
+    fontFamily: "Mulish"
+    fontSize: 11px
+    fontWeight: 600
+    lineHeight: 14px
+    letterSpacing: 0.2px
   mono-lg:
-    fontFamily: "Spline Sans Mono"
+    fontFamily: "Geist Mono"
     fontSize: 24px
     fontWeight: 600
     lineHeight: 30px
     letterSpacing: -0.5px
   mono-md:
-    fontFamily: "Spline Sans Mono"
+    fontFamily: "Geist Mono"
     fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
     letterSpacing: 0.5px
   mono-sm:
-    fontFamily: "Spline Sans Mono"
+    fontFamily: "Geist Mono"
     fontSize: 12px
     fontWeight: 500
     lineHeight: 16px

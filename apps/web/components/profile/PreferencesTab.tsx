@@ -36,7 +36,7 @@ export function PreferencesTab() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Preferences</h2>
+        <h2 className="font-bold text-xl text-foreground">Preferences</h2>
         <p className="text-sm text-muted-foreground">
           Customize how Wridhy looks on your device.
         </p>

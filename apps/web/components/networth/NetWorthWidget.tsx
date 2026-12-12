@@ -22,6 +22,8 @@ interface LiveNetWorth {
   totalAssets: number
   totalLiabilities: number
   netWorth: number
+  assets: { ownerId: string | null; value: string }[]
+  liabilities: { ownerId: string | null; outstandingAmount: string }[]
 }
 
 interface Owner {
@@ -32,18 +34,49 @@ interface Owner {
 }
 
 interface NetWorthWidgetProps {
+  /** A member's owner id, or 'all' for the household */
   ownerId?: string
-  ownerName?: string
+  title?: string
   className?: string
 }
 
-export function NetWorthWidget({ ownerId: propOwnerId, className }: NetWorthWidgetProps) {
+/**
+ * Turns per-member snapshots into one household total per date, carrying each
+ * member's last value forward. Members who have never saved a snapshot are
+ * counted at their live value so they don't show up as a sudden gain.
+ */
+function combineSnapshots(snapshots: Snapshot[], live: LiveNetWorth | null): Snapshot[] {
+  const keyOf = (ownerId?: string | null) => ownerId ?? 'unassigned'
+  const members = new Set(snapshots.map((s) => keyOf(s.ownerId)))
+
+  let neverSaved = 0
+  for (const a of live?.assets ?? []) {
+    if (!members.has(keyOf(a.ownerId))) neverSaved += Number(a.value)
+  }
+  for (const l of live?.liabilities ?? []) {
+    if (!members.has(keyOf(l.ownerId))) neverSaved -= Number(l.outstandingAmount)
+  }
+
+  const latest = new Map<string, number>()
+  const byDate = new Map<string, Snapshot>()
+  for (const s of snapshots) {
+    latest.set(keyOf(s.ownerId), Number(s.netWorth))
+    // Start once every member has a value, so totals are comparable
+    if (latest.size < members.size) continue
+    const netWorth = [...latest.values()].reduce((sum, v) => sum + v, neverSaved)
+    byDate.set(s.snapshotDate, { ...s, netWorth })
+  }
+  return [...byDate.values()]
+}
+
+export function NetWorthWidget({ ownerId: propOwnerId, title = 'Personal Net Worth', className }: NetWorthWidgetProps) {
   const user = useAuthStore((state) => state.user)
   const [snapshots, setSnapshots] = useState<Snapshot[]>([])
   const [liveData, setLiveData] = useState<LiveNetWorth | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
+    let stale = false
     async function load() {
       if (!user) return
       setIsLoading(true)
@@ -53,35 +86,28 @@ export function NetWorthWidget({ ownerId: propOwnerId, className }: NetWorthWidg
         if (!targetOwnerId) {
           const owners = await apiClient.fetch<Owner[]>('/v1/owners').catch(() => [])
           const defaultOwner = owners.find((o) => o.isDefault) || owners[0]
-          if (defaultOwner) {
-            targetOwnerId = defaultOwner.id
-          }
+          targetOwnerId = defaultOwner?.id
         }
 
-        if (targetOwnerId) {
-          const query = `?ownerId=${targetOwnerId}`
-          const [liveRes, histRes] = await Promise.all([
-            apiClient.fetch<LiveNetWorth>(`/v1/networth${query}`).catch(() => null),
-            apiClient.fetch<Snapshot[]>(`/v1/networth/history${query}`).catch(() => []),
-          ])
-          setLiveData(liveRes)
-          setSnapshots(histRes)
-        } else {
-          // Fallback if no owner
-          const [liveRes, histRes] = await Promise.all([
-            apiClient.fetch<LiveNetWorth>('/v1/networth').catch(() => null),
-            apiClient.fetch<Snapshot[]>('/v1/networth/history').catch(() => []),
-          ])
-          setLiveData(liveRes)
-          setSnapshots(histRes)
-        }
+        const household = targetOwnerId === 'all'
+        const query = targetOwnerId && !household ? `?ownerId=${targetOwnerId}` : ''
+        const [liveRes, histRes] = await Promise.all([
+          apiClient.fetch<LiveNetWorth>(`/v1/networth${query}`).catch(() => null),
+          apiClient.fetch<Snapshot[]>(`/v1/networth/history${query}`).catch(() => []),
+        ])
+        if (stale) return
+        setLiveData(liveRes)
+        setSnapshots(household ? combineSnapshots(histRes, liveRes) : histRes)
       } catch (error) {
         console.error('Failed to load net worth history for widget', error)
       } finally {
-        setIsLoading(false)
+        if (!stale) setIsLoading(false)
       }
     }
     load()
+    return () => {
+      stale = true
+    }
   }, [user, propOwnerId])
 
   if (!user) return null
@@ -149,7 +175,7 @@ export function NetWorthWidget({ ownerId: propOwnerId, className }: NetWorthWidg
         <CardContent className="p-5 flex flex-col justify-between h-full">
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground group-hover:text-foreground/90 transition-colors truncate">
-              Personal Net Worth
+              {title}
             </span>
             <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Wallet size={14} />

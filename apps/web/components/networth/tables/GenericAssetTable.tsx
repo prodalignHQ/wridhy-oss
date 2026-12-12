@@ -116,21 +116,21 @@ export function GenericAssetTable({ assets, onAdd, onDelete, owners, defaultOwne
               <span className="text-sm text-foreground/90 flex items-center gap-2">
                 {asset.name}
                 {owner && (
-                  <span className={cn("text-[9px] px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
+                  <span className={cn("text-2xs px-1.5 py-0.5 rounded-full border font-medium shrink-0", colorMap[owner.color] || colorMap['indigo'])}>
                     {owner.name}
                   </span>
                 )}
               </span>
               {asset.metadata?.comments && (
-                <span className="text-[10px] text-muted-foreground truncate mr-4">{asset.metadata.comments}</span>
+                <span className="text-2xs text-muted-foreground truncate mr-4">{asset.metadata.comments}</span>
               )}
             </div>
             
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className={cn('text-[10px] font-medium px-1.5 py-0.2 rounded-full border leading-tight', tagStyle.badge)}>
+              <span className={cn('text-2xs font-medium px-1.5 py-0.2 rounded-full border leading-tight', tagStyle.badge)}>
                 {ASSET_TAG_LABELS[tag]}
               </span>
-              <Badge variant="outline" className="border-border text-muted-foreground text-[10px] w-fit">
+              <Badge variant="outline" className="border-border text-muted-foreground text-2xs w-fit">
                 {TYPE_LABELS[asset.type] || asset.type}
               </Badge>
             </div>

@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf'
-import autoTable from 'jspdf-autotable'
+import { PDF_MONO, PDF_SANS, PDF_SERIF, brandTable, registerPdfFonts } from './pdf-fonts'
 import { format } from 'date-fns'
 import type {
   InvoiceAnalysisOwnerCategoryTotal,
@@ -29,7 +29,7 @@ function formatPdfINR(num: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Math.abs(num))
-  return `${isNeg ? '-Rs. ' : 'Rs. '}${formatted}`
+  return `${isNeg ? '-₹' : '₹'}${formatted}`
 }
 
 function sanitizeFileName(name: string): string {
@@ -158,17 +158,17 @@ function drawSummaryCards(
     doc.setFillColor(...card.accent)
     doc.rect(x, startY, cardWidth, 3, 'F')
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(7)
     doc.setTextColor(100, 116, 139)
     doc.text(card.label, x + 10, startY + 16)
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(12.5)
     doc.setTextColor(...card.accent)
     doc.text(card.value, x + 10, startY + 34)
 
-    doc.setFont('helvetica', 'normal')
+    doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(6.5)
     doc.setTextColor(100, 116, 139)
     doc.text(card.sub, x + 10, startY + 50, { maxWidth: cardWidth - 20 })
@@ -178,17 +178,25 @@ function drawSummaryCards(
 }
 
 function drawSectionHeading(doc: jsPDF, title: string, y: number, margin: number): number {
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(PDF_SERIF, 'bold')
   doc.setFontSize(10.5)
   doc.setTextColor(15, 23, 42)
-  doc.text(title, margin, y)
+  // Caladea has no ₹ glyph, so a trailing "(₹…)" total is set separately in the mono face
+  const [, words = title, amount] = title.match(/^(.*?) (\(₹.*\))$/) ?? []
+  doc.text(words, margin, y)
+  if (amount) {
+    const amountX = margin + doc.getTextWidth(words) + 6
+    doc.setFont(PDF_MONO, 'bold')
+    doc.text(amount, amountX, y)
+  }
+  doc.setFont(PDF_SANS, 'bold')
   doc.setDrawColor(226, 232, 240)
   doc.setLineWidth(0.75)
   doc.line(margin, y + 4, doc.internal.pageSize.getWidth() - margin, y + 4)
   return y + 14
 }
 
-export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
+export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promise<void> {
   const { invoice, ownerFilter, includeTransactions = true } = options
   const analysis = invoice.analysis
   if (!analysis) {
@@ -196,6 +204,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
   }
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
+  await registerPdfFonts(doc)
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
   const margin = 40
@@ -211,12 +220,13 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
     doc.setFillColor(15, 23, 42)
     doc.rect(0, 0, pageWidth, 6, 'F')
 
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(17)
     doc.setTextColor(15, 23, 42)
     doc.text(invoice.name, margin, 36)
+    doc.setFont(PDF_SANS, 'bold')
 
-    doc.setFont('helvetica', 'normal')
+    doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(9)
     doc.setTextColor(71, 85, 105)
     doc.text(
@@ -226,12 +236,12 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
     )
 
     // Right side status & generated date
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8)
     doc.setTextColor(5, 150, 105)
     doc.text(invoice.status.toUpperCase(), pageWidth - margin, 34, { align: 'right' })
 
-    doc.setFont('helvetica', 'normal')
+    doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(8)
     doc.setTextColor(100, 116, 139)
     const genText = invoice.generatedAt
@@ -301,7 +311,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
 
     if (incomeCats.length > 0) {
       currentY = drawSectionHeading(doc, 'Income by Category', currentY, margin)
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Category', 'Regular', 'One-Time', 'Total']],
@@ -334,7 +344,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
 
     if (expenseCats.length > 0) {
       currentY = drawSectionHeading(doc, 'Living Expenses by Category', currentY, margin)
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Category', 'Regular', 'One-Time', 'Total', 'Share']],
@@ -377,7 +387,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
         currentY = 44
       }
       currentY = drawSectionHeading(doc, 'Savings & Investments', currentY, margin)
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Category', 'Regular', 'One-Time', 'Total']],
@@ -425,7 +435,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
           currentY,
           margin
         )
-        autoTable(doc, {
+        brandTable(doc, {
           startY: currentY,
           margin: { left: margin, right: margin },
           head: [['Date', 'Description', 'Category', 'Tag', 'Split', 'Your Share']],
@@ -477,7 +487,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
     // 1. Member Breakdown
     if (analysis.ownerTotals.length > 0) {
       currentY = drawSectionHeading(doc, 'Member Breakdown (Who Spent What)', currentY, margin)
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Member', 'Living Spend', 'Regular', 'One-Time', 'Investments', 'Net Outflow', 'Share']],
@@ -529,7 +539,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
         currentY = 44
       }
       currentY = drawSectionHeading(doc, 'Income by Category', currentY, margin)
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Category', 'Regular', 'One-Time', 'Total']],
@@ -570,7 +580,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
         currentY = 44
       }
       currentY = drawSectionHeading(doc, 'Living Expenses by Category', currentY, margin)
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Category', 'Regular', 'One-Time', 'Total', 'Share']],
@@ -615,7 +625,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
         currentY = 44
       }
       currentY = drawSectionHeading(doc, 'Savings & Investments', currentY, margin)
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Category', 'Regular', 'One-Time', 'Total']],
@@ -659,7 +669,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
         currentY,
         margin
       )
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Category', 'Type', 'Regular', 'One-Time', 'Total']],
@@ -692,7 +702,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
         currentY,
         margin
       )
-      autoTable(doc, {
+      brandTable(doc, {
         startY: currentY,
         margin: { left: margin, right: margin },
         head: [['Date', 'Description', 'Category', 'Tag', 'Assignees', 'Amount']],
@@ -736,7 +746,7 @@ export function exportInvoicePdf(options: InvoicePdfExportOptions): void {
     doc.setLineWidth(0.5)
     doc.line(margin, pageHeight - 32, pageWidth - margin, pageHeight - 32)
 
-    doc.setFont('helvetica', 'normal')
+    doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(7.5)
     doc.setTextColor(148, 163, 184)
     doc.text(`Exported ${exportStamp}`, margin, pageHeight - 18)
