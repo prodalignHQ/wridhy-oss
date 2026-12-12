@@ -4,6 +4,7 @@ Instructions for Claude. One clip per feature, recorded from the real app on see
 
 - Output: `docs/media/<clip>.mp4` and `<clip>.webp`, embedded in the root `README.md`
 - Scripts: `devdocs/guides/01-video/scripts/` (`clips.mjs` holds one script per clip)
+- State: `devdocs/guides/01-video/state.txt` records which commit the videos reflect (`/record-demos` keeps it)
 - Needs: Docker, pnpm, Node, Python 3, ffmpeg with `libwebp_anim`
 
 ## Steps
