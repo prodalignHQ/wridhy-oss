@@ -132,6 +132,9 @@ transactionsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
   const { page, limit } = query
 
   const { conditions } = await buildTransactionConditions(userId, query)
+  const { conditions: uncatBaseConditions } = query.categoryId && query.categoryId !== 'all'
+    ? await buildTransactionConditions(userId, { ...query, categoryId: undefined })
+    : { conditions }
 
   if (!conditions) {
     return c.json({
@@ -139,6 +142,7 @@ transactionsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
       data: {
         transactions: [],
         total: 0,
+        uncategorizedCount: 0,
         page,
         limit,
         totalPages: 0,
@@ -148,7 +152,7 @@ transactionsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
 
   const offset = (page - 1) * limit
 
-  const [rows, countResult] = await Promise.all([
+  const [rows, countResult, uncatCountResult] = await Promise.all([
     db.query.transactions.findMany({
       where: and(...conditions),
       orderBy: [desc(transactions.date), desc(transactions.createdAt), desc(transactions.id)],
@@ -168,15 +172,23 @@ transactionsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
       .select({ count: sql<number>`count(*)` })
       .from(transactions)
       .where(and(...conditions)),
+    uncatBaseConditions
+      ? db
+          .select({ count: sql<number>`count(*)` })
+          .from(transactions)
+          .where(and(...uncatBaseConditions, isNull(transactions.categoryId)))
+      : Promise.resolve([{ count: 0 }]),
   ])
 
   const total = Number(countResult[0]?.count ?? 0)
+  const uncategorizedCount = Number(uncatCountResult[0]?.count ?? 0)
 
   return c.json({
     success: true,
     data: {
       transactions: rows,
       total,
+      uncategorizedCount,
       page,
       limit,
       totalPages: Math.ceil(total / limit),
