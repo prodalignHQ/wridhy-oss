@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { Poppins, Geist_Mono } from "next/font/google"
 import "./globals.css"
-import { StorageModeProvider } from "@/lib/store/storage-mode"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ThemeProvider } from "@/components/theme/ThemeProvider"
 import { Toaster } from "sonner"
@@ -20,7 +19,7 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "MoMoney — Personal Finance",
+  title: "Wridhy — Personal Finance",
   description:
     "Privacy-first personal finance. Import statements, track spending, and understand your money.",
 }
@@ -37,7 +36,22 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                var storage = localStorage.getItem('momoney-ui-storage');
+                // Carry settings saved under the app's previous name over to the new keys
+                [
+                  ['momoney-ui-storage', 'wridhy-ui-storage'],
+                  ['momoney-theme', 'wridhy-theme'],
+                  ['momoney_insights_accounting_mode', 'wridhy_insights_accounting_mode'],
+                  ['momoney.pendingHouseholdInviteToken', 'wridhy.pendingHouseholdInviteToken'],
+                  ['momoney.dismissedHouseholdInviteToken', 'wridhy.dismissedHouseholdInviteToken']
+                ].forEach(function (keys) {
+                  var old = localStorage.getItem(keys[0]);
+                  if (old === null) return;
+                  if (localStorage.getItem(keys[1]) === null) localStorage.setItem(keys[1], old);
+                  localStorage.removeItem(keys[0]);
+                });
+              } catch (e) {}
+              try {
+                var storage = localStorage.getItem('wridhy-ui-storage');
                 if (storage) {
                   var parsed = JSON.parse(storage);
                   if (parsed && parsed.state && parsed.state.isPrivacyMode) {
@@ -54,11 +68,9 @@ export default function RootLayout({
         className={`${poppins.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
         <ThemeProvider>
-          <StorageModeProvider>
-            <TooltipProvider>
-              {children}
-            </TooltipProvider>
-          </StorageModeProvider>
+          <TooltipProvider>
+            {children}
+          </TooltipProvider>
           <Toaster
             richColors
             position="bottom-right"

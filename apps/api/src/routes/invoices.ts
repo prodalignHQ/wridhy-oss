@@ -1,12 +1,12 @@
 import { Hono } from 'hono'
-import { db } from '@momoney/db'
+import { db } from '@wridhy/db'
 import {
   invoiceItems,
   invoiceStatements,
   invoices,
   statements,
   transactions,
-} from '@momoney/db'
+} from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'

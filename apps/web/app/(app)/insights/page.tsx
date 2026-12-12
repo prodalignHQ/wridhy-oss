@@ -18,14 +18,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { useStorageMode } from '@/lib/store/storage-mode'
 import { apiClient } from '@/lib/api'
 import { Owner } from '@/lib/store/transactions.store'
 import { YearOverviewChart } from '@/components/insights/YearOverviewChart'
 import { CategoryComparisonTable } from '@/components/insights/CategoryComparisonTable'
 import { CategoryAveragesTable } from '@/components/insights/CategoryAveragesTable'
 import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
-import { MonthlyInsight, YearlyInsight, CategoryComparison, CategoryAverage, AccountingMode } from '@momoney/types'
+import { MonthlyInsight, YearlyInsight, CategoryComparison, CategoryAverage, AccountingMode } from '@wridhy/types'
 import { cn } from '@/lib/utils'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -45,7 +44,6 @@ const COLOR_MAP: Record<string, string> = {
 // ─── Insights Page ────────────────────────────────────────────────────────────
 
 export default function InsightsPage() {
-  const { adapter } = useStorageMode()
 
   // Filters
   const [accountingMode, setAccountingMode] = useState<AccountingMode>('invoice')
@@ -67,7 +65,7 @@ export default function InsightsPage() {
   // Initialize accounting mode from localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('momoney_insights_accounting_mode') as AccountingMode
+      const saved = localStorage.getItem('wridhy_insights_accounting_mode') as AccountingMode
       if (saved === 'invoice' || saved === 'transaction') {
         setAccountingMode(saved)
       }
@@ -77,7 +75,7 @@ export default function InsightsPage() {
   const updateAccountingMode = (newMode: AccountingMode) => {
     setAccountingMode(newMode)
     if (typeof window !== 'undefined') {
-      localStorage.setItem('momoney_insights_accounting_mode', newMode)
+      localStorage.setItem('wridhy_insights_accounting_mode', newMode)
     }
   }
 
@@ -92,11 +90,16 @@ export default function InsightsPage() {
       setIsLoading(true)
       setError(null)
       try {
+        const query = (period: Record<string, string>) => {
+          const params = new URLSearchParams({ ...period, mode: accountingMode })
+          if (selectedOwners.length) params.set('ownerIds', selectedOwners.join(','))
+          return params.toString()
+        }
         const [monthly, yearly, comparison, averages] = await Promise.all([
-          adapter.getMonthlyInsights(month, selectedOwners, accountingMode),
-          adapter.getYearlyInsights(year, selectedOwners, accountingMode),
-          adapter.getCategoryComparison(month, selectedOwners, accountingMode),
-          adapter.getCategoryAverages(month, selectedOwners, accountingMode),
+          apiClient.fetch<MonthlyInsight>(`/v1/insights/monthly?${query({ month })}`),
+          apiClient.fetch<YearlyInsight>(`/v1/insights/yearly?${query({ year: String(year) })}`),
+          apiClient.fetch<CategoryComparison>(`/v1/insights/category-comparison?${query({ month })}`),
+          apiClient.fetch<CategoryAverage>(`/v1/insights/category-averages?${query({ month })}`),
         ])
 
         setMonthlyData(monthly)
@@ -111,7 +114,7 @@ export default function InsightsPage() {
     }
 
     fetchData()
-  }, [adapter, month, year, selectedOwners, accountingMode])
+  }, [month, year, selectedOwners, accountingMode])
 
   const toggleOwner = (ownerId: string) => {
     setSelectedOwners(prev =>

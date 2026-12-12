@@ -30,8 +30,8 @@ if (hasPostgres) {
   process.env['DB_DIALECT'] = 'sqlite'
 }
 
-if (!process.env['MOMONEY_LOCAL_MODE']) {
-  process.env['MOMONEY_LOCAL_MODE'] = hasPostgres ? 'false' : 'true'
+if (!process.env['WRIDHY_LOCAL_MODE'] && !process.env['MOMONEY_LOCAL_MODE']) {
+  process.env['WRIDHY_LOCAL_MODE'] = hasPostgres ? 'false' : 'true'
 }
 
 if (!process.env['BETTER_AUTH_SECRET']) {

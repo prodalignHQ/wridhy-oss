@@ -2,7 +2,7 @@ import { eq, isNull } from 'drizzle-orm'
 import { db, users, owners, categories, categorizationRules, merchants } from './index.js'
 
 export const LOCAL_USER_ID = '00000000-0000-0000-0000-000000000001'
-export const LOCAL_USER_EMAIL = 'local@momoney.internal'
+export const LOCAL_USER_EMAIL = 'local@wridhy.internal'
 
 export async function ensureLocalUserAndSeed() {
   try {

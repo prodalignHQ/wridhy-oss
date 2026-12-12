@@ -1,4 +1,4 @@
-import { db, isSqlite } from '@momoney/db'
+import { db, isSqlite } from '@wridhy/db'
 import {
   transactions,
   transactionOwners,
@@ -6,7 +6,7 @@ import {
   statements,
   invoiceStatements,
   invoices,
-} from '@momoney/db'
+} from '@wridhy/db'
 import { eq, and, or, inArray, sql, desc, isNull } from 'drizzle-orm'
 import {
   MonthlyInsight,
@@ -14,7 +14,7 @@ import {
   CategoryComparison,
   CategoryAverage,
   AccountingMode,
-} from '@momoney/types'
+} from '@wridhy/types'
 
 const txnDateMonthSql = isSqlite
   ? sql<string>`strftime('%Y-%m', ${transactions.date}, 'unixepoch')`

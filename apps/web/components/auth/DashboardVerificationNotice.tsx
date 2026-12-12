@@ -70,7 +70,7 @@ export function DashboardVerificationNotice({ email }: DashboardVerificationNoti
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/15 text-amber-300">
             <ShieldAlert className="h-5 w-5" />
           </div>
-          Verify your email to unlock MoMoney
+          Verify your email to unlock Wridhy
         </CardTitle>
         <CardDescription className="max-w-2xl text-sm leading-6 text-foreground/80">
           You&apos;re signed in, but every feature stays locked until your email address is verified. Logout still works

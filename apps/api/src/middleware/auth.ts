@@ -1,7 +1,8 @@
+import { isLocalModeEnv } from '@wridhy/db/compat'
 import { createMiddleware } from 'hono/factory'
-import { auth } from '@momoney/db/auth'
-import { db, isSqlite, users } from '@momoney/db'
-import { ensureLocalUserAndSeed, LOCAL_USER_ID, LOCAL_USER_EMAIL } from '@momoney/db/local-seed'
+import { auth } from '@wridhy/db/auth'
+import { db, isSqlite, users } from '@wridhy/db'
+import { ensureLocalUserAndSeed, LOCAL_USER_ID, LOCAL_USER_EMAIL } from '@wridhy/db/local-seed'
 import { eq } from 'drizzle-orm'
 
 type AuthEnv = {
@@ -18,7 +19,7 @@ export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
   })
 
   if (!session) {
-    if (isSqlite || process.env['MOMONEY_LOCAL_MODE'] === 'true') {
+    if (isSqlite || isLocalModeEnv()) {
       await ensureLocalUserAndSeed()
       const localUserRow = await db.query.users.findFirst({
         where: eq(users.id, LOCAL_USER_ID),
@@ -47,7 +48,7 @@ export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
     )
   }
 
-  if (!session.user.emailVerified && process.env['MOMONEY_LOCAL_MODE'] !== 'true' && !isSqlite) {
+  if (!session.user.emailVerified && !isLocalModeEnv() && !isSqlite) {
     return c.json(
       {
         success: false,

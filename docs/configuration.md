@@ -1,12 +1,12 @@
 # Application Configuration Reference
 
-This document outlines all configuration variables, environment flags, and runtime settings supported by MoMoney.
+This document outlines all configuration variables, environment flags, and runtime settings supported by Wridhy.
 
 ---
 
 ## 1. Environment Files
 
-MoMoney loads configuration from:
+Wridhy loads configuration from:
 
 - `apps/api/.env` (for backend server, database, and authentication)
 - `apps/web/.env.local` (for frontend Next.js variables during development)
@@ -21,10 +21,10 @@ When running the standalone binary, environment variables can be passed directly
 
 | Variable             | Type                            | Default                  | Description                                                                                                                                                                                                                                                                              |
 | :------------------- | :------------------------------ | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`       | String                          | _Empty_                  | Connection string for the database.<br>• If starts with `postgres://` or `postgresql://` $\rightarrow$ Connects to PostgreSQL.<br>• If starts with `file:` (e.g. `file:~/.momoney/momoney.db`) or ends with `.db` $\rightarrow$ Connects to SQLite.<br>• If omitted, defaults to SQLite. |
+| `DATABASE_URL`       | String                          | _Empty_                  | Connection string for the database.<br>• If starts with `postgres://` or `postgresql://` $\rightarrow$ Connects to PostgreSQL.<br>• If starts with `file:` (e.g. `file:~/.wridhy/wridhy.db`) or ends with `.db` $\rightarrow$ Connects to SQLite.<br>• If omitted, defaults to SQLite. |
 | `DB_DIALECT`         | String (`sqlite` \| `postgres`) | _Auto-detected_          | Explicitly forces the database engine, overriding whatever is present in `DATABASE_URL`. Set `DB_DIALECT=sqlite` to run SQLite without modifying existing postgres connection strings.                                                                                                   |
-| `SQLITE_DB_PATH`     | String (File path)              | `~/.momoney/momoney.db`  | Explicit file path for the SQLite database file when running in SQLite mode. Supports tilde paths (e.g. `~/.momoney/my_data.db`) and relative paths (e.g. `./data/momoney.db`).                                                                                                          |
-| `MOMONEY_LOCAL_MODE` | Boolean (`true` \| `false`)     | `false` (Auto in binary) | When `true`, enables local mode: automatically grants a pre-seeded local user session (`local@momoney.internal`) without requiring passwords or email verification. Automatically enabled in the standalone binary.                                                                      |
+| `SQLITE_DB_PATH`     | String (File path)              | `~/.wridhy/wridhy.db`  | Explicit file path for the SQLite database file when running in SQLite mode. Supports tilde paths (e.g. `~/.wridhy/my_data.db`) and relative paths (e.g. `./data/wridhy.db`).                                                                                                          |
+| `WRIDHY_LOCAL_MODE` | Boolean (`true` \| `false`)     | `false` (Auto in binary) | When `true`, enables local mode: automatically grants a pre-seeded local user session (`local@wridhy.internal`) without requiring passwords or email verification. Automatically enabled in the standalone binary.                                                                      |
 
 ---
 
@@ -49,13 +49,13 @@ When running the standalone binary, environment variables can be passed directly
 
 ### Email Delivery (Cloud / PostgreSQL Mode)
 
-When running in multi-tenant PostgreSQL mode, MoMoney can send email verification links and transactional notices:
+When running in multi-tenant PostgreSQL mode, Wridhy can send email verification links and transactional notices:
 
 | Variable                     | Type                                       | Default                     | Description                                                                                                                                                                                                         |
 | :--------------------------- | :----------------------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `EMAIL_PROVIDER`             | String (`console` \| `resend` \| `custom`) | `console`                   | The email delivery driver to use.<br>• `console`: Prints verification URLs to server stdout (ideal for development).<br>• `resend`: Uses the Resend API.<br>• `custom`: Dynamically loads an external JS/TS module. |
 | `RESEND_API_KEY`             | String                                     | _None_                      | Your Resend API key (required when `EMAIL_PROVIDER=resend`).                                                                                                                                                        |
-| `EMAIL_FROM`                 | String (Email)                             | `no-reply@momoney.internal` | The "From" address for outgoing emails.                                                                                                                                                                             |
+| `EMAIL_FROM`                 | String (Email)                             | `no-reply@wridhy.internal` | The "From" address for outgoing emails.                                                                                                                                                                             |
 | `EMAIL_CUSTOM_PROVIDER_PATH` | String (File path)                         | _None_                      | Path to a custom email provider module (used when `EMAIL_PROVIDER=custom`).                                                                                                                                         |
 
 > [!NOTE]
@@ -65,7 +65,7 @@ When running in multi-tenant PostgreSQL mode, MoMoney can send email verificatio
 
 ### Gmail Statement Sync (Optional Opt-In)
 
-MoMoney supports optional, read-only Gmail access to automatically fetch and import bank/credit card statement PDFs (auto-tagging each statement to the month of its last transaction).
+Wridhy supports optional, read-only Gmail access to automatically fetch and import bank/credit card statement PDFs (auto-tagging each statement to the month of its last transaction).
 
 | Variable               | Type         | Default                                | Description                                                                                                         |
 | :--------------------- | :----------- | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
@@ -82,7 +82,7 @@ MoMoney supports optional, read-only Gmail access to automatically fetch and imp
    - Add the `https://www.googleapis.com/auth/gmail.readonly` and `https://www.googleapis.com/auth/userinfo.email` scopes.
    - For personal or family self-hosted deployments, keep the app in **Testing** mode and add your family members' Gmail addresses under **Test users** (no Google app verification required).
 5. Create an **OAuth 2.0 Client ID** (Web application) and add `http://localhost:3001/v1/gmail/callback` (for local dev) or `http://localhost:3000/v1/gmail/callback` (for the standalone binary) to **Authorized redirect URIs**.
-6. Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and `WEB_URL` to `apps/api/.env` (for local dev, and if using PostgreSQL, run `pnpm --filter @momoney/db exec drizzle-kit push` after pulling schema updates) or to a `.env` file in the same directory as the standalone binary (with `GOOGLE_REDIRECT_URI=http://localhost:3000/v1/gmail/callback`). See [Installation (Non-Developers)](./installation-non-dev.md#5-optional-connect-gmail-for-automatic-statement-sync) for a step-by-step walkthrough.
+6. Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and `WEB_URL` to `apps/api/.env` (for local dev, and if using PostgreSQL, run `pnpm --filter @wridhy/db exec drizzle-kit push` after pulling schema updates) or to a `.env` file in the same directory as the standalone binary (with `GOOGLE_REDIRECT_URI=http://localhost:3000/v1/gmail/callback`). See [Installation (Non-Developers)](./installation-non-dev.md#5-optional-connect-gmail-for-automatic-statement-sync) for a step-by-step walkthrough.
 
 #### Multi-User Household Sync
 
@@ -133,12 +133,12 @@ EMAIL_PROVIDER=console
 
 ---
 
-### Sample 3: Production Hosted Cloud Deployment (`apps/api/.env`)
+### Sample 3: Self-Hosted Server Deployment (`apps/api/.env`)
 
-Production cloud deployment (e.g. AWS, Render, Fly.io, Railway):
+Running on your own server (e.g. a home server or a VPS):
 
 ```env
-DATABASE_URL=postgres://user:strong_password@db.provider.internal:5432/momoney_production?sslmode=require
+DATABASE_URL=postgres://user:strong_password@db.provider.internal:5432/wridhy_production?sslmode=require
 PORT=3001
 NODE_ENV=production
 BETTER_AUTH_SECRET=generate_with_openssl_rand_hex_32

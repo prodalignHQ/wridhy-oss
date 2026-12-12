@@ -90,12 +90,12 @@ function SignupForm() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       {isLocalMode() ? (
-        <p className="text-muted-foreground">Opening MoMoney...</p>
+        <p className="text-muted-foreground">Opening Wridhy...</p>
       ) : (
       <Card className="w-full max-w-sm bg-card border-border rounded-2xl p-4">
         <CardHeader className="text-center pb-6">
           <CardTitle className="text-2xl font-semibold mb-1">Create an account</CardTitle>
-          <CardDescription className="text-muted-foreground">Join MoMoney to manage your finances</CardDescription>
+          <CardDescription className="text-muted-foreground">Join Wridhy to manage your finances</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

@@ -32,19 +32,19 @@ importers:
       '@hono/zod-validator':
         specifier: ^0.7.6
         version: 0.7.6(hono@4.12.7)(zod@3.25.76)
-      '@momoney/db':
+      '@wridhy/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@momoney/parsers':
+      '@wridhy/parsers':
         specifier: workspace:*
         version: link:../../packages/parsers
-      '@momoney/rules-engine':
+      '@wridhy/rules-engine':
         specifier: workspace:*
         version: link:../../packages/rules-engine
-      '@momoney/types':
+      '@wridhy/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@momoney/utils':
+      '@wridhy/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       better-auth:
@@ -133,13 +133,13 @@ importers:
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.2.2(react-hook-form@7.71.2(react@19.2.3))
-      '@momoney/parsers':
+      '@wridhy/parsers':
         specifier: workspace:*
         version: link:../../packages/parsers
-      '@momoney/types':
+      '@wridhy/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@momoney/utils':
+      '@wridhy/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       better-auth:

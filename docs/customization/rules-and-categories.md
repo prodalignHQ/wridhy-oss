@@ -1,12 +1,12 @@
 # Rules Engine, Merchants & System Categories
 
-This guide explains how MoMoney organizes financial taxonomy, runs automated categorization, and normalizes merchant names.
+This guide explains how Wridhy organizes financial taxonomy, runs automated categorization, and normalizes merchant names.
 
 ---
 
 ## 1. Category Hierarchy & System Categories
 
-Categories in MoMoney classify transactions into income, expenses, investments, or transfers.
+Categories in Wridhy classify transactions into income, expenses, investments, or transfers.
 
 ### System Categories vs. User Categories
 - **System Categories**: Defined with `userId: null` (or seeded for the local user in SQLite). These are default presets available to all accounts (e.g. *Food & Dining*, *Transport*, *Investments*, *Utilities*).
@@ -49,7 +49,7 @@ export interface Rule {
 
 Bank statement descriptions often contain cryptic terminal codes, dates, and locations (e.g., `POS 40128394 SWIGGY BANGALORE IN`).
 
-MoMoney normalizes these via the `merchants` table:
+Wridhy normalizes these via the `merchants` table:
 - `rawPatterns`: Comma-separated list or regex pattern matching messy raw text.
 - `normalizedName`: Clean human-readable brand name (e.g., `Swiggy`).
 - `defaultCategoryId`: Automatically categorizes transactions matching this merchant if no higher-priority user rule overrides it.

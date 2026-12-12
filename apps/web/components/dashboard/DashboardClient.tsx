@@ -26,7 +26,7 @@ import { Badge } from '@/components/ui/badge'
 import { NetWorthWidget } from '@/components/networth/NetWorthWidget'
 import { AddAccountDialog } from '@/components/accounts/AddAccountDialog'
 import { PendingHouseholdInviteBanner } from '@/components/dashboard/PendingHouseholdInviteBanner'
-import { MonthlyInsight } from '@momoney/types'
+import { MonthlyInsight } from '@wridhy/types'
 
 interface Account {
   id: string

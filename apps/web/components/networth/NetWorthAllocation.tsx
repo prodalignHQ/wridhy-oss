@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { TrendingUp, ShieldCheck, Banknote, PieChart, Layers } from 'lucide-react'
 import { formatINR } from '@/lib/format'
-import { resolveAssetTag, ASSET_TAG_COLORS, ASSET_TAG_LABELS, AssetTag } from '@momoney/utils'
+import { resolveAssetTag, ASSET_TAG_COLORS, ASSET_TAG_LABELS, AssetTag } from '@wridhy/utils'
 import { cn } from '@/lib/utils'
 
 interface NetWorthAllocationProps {

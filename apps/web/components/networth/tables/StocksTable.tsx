@@ -8,7 +8,7 @@ import { formatINR } from '@/lib/format'
 import { InlineInput } from './InlineInput'
 
 import { cn } from '@/lib/utils'
-import { ASSET_TAG_COLORS, ASSET_TAG_LABELS, resolveAssetTag } from '@momoney/utils'
+import { ASSET_TAG_COLORS, ASSET_TAG_LABELS, resolveAssetTag } from '@wridhy/utils'
 
 const colorMap: Record<string, string> = {
   indigo: 'bg-primary/10 text-primary border-primary/20',

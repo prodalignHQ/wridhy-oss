@@ -18,12 +18,12 @@ app.notFound((c) => {
 
 const port = parseInt(process.env['PORT'] ?? '3001', 10)
 
-console.log(`🚀 MoMoney API starting on port ${port}...`)
+console.log(`🚀 Wridhy API starting on port ${port}...`)
 
 serve({
   fetch: app.fetch,
   port,
 })
 
-console.log(`✅ MoMoney API running at http://localhost:${port}`)
+console.log(`✅ Wridhy API running at http://localhost:${port}`)
 console.log(`   Health check: http://localhost:${port}/health`)

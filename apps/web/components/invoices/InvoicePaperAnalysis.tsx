@@ -770,7 +770,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
             <span>
               Prepared for {activeOwner ? activeOwner.name : 'All Household Members'}
             </span>
-            <span>MoMoney Statement · {formatMonth(invoice.invoiceMonth)}</span>
+            <span>Wridhy Statement · {formatMonth(invoice.invoiceMonth)}</span>
           </footer>
         </div>
       </article>

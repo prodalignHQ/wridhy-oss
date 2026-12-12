@@ -1,6 +1,6 @@
 'use client'
 
-import { CategoryAverage } from '@momoney/types'
+import { CategoryAverage } from '@wridhy/types'
 import { cn } from '@/lib/utils'
 
 interface CategoryAveragesTableProps {

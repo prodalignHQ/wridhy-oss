@@ -25,19 +25,19 @@ docker-compose up -d
 
 # Push Drizzle schema to DB (after schema changes)
 # Note: interactive — use arrow keys + Enter to confirm, or pipe: yes | <cmd>
-pnpm --filter @momoney/db exec drizzle-kit push
+pnpm --filter @wridhy/db exec drizzle-kit push
 
 # Run basic database seed (categories, rules, merchants)
-pnpm --filter @momoney/db run db:seed
+pnpm --filter @wridhy/db run db:seed
 
 # Run demo database seed (verified user, Husband & Wife, transactions, statements, net worth, salary, taxes)
-pnpm --filter @momoney/db run db:seed-demo
+pnpm --filter @wridhy/db run db:seed-demo
 ```
 
 ### Building & Linting
 
 ```bash
-# Build all packages and apps (hosted/PostgreSQL mode)
+# Build all packages and apps (self-hosted/PostgreSQL mode)
 pnpm build
 
 # Build single standalone binary (SQLite embedded, zero-setup for non-tech users)
@@ -53,7 +53,7 @@ pnpm type-check
 pnpm lint
 
 # Run for a specific app/package only
-pnpm --filter @momoney/api lint
+pnpm --filter @wridhy/api lint
 pnpm --filter web lint
 ```
 
@@ -61,7 +61,7 @@ pnpm --filter web lint
 
 ```bash
 # Dev mode (tsx watch)
-pnpm --filter @momoney/api dev
+pnpm --filter @wridhy/api dev
 ```
 
 ## Architecture
@@ -73,7 +73,7 @@ Turborepo + pnpm workspaces. Three apps and five packages:
 - **`apps/api`** — Hono.js REST API on Node.js (port 3001). Entry point: `src/index.ts`.
 - **`apps/web`** — Next.js 16 App Router frontend (port 3000). Uses Tailwind CSS v4 + shadcn/ui.
 - **`apps/landing`** — Standalone static landing page (port 3002). Pure Next.js static export (`output: 'export'`), zero backend dependencies, deployable directly to Vercel/Cloudflare Pages.
-- **`packages/db`** — Drizzle ORM schema + PostgreSQL client. The single source of truth for all table definitions and relations. Exported as `@momoney/db`.
+- **`packages/db`** — Drizzle ORM schema + PostgreSQL client. The single source of truth for all table definitions and relations. Exported as `@wridhy/db`.
 - **`packages/types`** — Shared Zod schemas and inferred TypeScript types used across `api` and `web`.
 - **`packages/parsers`** — Bank statement parsers. Each bank implements `BankParser` (see `base.parser.ts`) and is registered via `parser-registry.ts`. Currently supports ICICI savings (CSV/XLS/PDF) and ICICI credit card.
 - **`packages/rules-engine`** — Pure isomorphic categorization logic. The `categorize()` function applies user rules → system rules → merchant dictionary → default, in that priority order.
@@ -89,8 +89,8 @@ All routes live in `src/routes/` and are versioned under `/v1/`. Every route fil
 
 **Statement upload pipeline:** `POST /v1/statements/upload` orchestrates the full ingestion flow:
 
-1. `@momoney/parsers` parses the file buffer into `ParsedTransaction[]`
-2. `@momoney/rules-engine`'s `categorize()` auto-assigns a category to each transaction
+1. `@wridhy/parsers` parses the file buffer into `ParsedTransaction[]`
+2. `@wridhy/rules-engine`'s `categorize()` auto-assigns a category to each transaction
 3. A `dedupHash` (sha256 of `accountId|date|amount|description`) prevents duplicate imports via `onConflictDoNothing`
 4. Everything is wrapped in a single DB transaction
 
@@ -113,7 +113,7 @@ All routes live in `src/routes/` and are versioned under `/v1/`. Every route fil
 
 Schema files in `packages/db/src/`:
 
-- `schema.ts` — PostgreSQL schema (hosted mode).
+- `schema.ts` — PostgreSQL schema (server install).
 - `schema.sqlite.ts` — SQLite schema (standalone binary mode).
 - `sqlite-init.ts` — SQLite table creation DDL and indexes.
 

@@ -155,7 +155,7 @@ export function ProfileDetailsTab({
         router.refresh()
       } else if (isSetup) {
         router.refresh()
-        toast.success('MoMoney profile setup complete!')
+        toast.success('Wridhy profile setup complete!')
         onSetupComplete?.()
       } else {
         router.refresh()
@@ -238,11 +238,11 @@ export function ProfileDetailsTab({
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold text-foreground">
-          {isSetup ? 'Set Up Your MoMoney Profile' : 'Profile'}
+          {isSetup ? 'Set Up Your Wridhy Profile' : 'Profile'}
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
           {isSetup
-            ? 'Welcome to MoMoney! Confirm your name and profile details to get started.'
+            ? 'Welcome to Wridhy! Confirm your name and profile details to get started.'
             : 'Manage your personal details and account information.'}
         </p>
       </div>

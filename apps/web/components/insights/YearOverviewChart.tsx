@@ -1,7 +1,7 @@
 'use client'
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, YAxis, XAxis, Legend } from 'recharts'
-import { YearlyInsight } from '@momoney/types'
+import { YearlyInsight } from '@wridhy/types'
 
 interface YearOverviewChartProps {
   data: YearlyInsight

@@ -13,7 +13,7 @@ type ThemeContextValue = {
   toggleTheme: () => void
 }
 
-const THEME_STORAGE_KEY = "momoney-theme"
+const THEME_STORAGE_KEY = "wridhy-theme"
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 

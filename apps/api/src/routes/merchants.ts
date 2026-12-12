@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
-import { db } from '@momoney/db'
-import { merchants, categories } from '@momoney/db'
+import { db } from '@wridhy/db'
+import { merchants, categories } from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { and, eq, isNull, or } from 'drizzle-orm'

@@ -8,7 +8,7 @@
 
 ## The Problem
 
-When compiling the MoMoney backend and bank statement parsers into a standalone binary using Bun (`bun build --compile`), two subtle but fatal runtime bugs surfaced immediately upon startup:
+When compiling the Wridhy backend and bank statement parsers into a standalone binary using Bun (`bun build --compile`), two subtle but fatal runtime bugs surfaced immediately upon startup:
 
 ### Bug 1: `ReferenceError: DOMMatrix is not defined`
 The bank statement parser library (`pdf-parse`) depends on Mozilla's `pdfjs-dist`. In a browser, DOM matrix objects (`DOMMatrix`, `Path2D`, `ImageData`) are provided by the browser window/canvas. In a headless server runtime, `pdfjs-dist` attempts to load `@napi-rs/canvas`.
@@ -31,7 +31,7 @@ To force the standalone binary into SQLite mode, we initially set:
 import { createApiApp } from './app.js'
 
 process.env['DB_DIALECT'] = 'sqlite'
-process.env['MOMONEY_LOCAL_MODE'] = 'true'
+process.env['WRIDHY_LOCAL_MODE'] = 'true'
 ```
 However, the application still attempted to connect to PostgreSQL and crashed with:
 ```text
@@ -42,15 +42,15 @@ PostgresError: invalid input syntax for type uuid: "00000000-0000-0000-0000-0000
 In ECMAScript Modules (ESM), **all `import` declarations are hoisted and evaluated before any top-level executable code runs**.
 - `import { createApiApp } from './app.js'` ran first.
 - `app.js` imported all route modules.
-- Route modules imported `@momoney/db`.
-- `@momoney/db` evaluated its top-level `isSqlite` check while `process.env['DB_DIALECT']` was still `undefined`.
-- Because `.env` contained `DATABASE_URL=postgres://...`, `@momoney/db` initialized the PostgreSQL driver!
+- Route modules imported `@wridhy/db`.
+- `@wridhy/db` evaluated its top-level `isSqlite` check while `process.env['DB_DIALECT']` was still `undefined`.
+- Because `.env` contained `DATABASE_URL=postgres://...`, `@wridhy/db` initialized the PostgreSQL driver!
 
 ---
 
 ## The Solution: Dedicated First-Import Polyfill (`polyfill.ts`)
 
-To solve both issues in one clean place, we created [`apps/api/src/polyfill.ts`](file:///Users/rohanmallya/Development/prodalign/momoney/apps/api/src/polyfill.ts) and imported it as **line 1** in `standalone.ts`:
+To solve both issues in one clean place, we created [`apps/api/src/polyfill.ts`](../../../apps/api/src/polyfill.ts) and imported it as **line 1** in `standalone.ts`:
 
 ```ts
 // apps/api/src/standalone.ts
@@ -79,9 +79,9 @@ if (typeof (globalThis as any).ImageData === 'undefined') {
 
 // 2. Standalone Environment Enforcement
 process.env['DB_DIALECT'] = 'sqlite'
-process.env['MOMONEY_LOCAL_MODE'] = 'true'
+process.env['WRIDHY_LOCAL_MODE'] = 'true'
 if (!process.env['BETTER_AUTH_SECRET']) {
-  process.env['BETTER_AUTH_SECRET'] = 'momoney-local-secret-standalone-build-key'
+  process.env['BETTER_AUTH_SECRET'] = 'wridhy-local-secret-standalone-build-key'
 }
 ```
 
@@ -89,9 +89,9 @@ if (!process.env['BETTER_AUTH_SECRET']) {
 
 ## Why This Works
 
-1. **Deterministic Execution Order:** Because `import './polyfill.js'` is the very first import statement in the entry file, JavaScript engine specifications guarantee that the side-effects in `polyfill.ts` execute **before** any subsequent imported module (including `app.js`, routes, `@momoney/db`, or `pdf-parse`) is evaluated.
+1. **Deterministic Execution Order:** Because `import './polyfill.js'` is the very first import statement in the entry file, JavaScript engine specifications guarantee that the side-effects in `polyfill.ts` execute **before** any subsequent imported module (including `app.js`, routes, `@wridhy/db`, or `pdf-parse`) is evaluated.
 2. **Lightweight Canvas Emulation:** For text extraction from bank statements, `pdf-parse` does not actually perform pixel-level canvas rasterization; it merely needs the transformation matrix stubs to not throw `ReferenceError` during module initialization.
-3. **Guaranteed SQLite Selection:** When `@momoney/db/src/index.ts` evaluates, `process.env['DB_DIALECT']` is guaranteed to be `'sqlite'`, correctly binding the `bun:sqlite` driver and SQLite schema instead of PostgreSQL.
+3. **Guaranteed SQLite Selection:** When `@wridhy/db/src/index.ts` evaluates, `process.env['DB_DIALECT']` is guaranteed to be `'sqlite'`, correctly binding the `bun:sqlite` driver and SQLite schema instead of PostgreSQL.
 
 ---
 

@@ -639,7 +639,7 @@ export default function RulesPage() {
 
         <TabsContent value="system-rules" className="mt-4 space-y-3">
           <p className="text-sm text-muted-foreground mb-4">
-            System rules are maintained by MoMoney. Create a My Rule with a lower priority number to override them.
+            System rules are maintained by Wridhy. Create a My Rule with a lower priority number to override them.
           </p>
           <div className="space-y-2">
             {systemRules

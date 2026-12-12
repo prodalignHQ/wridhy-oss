@@ -3,6 +3,7 @@ import postgres from 'postgres'
 import * as pgSchema from './schema.js'
 import * as sqliteSchema from './schema.sqlite.js'
 import { initSqliteDatabase } from './sqlite-init.js'
+import { getDefaultSqlitePath } from './compat.js'
 import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
@@ -34,11 +35,7 @@ function getSqliteDb() {
     } else if (dbUrl && (dbUrl.endsWith('.db') || dbUrl.endsWith('.sqlite'))) {
       dbPath = dbUrl
     } else {
-      const dataDir = path.join(os.homedir(), '.momoney')
-      if (!fs.existsSync(dataDir)) {
-        fs.mkdirSync(dataDir, { recursive: true })
-      }
-      dbPath = path.join(dataDir, 'momoney.db')
+      dbPath = getDefaultSqlitePath()
     }
   }
 

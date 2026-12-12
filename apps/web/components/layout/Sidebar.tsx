@@ -163,7 +163,7 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
           )}
         >
           <span className="text-base font-semibold tracking-tight text-foreground truncate">
-            MoMoney
+            Wridhy
           </span>
         </div>
       </div>

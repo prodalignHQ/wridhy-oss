@@ -24,7 +24,7 @@ The source of truth for the cloud PostgreSQL offering. Uses `drizzle-orm/pg-core
 The source of truth for the local SQLite database. Uses `drizzle-orm/sqlite-core` (`sqliteTable`, `text`, `integer`).
 
 ### 3. `packages/db/src/sqlite-init.ts` (Raw DDL Execution)
-SQLite databases in MoMoney are bootstrapped on the fly without running an external migration CLI. When the SQLite database boots, `initSqliteDatabase()` executes raw DDL statements (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`). If you add a column or table, you **must** append it here.
+SQLite databases in Wridhy are bootstrapped on the fly without running an external migration CLI. When the SQLite database boots, `initSqliteDatabase()` executes raw DDL statements (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`). If you add a column or table, you **must** append it here.
 
 ### 4. `packages/db/src/index.ts`
 Export the table from `src/index.ts` using the polymorphic conditional export:
@@ -46,7 +46,7 @@ sql`to_char(${transactions.date}, 'YYYY-MM')`
 ```
 ✅ **Correct**:
 ```typescript
-import { isSqlite } from '@momoney/db'
+import { isSqlite } from '@wridhy/db'
 
 const monthExpr = isSqlite
   ? sql<string>`strftime('%Y-%m', datetime(${transactions.date} / 1000, 'unixepoch'))`
@@ -60,7 +60,7 @@ ilike(transactions.description, `%${query}%`)
 ```
 ✅ **Correct**:
 ```typescript
-import { isSqlite } from '@momoney/db'
+import { isSqlite } from '@wridhy/db'
 import { ilike, like } from 'drizzle-orm'
 
 const searchFilter = isSqlite
@@ -82,12 +82,12 @@ sql<number>`count(*)`
 
 ## 3. Rule #3: Authentication & Local Mode
 
-MoMoney operates in two authentication modes:
+Wridhy operates in two authentication modes:
 
 | Mode | Trigger | Behavior |
 | :--- | :--- | :--- |
-| **Cloud Mode** | PostgreSQL active | Full multi-tenant authentication via Better Auth. Requires email verification, password hashing, and session tokens stored in the `sessions` table. |
-| **Local Mode** | SQLite active or `MOMONEY_LOCAL_MODE=true` | Zero-login mode. `authMiddleware` and `/api/auth/get-session` automatically provision and return a pre-seeded local user (`LOCAL_USER_ID = '00000000-0000-0000-0000-000000000001'`). Email verification checks are bypassed. |
+| **Server Mode** | PostgreSQL active | Full multi-user authentication via Better Auth. Requires email verification, password hashing, and session tokens stored in the `sessions` table. |
+| **Local Mode** | SQLite active or `WRIDHY_LOCAL_MODE=true` | Zero-login mode. `authMiddleware` and `/api/auth/get-session` automatically provision and return a pre-seeded local user (`LOCAL_USER_ID = '00000000-0000-0000-0000-000000000001'`). Email verification checks are bypassed. |
 
 **Agent Requirement**:
 When creating new API endpoints:
@@ -132,9 +132,9 @@ Before declaring any database or feature task complete, run:
    ```
 2. **Verify SQLite Execution**:
    ```bash
-   DB_DIALECT=sqlite pnpm --filter @momoney/api exec tsx -e "import { db } from '@momoney/db'; console.log('DB OK');"
+   DB_DIALECT=sqlite pnpm --filter @wridhy/api exec tsx -e "import { db } from '@wridhy/db'; console.log('DB OK');"
    ```
 3. **Verify Binary Build**:
    ```bash
-   bun build apps/api/src/standalone.ts --compile --outfile dist/momoney
+   bun build apps/api/src/standalone.ts --compile --outfile dist/wridhy
    ```

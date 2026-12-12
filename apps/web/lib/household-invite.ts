@@ -7,9 +7,9 @@ export interface HouseholdInviteDetails {
   expiresAt: string
 }
 
-const PENDING_TOKEN_KEY = 'momoney.pendingHouseholdInviteToken'
-const DISMISSED_TOKEN_KEY = 'momoney.dismissedHouseholdInviteToken'
-export const HOUSEHOLD_INVITE_EVENT = 'momoney:household-invite-updated'
+const PENDING_TOKEN_KEY = 'wridhy.pendingHouseholdInviteToken'
+const DISMISSED_TOKEN_KEY = 'wridhy.dismissedHouseholdInviteToken'
+export const HOUSEHOLD_INVITE_EVENT = 'wridhy:household-invite-updated'
 
 function notifyInviteUpdated() {
   if (typeof window !== 'undefined') {
