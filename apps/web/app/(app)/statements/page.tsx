@@ -33,6 +33,7 @@ import { type SkippedTransactionDetail } from '@/components/statements/SkippedTr
 import { type ImportedTransactionDetail } from '@/components/statements/ImportedTransactionsDialog'
 import { apiClient } from '@/lib/api'
 import { useUIStore } from '@/lib/store/ui.store'
+import { statementFileType } from '@/lib/statement-source'
 import { AddAccountDialog } from '@/components/accounts/AddAccountDialog'
 import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
@@ -452,8 +453,13 @@ function StatementHistory({
                 <div className="divide-y divide-border/60">
                   {monthStatements.map((s) => {
                     const activePanel = expandedPanels[s.id] ?? null
+                    const fileType = statementFileType(s.fileName)
                     const sourceLabel =
-                      s.source === 'gmail' ? 'Gmail' : s.source === 'manual' ? 'Manual PDF' : null
+                      s.source === 'gmail'
+                        ? 'Gmail'
+                        : s.source === 'manual'
+                          ? ['Manual', fileType].filter(Boolean).join(' ')
+                          : null
 
                     return (
                       <div key={s.id} className="transition-colors">

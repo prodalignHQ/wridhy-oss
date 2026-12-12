@@ -114,6 +114,39 @@ export async function seedDemo() {
 
   console.log(`✅ Demo user created and verified (ID: ${demoUser.id})`);
 
+  // Rori's own login, so a household profile can be linked to it
+  const partnerEmail = "rori@wridhy.io";
+  await db.delete(users).where(eq(users.email, partnerEmail));
+  const [partnerUser] = await db
+    .insert(users)
+    .values({ email: partnerEmail, name: "Rori", emailVerified: true })
+    .returning();
+  if (!partnerUser) {
+    throw new Error("Failed to create demo partner user");
+  }
+  await db.insert(accounts).values({
+    userId: partnerUser.id,
+    accountId: partnerUser.id,
+    providerId: "credential",
+    password: hashedPassword,
+  });
+  await db.insert(owners).values({
+    userId: partnerUser.id,
+    name: "Rori",
+    color: "rose",
+    isDefault: true,
+  });
+  await db.insert(financialAccounts).values({
+    userId: partnerUser.id,
+    accountName: "Rori Salary Account",
+    accountType: "bank",
+    bankId: "hdfc_savings",
+    bankName: "HDFC Bank",
+    cardFirst4: "5020",
+    cardLast4: "6642",
+    currency: "INR",
+  });
+
   // 3. 2 Owners (Pran and Rori)
   console.log("👥 Creating 2 Owners: Pran and Rori...");
 

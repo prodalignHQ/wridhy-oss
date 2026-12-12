@@ -10,6 +10,10 @@
 
 [![Banks & Cards](docs/media/accounts.webp)](docs/media/accounts.mp4)
 
+### Profile
+
+[![Profile](docs/media/profile.webp)](docs/media/profile.mp4)
+
 ### Statement Import
 
 [![Statement Import](docs/media/statement-import.webp)](docs/media/statement-import.mp4)
@@ -25,6 +29,10 @@
 ### Household & Expense Splitting
 
 [![Household & Expense Splitting](docs/media/splitting.webp)](docs/media/splitting.mp4)
+
+### Household Linking
+
+[![Household Linking](docs/media/household-linking.webp)](docs/media/household-linking.mp4)
 
 ### Rules & Categories
 

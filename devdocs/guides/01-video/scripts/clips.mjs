@@ -26,8 +26,10 @@ clip('dashboard', '/dashboard', async t => {
   await say('See the household, yourself or your partner', 300)
   await click(btn('Mine', true), 1600); await click(btn('Rori', true), 1600); await click(btn('Household', true), 1200)
   await say('Switch to any earlier month', 300)
-  const month = p.locator('input[type=month]').first()
-  await hover(month); await month.fill('2026-11'); await wait(2000); await month.fill('2026-08'); await wait(2000)
+  const previous = btn('Previous month')
+  await click(previous, 1800)
+  for (let i = 0; i < 3; i++) await click(previous, 500)
+  await wait(1800)
 })
 
 clip('accounts', '/dashboard', async t => {
@@ -56,6 +58,55 @@ clip('accounts', '/dashboard', async t => {
   await t.esc()
 })
 
+clip('profile', '/dashboard', async t => {
+  const { p, say, click, btn, wait, type, hover } = t
+  await say('Your profile opens from the sidebar', 1000)
+  await click(p.getByText('demo@wridhy.io').first(), 1200)
+  await say('Change your name, email or avatar', 1200)
+  await type(p.locator('#profile-name'), 'Pran Sharma')
+  await click(btn('Save Changes'), 2200)
+  await say('Deleting your account is here too', 600)
+  await click(btn('Delete Account', true), 1200)
+  await say('It only goes ahead once you type your email', 2600)
+  await click(btn('Cancel', true), 1200)
+})
+
+clip('household-linking', '/dashboard', async t => {
+  const { p, say, click, btn, wait, type, hover } = t
+  const profile = email => click(p.getByText(email).first(), 1200)
+  const tab = name => click(p.getByRole('dialog').getByRole('button', { name }), 1200)
+  const close = () => click(p.getByRole('dialog').getByRole('button', { name: /Close/ }).last(), 900)
+  const signIn = async email => {
+    await type(p.locator('input[type=email]'), email)
+    await type(p.locator('input[type=password]'), 'password123')
+    await click(p.locator('button[type=submit]'), 2400)
+    await p.waitForLoadState('networkidle')
+  }
+  const signOut = async () => { await click(btn('Logout'), 1200); await p.waitForURL('**/login**') }
+
+  await say('Give your partner their own login', 1000)
+  await profile('demo@wridhy.io'); await tab('Household')
+  await click(btn('Link Profile'), 1200)
+  await say('Create a link and send it to them', 2400)
+  const link = await p.getByRole('dialog').last().locator('input[readonly]').inputValue()
+  await click(btn('Done', true), 900); await close()
+  await signOut()
+  await say('Rori opens the link and signs in', 600)
+  await p.goto(link); await p.waitForLoadState('networkidle'); await wait(900)
+  await say('Rori opens the link and signs in', 600)
+  await signIn('rori@wridhy.io')
+  await say('Sharing Gmail statement sync is their choice', 2600)
+  await click(btn('Accept & Link Profile'), 2600)
+  await close()
+  await signOut()
+  await say('Back in your account...', 600)
+  await signIn('demo@wridhy.io')
+  await profile('demo@wridhy.io'); await tab('Household')
+  await say('...the profile is linked', 2400)
+  await tab('Banks & Cards')
+  await say("Rori's accounts appear, and you can import into them", 3000)
+})
+
 clip('statement-import', '/statements', async t => {
   const { p, say, click, btn, wait, hover, scroll } = t
   await say('Statement history, grouped by month', 1600)
@@ -65,6 +116,17 @@ clip('statement-import', '/statements', async t => {
   await say('Imported and listed under its month', 1800)
   await say('Open a statement to see what it added', 200)
   await click(btn('9 imported'), 2600); await click(btn('9 imported'), 900)
+  await say('Filed under the wrong month? Change it on the row', 600)
+  const tagged = p.getByLabel('Change tagged month for HDFC Salary & Savings').first()
+  await hover(tagged)
+  // Click the month part of the field (not the picker icon), then step it down
+  const box = await tagged.boundingBox()
+  await t.moveTo(box.x + 28, box.y + box.height / 2, 300)
+  await p.mouse.down(); await wait(60); await p.mouse.up(); await wait(1300)
+  await p.keyboard.press('ArrowDown'); await wait(1600)
+  await say('The statement moves to that month', 300)
+  await hover(p.getByText('HDFC_Statement_Dec2026.xlsx').first()); await wait(2200)
+  await scroll(-1500, 1200)
   await say('Import the same file again...', 300)
   await importStatement(t, { narrate: false })
   await click(btn(/Confirm Import/), 2600)
@@ -192,8 +254,9 @@ clip('insights', '/insights', async t => {
   await say('...and with its 12-month average', 300); await hover(p.getByText('Average Spending (12 mo.)')); await wait(2000)
   await scroll(-800, 1200)
   await say('Look back at any month', 300)
-  const month = p.locator('input[type=month]').first()
-  await hover(month); await month.fill('2026-07'); await wait(2400)
+  const previous = btn('Previous month')
+  for (let i = 0; i < 5; i++) await click(previous, 500)
+  await wait(2000)
 })
 
 clip('net-worth', '/networth', async t => {

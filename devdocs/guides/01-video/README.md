@@ -10,7 +10,7 @@ Instructions for Claude. One clip per feature, recorded from the real app on see
 ## Steps
 
 1. **Check the database.** `DATABASE_URL` in `apps/api/.env` must be the demo database.
-   Seeding deletes and recreates `demo@wridhy.io`. If the database holds other users, stop and ask.
+   Seeding deletes and recreates `demo@wridhy.io` and `rori@wridhy.io`. If the database holds other users, stop and ask.
 
 2. **Check the dates** (see below) before recording anything.
 
@@ -60,7 +60,7 @@ Recording in any other month needs these updated:
 
 | File | What to change |
 |---|---|
-| `clips.mjs` | month inputs (`2026-11`, `2026-08`, `2026-07`), the `Nov` / `November` date filter, snapshot labels (`01 Dec 2026`, `01 Aug 2026`) |
+| `clips.mjs` | month input (`2026-11`), previous-month click counts (dashboard, insights), the `Nov` / `November` date filter, snapshot labels (`01 Dec 2026`, `01 Aug 2026`) |
 | `mkxlsx.mjs` | statement dates and file name (the name is also used in `clips.mjs`) |
 | `gmail/mkpdf.mjs` | statement periods and transaction dates |
 | `gmail/mock-google.mjs` | email months, received dates and subjects |
