@@ -18,7 +18,6 @@ import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { CompareSnapshotsDialog } from '@/components/networth/CompareSnapshotsDialog'
 import { resolveAssetTag } from '@wridhy/utils'
 import { exportNetWorthPdf, exportNetWorthCsv } from '@/lib/networth-export'
-import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -705,9 +704,6 @@ export default function NetWorthPage() {
               })}
             </div>
           )}
-
-          {/* Privacy Flip */}
-          <PrivacyFlip />
 
           {/* Export Dropdown */}
           <DropdownMenu>

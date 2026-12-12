@@ -41,7 +41,6 @@ import { SplitOwnerModal } from '@/components/transactions/split-owner-modal'
 import { OwnerPicker } from '@/components/transactions/owner-picker'
 import { CategoryPicker, type PickerCategory } from '@/components/transactions/category-picker'
 import { useRulePrompt } from '@/components/rules/use-rule-prompt'
-import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import {
   useTransactionsStore,
   type Transaction,
@@ -51,6 +50,7 @@ import {
 import { useUIStore } from '@/lib/store/ui.store'
 import { apiClient } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { shiftMonth } from '@/lib/month'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -516,6 +516,20 @@ export default function TransactionsPage() {
   const isUncategorizedActive = filters.categoryId === 'uncategorized'
   const dateLabel = formatDateFilterLabel(filters.startDate, filters.endDate)
 
+  // Steps from the start of a custom range when going back and from its end when going
+  // forward. With no date filter, either arrow lands on the current month.
+  function stepMonth(delta: -1 | 1) {
+    const anchor =
+      delta < 0 ? filters.startDate || filters.endDate : filters.endDate || filters.startDate
+    const now = new Date()
+    const month = anchor
+      ? shiftMonth(anchor.slice(0, 7), delta)
+      : toYMD(now.getFullYear(), now.getMonth(), 1).slice(0, 7)
+    const [year, monthNumber] = month.split('-').map(Number)
+    setPickerYear(year)
+    setFilters({ ...getMonthRange(year, monthNumber - 1), page: 1 })
+  }
+
   return (
     <div className="space-y-5">
       {/* ── Header ── */}
@@ -533,7 +547,6 @@ export default function TransactionsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <PrivacyFlip />
           <Button
             variant="outline"
             className="rounded-xl border-border bg-card/60 text-foreground/85 hover:text-foreground gap-2 text-xs h-9 px-3.5"
@@ -576,110 +589,128 @@ export default function TransactionsPage() {
           </div>
 
           {/* Month / Date Picker Popover */}
-          <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
-            <PopoverTrigger
-              render={
-                <Button
-                  variant="outline"
-                  className={cn(
-                    'rounded-xl border-border bg-background/70 hover:bg-background text-xs h-9 px-3 gap-2 font-normal',
-                    filters.startDate || filters.endDate
-                      ? 'text-foreground border-primary/40'
-                      : 'text-foreground/85'
-                  )}
-                >
-                  <span>{dateLabel}</span>
-                  <Calendar size={14} className="text-muted-foreground shrink-0" />
-                </Button>
-              }
-            />
-            <PopoverContent className="w-72 p-3 bg-card border-border space-y-3" align="start">
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setPickerYear((y) => y - 1)}
-                  className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                  aria-label="Previous year"
-                >
-                  <ChevronLeft size={15} />
-                </button>
-                <span className="text-xs font-semibold text-foreground">{pickerYear}</span>
-                <button
-                  type="button"
-                  onClick={() => setPickerYear((y) => y + 1)}
-                  className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                  aria-label="Next year"
-                >
-                  <ChevronRight size={15} />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {SHORT_MONTHS.map((label, idx) => {
-                  const range = getMonthRange(pickerYear, idx)
-                  const isSelected =
-                    filters.startDate === range.startDate && filters.endDate === range.endDate
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => {
-                        setFilters({ ...range, page: 1 })
-                        setDatePopoverOpen(false)
-                      }}
-                      className={cn(
-                        'py-1.5 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer',
-                        isSelected
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted/50 text-foreground/80 hover:bg-muted hover:text-foreground'
-                      )}
-                    >
-                      {label}
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="pt-2 border-t border-border/60 space-y-2">
-                <span className="text-2xs font-medium text-muted-foreground block">
-                  Custom range
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="date"
-                    value={filters.startDate ?? ''}
-                    className="h-8 bg-background/70 border-border text-foreground/85 text-2xs"
-                    onChange={(e) =>
-                      setFilters({ startDate: e.target.value || undefined, page: 1 })
-                    }
-                  />
-                  <Input
-                    type="date"
-                    value={filters.endDate ?? ''}
-                    className="h-8 bg-background/70 border-border text-foreground/85 text-2xs"
-                    onChange={(e) =>
-                      setFilters({ endDate: e.target.value || undefined, page: 1 })
-                    }
-                  />
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              onClick={() => stepMonth(-1)}
+              className="rounded-xl border-border bg-background/70 hover:bg-background text-muted-foreground hover:text-foreground h-9 w-8 px-0"
+              aria-label="Previous month"
+            >
+              <ChevronLeft size={15} />
+            </Button>
+            <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      'rounded-xl border-border bg-background/70 hover:bg-background text-xs h-9 px-3 gap-2 font-normal',
+                      filters.startDate || filters.endDate
+                        ? 'text-foreground border-primary/40'
+                        : 'text-foreground/85'
+                    )}
+                  >
+                    <span>{dateLabel}</span>
+                    <Calendar size={14} className="text-muted-foreground shrink-0" />
+                  </Button>
+                }
+              />
+              <PopoverContent className="w-72 p-3 bg-card border-border space-y-3" align="start">
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setPickerYear((y) => y - 1)}
+                    className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                    aria-label="Previous year"
+                  >
+                    <ChevronLeft size={15} />
+                  </button>
+                  <span className="text-xs font-semibold text-foreground">{pickerYear}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPickerYear((y) => y + 1)}
+                    className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                    aria-label="Next year"
+                  >
+                    <ChevronRight size={15} />
+                  </button>
                 </div>
-              </div>
 
-              {(filters.startDate || filters.endDate) && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setFilters({ startDate: undefined, endDate: undefined, page: 1 })
-                    setDatePopoverOpen(false)
-                  }}
-                  className="w-full h-7 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  All Dates
-                </Button>
-              )}
-            </PopoverContent>
-          </Popover>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SHORT_MONTHS.map((label, idx) => {
+                    const range = getMonthRange(pickerYear, idx)
+                    const isSelected =
+                      filters.startDate === range.startDate && filters.endDate === range.endDate
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => {
+                          setFilters({ ...range, page: 1 })
+                          setDatePopoverOpen(false)
+                        }}
+                        className={cn(
+                          'py-1.5 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer',
+                          isSelected
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted/50 text-foreground/80 hover:bg-muted hover:text-foreground'
+                        )}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <div className="pt-2 border-t border-border/60 space-y-2">
+                  <span className="text-2xs font-medium text-muted-foreground block">
+                    Custom range
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      type="date"
+                      value={filters.startDate ?? ''}
+                      className="h-8 bg-background/70 border-border text-foreground/85 text-2xs"
+                      onChange={(e) =>
+                        setFilters({ startDate: e.target.value || undefined, page: 1 })
+                      }
+                    />
+                    <Input
+                      type="date"
+                      value={filters.endDate ?? ''}
+                      className="h-8 bg-background/70 border-border text-foreground/85 text-2xs"
+                      onChange={(e) =>
+                        setFilters({ endDate: e.target.value || undefined, page: 1 })
+                      }
+                    />
+                  </div>
+                </div>
+
+                {(filters.startDate || filters.endDate) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setFilters({ startDate: undefined, endDate: undefined, page: 1 })
+                      setDatePopoverOpen(false)
+                    }}
+                    className="w-full h-7 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    All Dates
+                  </Button>
+                )}
+              </PopoverContent>
+            </Popover>
+            <Button
+              variant="outline"
+              onClick={() => stepMonth(1)}
+              className="rounded-xl border-border bg-background/70 hover:bg-background text-muted-foreground hover:text-foreground h-9 w-8 px-0"
+              aria-label="Next month"
+            >
+              <ChevronRight size={15} />
+            </Button>
+          </div>
 
           {/* Category filter */}
           <CategoryPicker

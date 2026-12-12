@@ -36,7 +36,6 @@ import { useUIStore } from '@/lib/store/ui.store'
 import { AddAccountDialog } from '@/components/accounts/AddAccountDialog'
 import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
-import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -914,8 +913,6 @@ export default function StatementsPage() {
             <FileUp className="h-4 w-4" />
             Upload PDF
           </Button>
-
-          <PrivacyFlip />
         </div>
       </div>
 

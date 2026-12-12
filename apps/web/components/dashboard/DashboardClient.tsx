@@ -5,7 +5,6 @@ import Link from 'next/link'
 import {
   Landmark,
   Plus,
-  Calendar,
   AlertCircle,
   PieChart,
   Upload,
@@ -15,6 +14,7 @@ import { format } from 'date-fns'
 import { apiClient } from '@/lib/api'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { MonthStepper } from '@/components/ui/custom/MonthStepper'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { NetWorthWidget } from '@/components/networth/NetWorthWidget'
@@ -158,15 +158,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
             </div>
           )}
 
-          <div className="flex items-center gap-2 bg-card border border-border px-3 py-1.5 rounded-lg shadow-sm text-xs">
-            <Calendar size={14} className="text-muted-foreground shrink-0" />
-            <input
-              type="month"
-              value={currentMonth}
-              onChange={(e) => e.target.value && setCurrentMonth(e.target.value)}
-              className="bg-transparent text-foreground font-medium outline-none cursor-pointer text-xs"
-            />
-          </div>
+          <MonthStepper value={currentMonth} onChange={setCurrentMonth} />
 
           {accounts.length > 0 && (
             <Link href="/statements">

@@ -16,16 +16,15 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { apiClient } from '@/lib/api'
 import { Owner } from '@/lib/store/transactions.store'
 import { YearOverviewChart } from '@/components/insights/YearOverviewChart'
 import { CategoryComparisonTable } from '@/components/insights/CategoryComparisonTable'
 import { CategoryAveragesTable } from '@/components/insights/CategoryAveragesTable'
-import { PrivacyFlip } from '@/components/privacy/PrivacyFlip'
 import { MonthlyInsight, YearlyInsight, CategoryComparison, CategoryAverage, AccountingMode } from '@wridhy/types'
 import { cn } from '@/lib/utils'
+import { MonthStepper } from '@/components/ui/custom/MonthStepper'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -116,6 +115,12 @@ export default function InsightsPage() {
     fetchData()
   }, [month, year, selectedOwners, accountingMode])
 
+  // The yearly chart follows the year of the selected month
+  const selectMonth = (next: string) => {
+    setMonth(next)
+    setYear(parseInt(next.split('-')[0]))
+  }
+
   const toggleOwner = (ownerId: string) => {
     setSelectedOwners(prev =>
       prev.includes(ownerId) ? prev.filter(id => id !== ownerId) : [...prev, ownerId]
@@ -145,8 +150,6 @@ export default function InsightsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <PrivacyFlip />
-
           {/* Accounting Mode Toggle */}
           <div className="flex items-center p-0.5 bg-muted/60 rounded-lg border border-border">
             <button
@@ -177,18 +180,7 @@ export default function InsightsPage() {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-muted/50 p-1.5 rounded-lg border border-border focus-within:ring-1 focus-within:ring-primary/50 transition-all">
-            <Calendar size={14} className="text-muted-foreground ml-1" />
-            <Input
-              type="month"
-              value={month}
-              onChange={(e) => {
-                setMonth(e.target.value)
-                setYear(parseInt(e.target.value.split('-')[0]))
-              }}
-              className="h-8 w-36 bg-transparent border-none focus-visible:ring-0 text-xs text-foreground/90 py-0"
-            />
-          </div>
+          <MonthStepper value={month} onChange={selectMonth} />
 
           <div className="h-8 w-px bg-border hidden sm:block mx-1" />
 
