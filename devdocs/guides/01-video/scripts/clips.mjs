@@ -17,40 +17,43 @@ async function importStatement(t, { narrate }) {
 }
 
 clip('dashboard', '/dashboard', async t => {
-  const { p, say, hover, wait, scroll, click } = t
-  await say('Dashboard: the month at a glance', 1200)
-  for (const [label, text] of [['Personal Net Worth', 'Net worth, with the change since the last snapshot'], ['Monthly Spend', 'What went out this month'], ['Monthly Income', 'What came in, and the net flow']]) {
-    await hover(p.getByText(label).first()); await say(text, 1500)
+  const { p, say, hover, wait, scroll, click, btn } = t
+  await say('Dashboard: the month at a glance', 1400)
+  for (const [label, text] of [['Spent in December', 'What went out, compared with last month'], ['Household Net Worth', 'Net worth, with the change since the last snapshot']]) {
+    await hover(p.getByText(label).first()); await say(text, 1900)
   }
-  await say('Accounts, with a shortcut to import each one', 300)
-  await hover(p.getByText('SBI Joint Household Savings').first()); await wait(800)
-  await say('Top spending categories', 300); await scroll(250, 1000); await wait(1500); await scroll(-250, 800)
+  await say('Where it went, and what changed most', 300); await scroll(420, 1400); await wait(2000); await scroll(-420, 1100)
+  await say('See the household, yourself or your partner', 300)
+  await click(btn('Mine', true), 1600); await click(btn('Rori', true), 1600); await click(btn('Household', true), 1200)
   await say('Switch to any earlier month', 300)
   const month = p.locator('input[type=month]').first()
   await hover(month); await month.fill('2026-11'); await wait(2000); await month.fill('2026-08'); await wait(2000)
 })
 
-clip('accounts', '/accounts', async t => {
+clip('accounts', '/dashboard', async t => {
   const { p, say, click, wait, btn, type, hover } = t
-  await say('Savings accounts and credit cards in one place', 1600)
-  await say('Filter by account type', 200)
-  for (const n of [/Credit Cards/, /Savings Accounts/, /All Accounts/]) await click(p.getByRole('tab', { name: n }).or(p.getByRole('button', { name: n })).first(), 1100)
+  await say('Banks and cards live under your profile', 1000)
+  await click(p.getByText('demo@wridhy.io').first(), 1000)
+  await click(p.getByRole('dialog').getByRole('button', { name: 'Banks & Cards' }), 1200)
+  await say('Savings accounts and credit cards in one place', 2200)
   await say('Add a new account', 200)
   await click(btn('Add Account'), 900)
-  const d = p.getByRole('dialog')
+  const d = p.getByRole('dialog').last()
   await click(d.getByText('Savings Account', { exact: true }).first(), 900)
   await say('Choose the bank', 200)
   await click(d.getByText(/HDFC/).first(), 900)
-  if (await d.getByPlaceholder('0042').count() === 0) await click(d.getByRole('button', { name: /Next|Continue/ }).last(), 900)
   await say('Only the first and last four digits are needed', 200)
   await type(d.getByPlaceholder('0042'), '5010')
   await type(d.getByPlaceholder('9184'), '7731')
   await type(d.locator('#savings-nickname'), 'HDFC Emergency Fund')
   await click(d.getByRole('button', { name: /Review|Next|Continue/ }).last(), 1500)
   await click(d.getByRole('button', { name: 'Done', exact: true }), 2200)
-  const done = d.getByRole('button', { name: /Done|Finish|Close|Go to/ })
-  if (await done.count()) await click(done.first(), 1200)
-  await say('The new account is ready for statements', 1800)
+  const done = p.getByRole('button', { name: /^(Done|Finish|Go to)/ })
+  if (await done.count()) await click(done.last(), 1500)
+  await say('The new account is ready for statements', 2000)
+  await say('Rename it or save its statement password any time', 300)
+  await click(btn('Edit HDFC Emergency Fund'), 2400)
+  await t.esc()
 })
 
 clip('statement-import', '/statements', async t => {
@@ -82,10 +85,15 @@ clip('transactions', '/transactions', async t => {
   await say('Narrow down to debits or credits', 200)
   await click(btn('More'), 800); await click(p.getByText('Credit', { exact: true }).last(), 1600); await wait(300); await click(pop(p).getByRole('button', { name: 'All', exact: true }), 600); await esc()
   await say('Change a category right in the row', 200)
-  await click(row(p, 0).locator('td').nth(3).locator('button').first(), 1000)
-  await click(pop(p).getByText('Shopping', { exact: true }), 1800)
+  const spotify = p.locator('tbody tr').filter({ hasText: 'SPOTIFY' }).first()
+  await click(spotify.locator('td').nth(3).locator('button').first(), 1000)
+  await click(pop(p).getByText('Entertainment', { exact: true }), 900)
+  await say('Turn that change into a rule from the notification', 900)
+  await click(btn('Create rule'), 1200)
+  await say('The match and category are already filled in', 2400)
+  await click(p.getByRole('dialog').getByRole('button', { name: 'Create Rule' }), 2200)
   await say('Mark an unusual expense as one-time', 200)
-  await click(row(p, 1).locator('td').nth(4).locator('button').first(), 1800)
+  await click(row(p, 0).locator('td').nth(4).locator('button').first(), 1800)
   await say('Select several rows to edit them together', 200)
   for (const i of [2, 3, 4]) await click(row(p, i).locator('input[type=checkbox], [role=checkbox]').first(), 300)
   await wait(700)
@@ -115,7 +123,7 @@ clip('splitting', '/dashboard', async t => {
   await say('The amount is split between everyone selected', 1500)
   await click(btn('Apply', true), 1800)
   await click(row(p, 1).locator('td').nth(6).locator('button').first(), 900)
-  await click(pop(p).getByText('Wife', { exact: true }), 900)
+  await click(pop(p).getByText('Rori', { exact: true }), 900)
   await click(btn('Apply', true), 1800)
   await say('Filter the list by person', 300)
   await click(btn('More'), 800); await click(p.getByText('Parents', { exact: true }).last(), 2200); await t.esc()
@@ -157,7 +165,7 @@ clip('invoices', '/statements', async t => {
   await say('Assign them all in one go', 200)
   await click(p.getByLabel('Select all filtered transactions'), 700)
   await click(row(p, 0).locator('td').nth(4).locator('button').first(), 900)
-  await click(pop(p).getByText('Husband', { exact: true }), 500)
+  await click(pop(p).getByText('Pran', { exact: true }), 500)
   await click(btn('Apply', true), 1200)
   await click(p.getByRole('dialog').getByRole('button', { name: 'Yes', exact: true }), 1800)
   await click(btn(/^All \(/), 1200)
@@ -176,7 +184,7 @@ clip('insights', '/insights', async t => {
   await say('Group by billing period or by transaction date', 300)
   await click(btn('Transaction Date'), 2000); await click(btn(/Billing Period/), 1600)
   await say('See one person at a time', 300)
-  await click(btn('Husband', true), 1800); await click(btn('Husband', true), 600); await click(btn('Wife', true), 1800); await click(btn('Wife', true), 600)
+  await click(btn('Pran', true), 1800); await click(btn('Pran', true), 600); await click(btn('Rori', true), 1800); await click(btn('Rori', true), 600)
   await say('Income against spending, month by month', 300)
   await scroll(280, 1000)
   for (const x of [360, 620, 880, 1140, 1330]) { await moveTo(x, 520, 500); await wait(450) }
@@ -193,12 +201,12 @@ clip('net-worth', '/networth', async t => {
   await say('Household assets, liabilities and net worth', 2000)
   await say('Split into equity, debt and cash', 300); await scroll(230, 900); await wait(1600); await scroll(-230, 700)
   await say('Switch to one person to edit their holdings', 300)
-  await click(btn(/Husband/), 1800)
+  await click(btn(/Pran\s*\(Self\)/), 1800)
   await say('Update values in place', 300)
   await click(btn('Edit Values'), 1000); await scroll(400, 1200)
   const inputs = p.locator('input:visible')
   const n = await inputs.count()
-  for (let i = 0; i < n; i++) if (/^1850000(\.0+)?$/.test((await inputs.nth(i).inputValue()).replace(/,/g, ''))) { await type(inputs.nth(i), '1925000'); await p.keyboard.press('Tab'); console.log('edited'); break }
+  for (let i = 0; i < n; i++) if (/^720000(\.0+)?$/.test((await inputs.nth(i).inputValue()).replace(/,/g, ''))) { await type(inputs.nth(i), '755000'); await p.keyboard.press('Tab'); console.log('edited'); break }
   await wait(900); await scroll(-400, 1000)
   await click(btn('Finish Editing'), 1500)
   await say('Save a snapshot to record the month', 300)
@@ -217,7 +225,7 @@ clip('net-worth', '/networth', async t => {
 
 clip('income-growth', '/income-growth', async t => {
   const { p, say, click, btn, wait, scroll, type } = t
-  await click(btn('Husband', true), 600)
+  await click(btn('Pran', true), 600)
   await say('Income and tax paid, by financial year', 2400)
   await say('Or see where it came from', 300)
   await click(btn(/Source Breakdown/), 2400); await click(btn(/Gross vs Net/), 1000)
@@ -231,14 +239,14 @@ clip('income-growth', '/income-growth', async t => {
 
 clip('salary-progress', '/salary-progress', async t => {
   const { p, say, click, btn, wait, scroll, type } = t
-  await click(btn('Husband', true), 600)
+  await click(btn('Pran', true), 600)
   await say('Every employer and every revision', 1500); await scroll(500, 2200); await wait(1200); await scroll(-500, 1200)
   await say('Record a hike, even mid-year', 300)
   await click(btn('Record Hike'), 1000)
   const d = p.getByRole('dialog')
-  await type(d.getByPlaceholder('e.g. 2400000'), '4500000'); await wait(500)
+  await type(d.getByPlaceholder('e.g. 2400000'), '990000'); await wait(500)
   await say('The hike percentage is worked out for you', 1800)
-  await type(d.getByPlaceholder('e.g. 150000'), '288000')
+  await type(d.getByPlaceholder('e.g. 150000'), '73000')
   await click(d.getByRole('button', { name: 'Record Hike' }), 2400)
   await say('Compensation over your whole career', 200)
   await click(p.getByText('Career Timeline & Chart'), 2600); await scroll(450, 1800); await wait(1200); await scroll(-450, 1000)
