@@ -19,12 +19,10 @@ import {
   salarySources,
   salaryRevisions,
   categorizationRules,
+  households,
+  householdMembers,
 } from "./index.js";
-import {
-  seedSystemCategories,
-  seedSystemRules,
-  seedSystemMerchants,
-} from "./seed.js";
+import { ensureHousehold, adoptUnassignedRows, backfillHouseholds } from "./household.js";
 
 function computeDedupHash(
   accountId: string,
@@ -41,32 +39,8 @@ function computeDedupHash(
 export async function seedDemo() {
   console.log("🚀 Starting Wridhy Demo Database Seed...");
 
-  // 1. Ensure system categories, rules, and merchants exist
-  await seedSystemCategories();
-  await seedSystemRules();
-  await seedSystemMerchants();
-
-  // Build category cache by name
-  const allCategories = await db.query.categories.findMany();
-  const catMap = new Map<string, string>();
-  for (const cat of allCategories) {
-    if (!cat.userId) {
-      catMap.set(cat.name, cat.id);
-    }
-  }
-
-  const getCatId = (name: string): string | null => {
-    if (name.trim().toLowerCase() === "uncategorized") {
-      return null;
-    }
-    const id = catMap.get(name);
-    if (!id) {
-      throw new Error(
-        `Category "${name}" not found. Ensure categories are seeded.`,
-      );
-    }
-    return id;
-  };
+  // 1. Upgrade anything already in the database
+  await backfillHouseholds();
 
   // 2. Verified Demo User
   const demoEmail = process.env["DEMO_USER_EMAIL"] || "demo@wridhy.io";
@@ -75,15 +49,22 @@ export async function seedDemo() {
 
   console.log(`👤 Setting up verified demo user: ${demoEmail}...`);
 
-  // Check if existing demo user exists and clean up for idempotent re-runs
-  const existingUser = await db.query.users.findFirst({
-    where: eq(users.email, demoEmail),
-  });
+  // Clean up for idempotent re-runs. Deleting the household first takes all of its
+  // data with it, whichever member entered it.
+  const partnerEmail = "rori@wridhy.io";
+  for (const email of [demoEmail, partnerEmail]) {
+    const existingUser = await db.query.users.findFirst({
+      where: eq(users.email, email),
+    });
+    if (!existingUser) continue;
 
-  if (existingUser) {
-    console.log(
-      `🧹 Removing existing demo user (${existingUser.id}) for a fresh seed...`,
-    );
+    console.log(`🧹 Removing existing user (${existingUser.id}) for a fresh seed...`);
+    const membership = await db.query.householdMembers.findFirst({
+      where: eq(householdMembers.userId, existingUser.id),
+    });
+    if (membership) {
+      await db.delete(households).where(eq(households.id, membership.householdId));
+    }
     await db.delete(users).where(eq(users.id, existingUser.id));
   }
 
@@ -114,9 +95,7 @@ export async function seedDemo() {
 
   console.log(`✅ Demo user created and verified (ID: ${demoUser.id})`);
 
-  // Rori's own login, so a household profile can be linked to it
-  const partnerEmail = "rori@wridhy.io";
-  await db.delete(users).where(eq(users.email, partnerEmail));
+  // Rori's own login, left empty so it can accept a household invite from Pran
   const [partnerUser] = await db
     .insert(users)
     .values({ email: partnerEmail, name: "Rori", emailVerified: true })
@@ -129,22 +108,6 @@ export async function seedDemo() {
     accountId: partnerUser.id,
     providerId: "credential",
     password: hashedPassword,
-  });
-  await db.insert(owners).values({
-    userId: partnerUser.id,
-    name: "Rori",
-    color: "rose",
-    isDefault: true,
-  });
-  await db.insert(financialAccounts).values({
-    userId: partnerUser.id,
-    accountName: "Rori Salary Account",
-    accountType: "bank",
-    bankId: "hdfc_savings",
-    bankName: "HDFC Bank",
-    cardFirst4: "5020",
-    cardLast4: "6642",
-    currency: "INR",
   });
 
   // 3. 2 Owners (Pran and Rori)
@@ -179,6 +142,24 @@ export async function seedDemo() {
     `✅ Owners created: Pran (${pranOwner.id}), Rori (${roriOwner.id})`,
   );
 
+  // Pran's household, which comes with the default categories and rules
+  const { householdId } = await ensureHousehold(demoUser.id);
+  const householdCategories = await db.query.categories.findMany({
+    where: eq(categories.householdId, householdId),
+  });
+  const catMap = new Map(householdCategories.map((c) => [c.name, c.id]));
+
+  const getCatId = (name: string): string | null => {
+    if (name.trim().toLowerCase() === "uncategorized") {
+      return null;
+    }
+    const id = catMap.get(name);
+    if (!id) {
+      throw new Error(`Category "${name}" not found.`);
+    }
+    return id;
+  };
+
   // 4. Financial Accounts
   console.log("🏦 Creating Financial Accounts...");
 
@@ -186,6 +167,7 @@ export async function seedDemo() {
     .insert(financialAccounts)
     .values({
       userId: demoUser.id,
+      ownerId: pranOwner.id,
       accountName: "HDFC Salary & Savings",
       accountType: "bank",
       bankId: "hdfc_savings",
@@ -200,6 +182,7 @@ export async function seedDemo() {
     .insert(financialAccounts)
     .values({
       userId: demoUser.id,
+      ownerId: roriOwner.id,
       accountName: "ICICI Sapphiro Credit Card",
       accountType: "credit_card",
       bankId: "icici_credit",
@@ -215,6 +198,7 @@ export async function seedDemo() {
     .insert(financialAccounts)
     .values({
       userId: demoUser.id,
+      isJoint: true,
       accountName: "SBI Joint Household Savings",
       accountType: "bank",
       bankId: "hdfc_savings",
@@ -1417,6 +1401,10 @@ export async function seedDemo() {
   ]);
 
   console.log("✅ Income tax filing history seeded for both Pran and Rori");
+
+  // Put everything seeded above into Pran's household, and give Rori an empty one
+  await adoptUnassignedRows(demoUser.id, householdId);
+  await ensureHousehold(partnerUser.id);
 
   // Print Summary
   console.log(

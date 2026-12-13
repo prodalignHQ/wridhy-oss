@@ -1,16 +1,17 @@
-# Rules Engine, Merchants & System Categories
+# Rules Engine, Merchants & Categories
 
 This guide explains how Wridhy organizes financial taxonomy, runs automated categorization, and normalizes merchant names.
 
 ---
 
-## 1. Category Hierarchy & System Categories
+## 1. Category Hierarchy & Default Categories
 
 Categories in Wridhy classify transactions into income, expenses, investments, or transfers.
 
-### System Categories vs. User Categories
-- **System Categories**: Defined with `userId: null` (or seeded for the local user in SQLite). These are default presets available to all accounts (e.g. *Food & Dining*, *Transport*, *Investments*, *Utilities*).
-- **User Categories**: Created by the user with their `userId`. Users can customize icons, hex colors, and assign parent categories.
+### Default Categories vs. Your Own
+Every household has its own categories and rules; nothing is shared between households.
+- **Default categories and rules** are copied into a household when it is created (e.g. *Food & Dining*, *Transport*, *Investments*, *Utilities*). The list is in `packages/db/src/defaults.ts`. They can be edited or deleted, except the core income, investment and transfer categories.
+- **Your own categories** can have custom icons, hex colors and parent categories.
 
 ### Category Types
 Every category belongs to one of four primary types:
@@ -41,7 +42,7 @@ export interface Rule {
 - If a rule matches a transaction's description or merchant name, the transaction is automatically assigned that `categoryId`.
 - Higher priority rules take precedence over lower priority rules.
 - If no user rule matches, merchant normalization mapping is checked.
-- If no merchant matches, the transaction falls back to the default system category `Uncategorized`.
+- If no merchant matches, the transaction is left uncategorized.
 
 ---
 

@@ -30,6 +30,7 @@ interface Owner {
   id: string
   name: string
   isDefault: boolean
+  isCurrentUser?: boolean
   color: string
 }
 
@@ -85,8 +86,8 @@ export function NetWorthWidget({ ownerId: propOwnerId, title = 'Personal Net Wor
 
         if (!targetOwnerId) {
           const owners = await apiClient.fetch<Owner[]>('/v1/owners').catch(() => [])
-          const defaultOwner = owners.find((o) => o.isDefault) || owners[0]
-          targetOwnerId = defaultOwner?.id
+          const myOwner = owners.find((o) => o.isCurrentUser) || owners[0]
+          targetOwnerId = myOwner?.id
         }
 
         const household = targetOwnerId === 'all'

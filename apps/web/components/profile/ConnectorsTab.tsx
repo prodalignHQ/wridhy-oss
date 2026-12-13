@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge'
 interface HouseholdSource {
   ownerId: string
   name: string
-  isDefault: boolean
+  isCurrentUser: boolean
   isLinked: boolean
   gmailSyncShared: boolean
   googleEmail: string | null
@@ -189,7 +189,7 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-medium text-sm text-foreground">{src.name}</span>
-                  {src.isDefault ? (
+                  {src.isCurrentUser ? (
                     <Badge variant="outline" className="text-2xs">You</Badge>
                   ) : src.isLinked ? (
                     <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
@@ -207,7 +207,7 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {src.isDefault
+                  {src.isCurrentUser
                     ? (src.hasGmailConnected ? `Syncing ${src.googleEmail}` : 'Gmail not connected')
                     : !src.isLinked
                       ? 'Link this member in Household to enable Gmail sync.'
@@ -231,13 +231,13 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
       {/* Households you are sharing with */}
       {(status?.sharedHouseholds.length ?? 0) > 0 && (
         <Card className="p-4 bg-card border-border space-y-3">
-          <h3 className="font-semibold text-foreground text-sm">Households You Share Statements With</h3>
+          <h3 className="font-semibold text-foreground text-sm">Your Gmail Statement Sharing</h3>
           <div className="divide-y divide-border">
             {status!.sharedHouseholds.map((sh) => (
               <div key={sh.ownerId} className="py-2.5 flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-foreground">
-                    {sh.householdOwnerName}&apos;s Household <span className="text-muted-foreground">({sh.memberName})</span>
+                    Household with {sh.householdOwnerName} <span className="text-muted-foreground">({sh.memberName})</span>
                   </p>
                   <p className="text-xs text-muted-foreground">{sh.householdOwnerEmail}</p>
                 </div>

@@ -4,12 +4,10 @@ import { salarySources, salaryRevisions, owners } from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, desc, asc } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 
 export const salaryRoute = new Hono<{
-  Variables: {
-    userId: string
-  }
+  Variables: AuthVariables
 }>()
 
 salaryRoute.use('*', authMiddleware)
@@ -98,10 +96,10 @@ export function calculateAnnualizedGrowth(startVal: number, endVal: number, days
 
 // GET /v1/salary/sources - list all sources and their revisions
 salaryRoute.get('/sources', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerIdParam = c.req.query('ownerId')
 
-  const conditions = [eq(salarySources.userId, userId)]
+  const conditions = [eq(salarySources.householdId, householdId)]
   if (ownerIdParam && ownerIdParam !== 'all') {
     conditions.push(eq(salarySources.ownerId, ownerIdParam))
   }
@@ -300,6 +298,7 @@ salaryRoute.get('/sources', async (c) => {
 salaryRoute.post('/sources', zValidator('json', createSourceSchema), async (c) => {
   try {
     const userId = c.get('userId')
+    const householdId = c.get('householdId')
     const body = c.req.valid('json')
 
     const startDate = new Date(body.startDate)
@@ -308,7 +307,7 @@ salaryRoute.post('/sources', zValidator('json', createSourceSchema), async (c) =
     const [source] = await db
       .insert(salarySources)
       .values({
-        userId,
+        userId, householdId,
         ownerId: body.ownerId ?? null,
         companyName: body.companyName,
         role: body.role,
@@ -326,7 +325,7 @@ salaryRoute.post('/sources', zValidator('json', createSourceSchema), async (c) =
       const monthlyInHand = body.initialMonthlyInHand ?? Math.round(body.initialAnnualCtc / 12)
       await db.insert(salaryRevisions).values({
         salarySourceId: source!.id,
-        userId,
+        userId, householdId,
         effectiveDate: startDate,
         annualCtc: body.initialAnnualCtc.toString(),
         baseSalary: body.initialBaseSalary ? body.initialBaseSalary.toString() : null,
@@ -360,12 +359,12 @@ salaryRoute.post('/sources', zValidator('json', createSourceSchema), async (c) =
 
 // PATCH /v1/salary/sources/:id - update a salary source
 salaryRoute.patch('/sources/:id', zValidator('json', updateSourceSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const sourceId = c.req.param('id')
   const body = c.req.valid('json')
 
   const existing = await db.query.salarySources.findFirst({
-    where: and(eq(salarySources.id, sourceId), eq(salarySources.userId, userId)),
+    where: and(eq(salarySources.id, sourceId), eq(salarySources.householdId, householdId)),
   })
 
   if (!existing) {
@@ -389,7 +388,7 @@ salaryRoute.patch('/sources/:id', zValidator('json', updateSourceSchema), async 
   const [updated] = await db
     .update(salarySources)
     .set(updateData)
-    .where(and(eq(salarySources.id, sourceId), eq(salarySources.userId, userId)))
+    .where(and(eq(salarySources.id, sourceId), eq(salarySources.householdId, householdId)))
     .returning()
 
   return c.json({ success: true, data: updated })
@@ -397,18 +396,18 @@ salaryRoute.patch('/sources/:id', zValidator('json', updateSourceSchema), async 
 
 // DELETE /v1/salary/sources/:id - delete a salary source
 salaryRoute.delete('/sources/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const sourceId = c.req.param('id')
 
   const existing = await db.query.salarySources.findFirst({
-    where: and(eq(salarySources.id, sourceId), eq(salarySources.userId, userId)),
+    where: and(eq(salarySources.id, sourceId), eq(salarySources.householdId, householdId)),
   })
 
   if (!existing) {
     return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Salary source not found' } }, 404)
   }
 
-  await db.delete(salarySources).where(and(eq(salarySources.id, sourceId), eq(salarySources.userId, userId)))
+  await db.delete(salarySources).where(and(eq(salarySources.id, sourceId), eq(salarySources.householdId, householdId)))
 
   return c.json({ success: true, data: null })
 })
@@ -418,9 +417,9 @@ salaryRoute.delete('/sources/:id', async (c) => {
  * This guarantees that even if revisions were added out-of-order, or an effectiveDate was corrected,
  * every revision's hike percentage is strictly calculated against the chronologically prior revision.
  */
-export async function recalculateSourceRevisionsDateWise(salarySourceId: string, userId: string) {
+export async function recalculateSourceRevisionsDateWise(salarySourceId: string, householdId: string) {
   const revs = await db.query.salaryRevisions.findMany({
-    where: and(eq(salaryRevisions.salarySourceId, salarySourceId), eq(salaryRevisions.userId, userId)),
+    where: and(eq(salaryRevisions.salarySourceId, salarySourceId), eq(salaryRevisions.householdId, householdId)),
     orderBy: (rev, { asc }) => [asc(rev.effectiveDate)],
   })
 
@@ -469,14 +468,14 @@ export async function recalculateSourceRevisionsDateWise(salarySourceId: string,
 
 // POST /v1/salary/recalculate - recalculate all salary revisions date-wise across all sources
 salaryRoute.post('/recalculate', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const sources = await db.query.salarySources.findMany({
-    where: eq(salarySources.userId, userId),
+    where: eq(salarySources.householdId, householdId),
   })
 
   let totalUpdated = 0
   for (const src of sources) {
-    const updates = await recalculateSourceRevisionsDateWise(src.id, userId)
+    const updates = await recalculateSourceRevisionsDateWise(src.id, householdId)
     totalUpdated += updates.length
   }
 
@@ -494,11 +493,12 @@ salaryRoute.post('/recalculate', async (c) => {
 salaryRoute.post('/revisions', zValidator('json', createRevisionSchema), async (c) => {
   try {
     const userId = c.get('userId')
+    const householdId = c.get('householdId')
     const body = c.req.valid('json')
 
     // Verify source belongs to user
     const source = await db.query.salarySources.findFirst({
-      where: and(eq(salarySources.id, body.salarySourceId), eq(salarySources.userId, userId)),
+      where: and(eq(salarySources.id, body.salarySourceId), eq(salarySources.householdId, householdId)),
     })
 
     if (!source) {
@@ -512,7 +512,7 @@ salaryRoute.post('/revisions', zValidator('json', createRevisionSchema), async (
       .insert(salaryRevisions)
       .values({
         salarySourceId: body.salarySourceId,
-        userId,
+        userId, householdId,
         effectiveDate,
         annualCtc: body.annualCtc.toString(),
         baseSalary: body.baseSalary ? body.baseSalary.toString() : null,
@@ -527,7 +527,7 @@ salaryRoute.post('/revisions', zValidator('json', createRevisionSchema), async (
       .returning()
 
     // Trigger date-wise recalculation for all revisions in this salary source
-    await recalculateSourceRevisionsDateWise(body.salarySourceId, userId)
+    await recalculateSourceRevisionsDateWise(body.salarySourceId, householdId)
 
     const updatedRevision = await db.query.salaryRevisions.findFirst({
       where: eq(salaryRevisions.id, revision!.id),
@@ -545,12 +545,12 @@ salaryRoute.post('/revisions', zValidator('json', createRevisionSchema), async (
 
 // PATCH /v1/salary/revisions/:id - update a salary revision
 salaryRoute.patch('/revisions/:id', zValidator('json', updateRevisionSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const revisionId = c.req.param('id')
   const body = c.req.valid('json')
 
   const existing = await db.query.salaryRevisions.findFirst({
-    where: and(eq(salaryRevisions.id, revisionId), eq(salaryRevisions.userId, userId)),
+    where: and(eq(salaryRevisions.id, revisionId), eq(salaryRevisions.householdId, householdId)),
   })
 
   if (!existing) {
@@ -575,10 +575,10 @@ salaryRoute.patch('/revisions/:id', zValidator('json', updateRevisionSchema), as
   await db
     .update(salaryRevisions)
     .set(updateData)
-    .where(and(eq(salaryRevisions.id, revisionId), eq(salaryRevisions.userId, userId)))
+    .where(and(eq(salaryRevisions.id, revisionId), eq(salaryRevisions.householdId, householdId)))
 
   // Always re-chain all revisions date-wise
-  await recalculateSourceRevisionsDateWise(existing.salarySourceId, userId)
+  await recalculateSourceRevisionsDateWise(existing.salarySourceId, householdId)
 
   const reloaded = await db.query.salaryRevisions.findFirst({
     where: eq(salaryRevisions.id, revisionId),
@@ -589,11 +589,11 @@ salaryRoute.patch('/revisions/:id', zValidator('json', updateRevisionSchema), as
 
 // DELETE /v1/salary/revisions/:id - delete a revision
 salaryRoute.delete('/revisions/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const revisionId = c.req.param('id')
 
   const existing = await db.query.salaryRevisions.findFirst({
-    where: and(eq(salaryRevisions.id, revisionId), eq(salaryRevisions.userId, userId)),
+    where: and(eq(salaryRevisions.id, revisionId), eq(salaryRevisions.householdId, householdId)),
   })
 
   if (!existing) {
@@ -602,20 +602,20 @@ salaryRoute.delete('/revisions/:id', async (c) => {
 
   await db
     .delete(salaryRevisions)
-    .where(and(eq(salaryRevisions.id, revisionId), eq(salaryRevisions.userId, userId)))
+    .where(and(eq(salaryRevisions.id, revisionId), eq(salaryRevisions.householdId, householdId)))
 
   // Re-chain remaining revisions date-wise
-  await recalculateSourceRevisionsDateWise(existing.salarySourceId, userId)
+  await recalculateSourceRevisionsDateWise(existing.salarySourceId, householdId)
 
   return c.json({ success: true, data: null })
 })
 
 // GET /v1/salary/timeline - comprehensive compensation timeline across career
 salaryRoute.get('/timeline', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerIdParam = c.req.query('ownerId')
 
-  const conditions = [eq(salarySources.userId, userId)]
+  const conditions = [eq(salarySources.householdId, householdId)]
   if (ownerIdParam && ownerIdParam !== 'all') {
     conditions.push(eq(salarySources.ownerId, ownerIdParam))
   }

@@ -6,6 +6,7 @@ import { apiClient } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { AccountHolderPicker, useHouseholdPeople } from '@/components/accounts/AccountHolder'
 import {
   Dialog,
   DialogContent,
@@ -23,6 +24,8 @@ export interface EditableAccount {
   cardFirst4?: string | null
   cardLast4?: string | null
   hasPdfPassword?: boolean
+  /** Who holds it. Null for a joint account. */
+  ownerId?: string | null
 }
 
 interface EditAccountProps {
@@ -51,6 +54,8 @@ function EditAccountForm({ account, onClose, onSaved }: EditAccountProps & { acc
   const [editLast4, setEditLast4] = useState(account.cardLast4 ?? '')
   const [editPassword, setEditPassword] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
+  const [ownerId, setOwnerId] = useState(account.ownerId ?? null)
+  const people = useHouseholdPeople()
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -68,6 +73,9 @@ function EditAccountForm({ account, onClose, onSaved }: EditAccountProps & { acc
         cardKind: editKind.trim() || null,
         cardFirst4: editFirst4.trim() || null,
         cardLast4: editLast4.trim() || null,
+      }
+      if (ownerId !== (account.ownerId ?? null)) {
+        payload['ownerId'] = ownerId
       }
       if (editPassword.trim()) {
         payload['pdfPassword'] = editPassword.trim()
@@ -91,10 +99,11 @@ function EditAccountForm({ account, onClose, onSaved }: EditAccountProps & { acc
           <DialogHeader>
             <DialogTitle>Edit Account — {account?.accountName}</DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Update your account digits or statement password used for auto-import.
+              Update who holds this account, its digits or the statement password used for auto-import.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-4 pt-2">
+            <AccountHolderPicker people={people} value={ownerId} onChange={setOwnerId} />
             {account?.accountType === 'credit_card' && (
               <div className="space-y-1.5">
                 <Label htmlFor="edit-kind">Card Name / Variant</Label>

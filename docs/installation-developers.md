@@ -99,11 +99,9 @@ With SQLite, you do **not** need Docker or a running PostgreSQL instance. The sc
    > yes | pnpm --filter @wridhy/db exec drizzle-kit push
    > ```
 
-4. **Seed the Database:**
-   - **Basic System Seed** (standard categories, rules, and merchants):
-     ```bash
-     pnpm --filter @wridhy/db run db:seed
-     ```
+4. **Seed demo data (optional):**
+
+   Default categories and rules are added automatically to every new household.
    - **Rich Demo Dataset** (verified user, transactions, statements, Husband & Wife owners, net worth snapshots, salary progression, tax history):
      ```bash
      pnpm --filter @wridhy/db run db:seed-demo

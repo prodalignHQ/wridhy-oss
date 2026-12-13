@@ -4,12 +4,10 @@ import { financialYearIncomes, owners, salarySources, salaryRevisions } from '@w
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, desc, asc, isNull } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 
 export const incomeGrowthRoute = new Hono<{
-  Variables: {
-    userId: string
-  }
+  Variables: AuthVariables
 }>()
 
 incomeGrowthRoute.use('*', authMiddleware)
@@ -65,10 +63,10 @@ const createIncomeSchema = z.object({
 const updateIncomeSchema = createIncomeSchema.partial()
 
 incomeGrowthRoute.get('/', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerIdParam = c.req.query('ownerId')
 
-  const conditions = [eq(financialYearIncomes.userId, userId)]
+  const conditions = [eq(financialYearIncomes.householdId, householdId)]
   if (ownerIdParam && ownerIdParam !== 'all') {
     conditions.push(eq(financialYearIncomes.ownerId, ownerIdParam))
   }
@@ -176,6 +174,7 @@ incomeGrowthRoute.get('/', async (c) => {
 incomeGrowthRoute.post('/', zValidator('json', createIncomeSchema), async (c) => {
   try {
     const userId = c.get('userId')
+    const householdId = c.get('householdId')
     const body = c.req.valid('json')
 
     const normalizedFYName = normalizeFY(body.financialYear)
@@ -188,7 +187,7 @@ incomeGrowthRoute.post('/', zValidator('json', createIncomeSchema), async (c) =>
 
     const existing = await db.query.financialYearIncomes.findFirst({
       where: and(
-        eq(financialYearIncomes.userId, userId),
+        eq(financialYearIncomes.householdId, householdId),
         eq(financialYearIncomes.financialYear, normalizedFYName),
         ownerCondition
       ),
@@ -283,7 +282,7 @@ incomeGrowthRoute.post('/', zValidator('json', createIncomeSchema), async (c) =>
     const [record] = await db
       .insert(financialYearIncomes)
       .values({
-        userId,
+        userId, householdId,
         ownerId: body.ownerId ?? null,
         financialYear: normalizedFYName,
         grossIncome: body.grossIncome.toString(),
@@ -305,12 +304,12 @@ incomeGrowthRoute.post('/', zValidator('json', createIncomeSchema), async (c) =>
 })
 
 incomeGrowthRoute.patch('/:id', zValidator('json', updateIncomeSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const recordId = c.req.param('id')
   const body = c.req.valid('json')
 
   const existing = await db.query.financialYearIncomes.findFirst({
-    where: and(eq(financialYearIncomes.id, recordId), eq(financialYearIncomes.userId, userId)),
+    where: and(eq(financialYearIncomes.id, recordId), eq(financialYearIncomes.householdId, householdId)),
   })
 
   if (!existing) {
@@ -350,18 +349,18 @@ incomeGrowthRoute.patch('/:id', zValidator('json', updateIncomeSchema), async (c
   const [updated] = await db
     .update(financialYearIncomes)
     .set(updateData)
-    .where(and(eq(financialYearIncomes.id, recordId), eq(financialYearIncomes.userId, userId)))
+    .where(and(eq(financialYearIncomes.id, recordId), eq(financialYearIncomes.householdId, householdId)))
     .returning()
 
   return c.json({ success: true, data: updated })
 })
 
 incomeGrowthRoute.delete('/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const recordId = c.req.param('id')
 
   const existing = await db.query.financialYearIncomes.findFirst({
-    where: and(eq(financialYearIncomes.id, recordId), eq(financialYearIncomes.userId, userId)),
+    where: and(eq(financialYearIncomes.id, recordId), eq(financialYearIncomes.householdId, householdId)),
   })
 
   if (!existing) {
@@ -370,7 +369,7 @@ incomeGrowthRoute.delete('/:id', async (c) => {
 
   await db
     .delete(financialYearIncomes)
-    .where(and(eq(financialYearIncomes.id, recordId), eq(financialYearIncomes.userId, userId)))
+    .where(and(eq(financialYearIncomes.id, recordId), eq(financialYearIncomes.householdId, householdId)))
 
   return c.json({ success: true, data: null })
 })
@@ -386,7 +385,7 @@ incomeGrowthRoute.post(
     })
   ),
   async (c) => {
-    const userId = c.get('userId')
+    const householdId = c.get('householdId')
     const { financialYear, ownerId } = c.req.valid('json')
 
     const startYear = parseFYStartYear(financialYear)
@@ -404,7 +403,7 @@ incomeGrowthRoute.post(
     // Fetch salary sources for user
     const sources = await db.query.salarySources.findMany({
       where: and(
-        eq(salarySources.userId, userId),
+        eq(salarySources.householdId, householdId),
         ownerId ? eq(salarySources.ownerId, ownerId) : undefined
       ),
       with: {
@@ -509,7 +508,7 @@ incomeGrowthRoute.post(
     // Check if an income record already exists for this FY & owner
     const normalizedFY = normalizeFY(financialYear)
     const existingConditions = [
-      eq(financialYearIncomes.userId, userId),
+      eq(financialYearIncomes.householdId, householdId),
       eq(financialYearIncomes.financialYear, normalizedFY),
     ]
     if (ownerId) {
@@ -529,7 +528,7 @@ incomeGrowthRoute.post(
     if (!existingRecord && !ownerId) {
       existingRecord = await db.query.financialYearIncomes.findFirst({
         where: and(
-          eq(financialYearIncomes.userId, userId),
+          eq(financialYearIncomes.householdId, householdId),
           eq(financialYearIncomes.financialYear, normalizedFY)
         ),
         with: {
@@ -567,14 +566,14 @@ incomeGrowthRoute.post(
 
 // Direct endpoint to check if an FY already exists
 incomeGrowthRoute.get('/check-fy', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const fy = c.req.query('financialYear')
   const ownerId = c.req.query('ownerId')
   if (!fy) return c.json({ success: true, data: null })
 
   const normalizedFY = normalizeFY(fy)
   const conditions = [
-    eq(financialYearIncomes.userId, userId),
+    eq(financialYearIncomes.householdId, householdId),
     eq(financialYearIncomes.financialYear, normalizedFY),
   ]
   if (ownerId && ownerId !== 'all' && ownerId !== 'none') {

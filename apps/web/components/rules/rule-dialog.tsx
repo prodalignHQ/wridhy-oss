@@ -97,6 +97,8 @@ export function RuleDialog({
   const [formMatchType, setFormMatchType] = useState<string>('contains')
   const [formMatchValue, setFormMatchValue] = useState('')
   const [formCategoryId, setFormCategoryId] = useState('')
+  // Default rules start above the range offered for a household's own rules
+  const maxPriority = editingRule && editingRule.priority > 999 ? 9999 : 999
   const [formPriority, setFormPriority] = useState(100)
   const [preview, setPreview] = useState<PreviewResult | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -342,7 +344,7 @@ export function RuleDialog({
               <ListFilter className="w-4 h-4 text-muted-foreground shrink-0" />
               <span>
                 Priority: <strong className="font-semibold text-foreground">{formPriority}</strong>{' '}
-                <span>(custom rules override system rules)</span>
+                <span>(your rules run before default rules)</span>
               </span>
             </div>
 
@@ -361,15 +363,15 @@ export function RuleDialog({
                 sideOffset={4}
               >
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Rule Priority (1–999)</label>
+                  <label className="text-xs font-medium text-foreground">Rule Priority (1–{maxPriority})</label>
                   <Input
                     type="number"
                     min={1}
-                    max={999}
+                    max={maxPriority}
                     value={formPriority}
                     onChange={(e) => {
                       const parsed = parseInt(e.target.value, 10)
-                      setFormPriority(Number.isNaN(parsed) ? 100 : Math.min(999, Math.max(1, parsed)))
+                      setFormPriority(Number.isNaN(parsed) ? 100 : Math.min(maxPriority, Math.max(1, parsed)))
                     }}
                     className="h-8 bg-muted border-border text-xs font-mono"
                   />

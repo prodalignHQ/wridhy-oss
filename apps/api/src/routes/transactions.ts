@@ -10,10 +10,11 @@ import {
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, or, ilike, like, gte, lte, inArray, notInArray, desc, asc, sql, isNull } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
+import { findCategory, CATEGORY_NOT_FOUND } from '../lib/categories.js'
 
 export const transactionsRoute = new Hono<{
-  Variables: { userId: string }
+  Variables: AuthVariables
 }>()
 
 // What a transaction row needs on screen. The list and the update responses share
@@ -46,13 +47,13 @@ const listQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).default(50),
 })
 
-async function getUncategorizedCondition(userId: string) {
+async function getUncategorizedCondition(householdId: string) {
   const uncatCategories = await db
     .select({ id: categories.id })
     .from(categories)
     .where(
       and(
-        or(eq(categories.userId, userId), isNull(categories.userId)),
+        eq(categories.householdId, householdId),
         eq(sql`lower(${categories.name})`, 'uncategorized')
       )
     )
@@ -63,13 +64,13 @@ async function getUncategorizedCondition(userId: string) {
 }
 
 async function buildTransactionConditions(
-  userId: string,
+  householdId: string,
   filters: z.infer<typeof listQuerySchema>,
   uncatCondition?: ReturnType<typeof isNull> | ReturnType<typeof or>
 ) {
   const { accountId, startDate, endDate, categoryId, ownerId, type, nature, isOneTime, search } = filters
 
-  const conditions = [eq(transactions.userId, userId)]
+  const conditions = [eq(transactions.householdId, householdId)]
 
   if (accountId) conditions.push(eq(transactions.accountId, accountId))
   if (search) conditions.push((isSqlite ? like : ilike)(transactions.description, `%${search}%`))
@@ -82,7 +83,7 @@ async function buildTransactionConditions(
 
   if (categoryId && categoryId !== 'all') {
     if (categoryId === 'uncategorized') {
-      conditions.push(uncatCondition ?? (await getUncategorizedCondition(userId)))
+      conditions.push(uncatCondition ?? (await getUncategorizedCondition(householdId)))
     } else {
       conditions.push(eq(transactions.categoryId, categoryId))
     }
@@ -159,14 +160,14 @@ async function buildTransactionConditions(
 }
 
 transactionsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const query = c.req.valid('query')
   const { page, limit } = query
 
-  const uncatCondition = await getUncategorizedCondition(userId)
-  const { conditions } = await buildTransactionConditions(userId, query, uncatCondition)
+  const uncatCondition = await getUncategorizedCondition(householdId)
+  const { conditions } = await buildTransactionConditions(householdId, query, uncatCondition)
   const { conditions: uncatBaseConditions } = query.categoryId && query.categoryId !== 'all'
-    ? await buildTransactionConditions(userId, { ...query, categoryId: undefined }, uncatCondition)
+    ? await buildTransactionConditions(householdId, { ...query, categoryId: undefined }, uncatCondition)
     : { conditions }
 
   if (!conditions) {
@@ -248,14 +249,14 @@ transactionsRoute.patch(
   '/bulk/one-time',
   zValidator('json', bulkUpdateTxnOneTimeSchema),
   async (c) => {
-    const userId = c.get('userId')
+    const householdId = c.get('householdId')
     const { transactionIds, isOneTime } = c.req.valid('json')
     const uniqueTransactionIds = Array.from(new Set(transactionIds))
 
     const updated = await db
       .update(transactions)
       .set({ isOneTime, updatedAt: new Date() })
-      .where(and(eq(transactions.userId, userId), inArray(transactions.id, uniqueTransactionIds as string[])))
+      .where(and(eq(transactions.householdId, householdId), inArray(transactions.id, uniqueTransactionIds as string[])))
       .returning({ id: transactions.id })
 
     if (updated.length === 0) {
@@ -278,7 +279,7 @@ transactionsRoute.patch(
   '/bulk/category',
   zValidator('json', bulkUpdateTxnCategorySchema),
   async (c) => {
-    const userId = c.get('userId')
+    const householdId = c.get('householdId')
     const { transactionIds, categoryId } = c.req.valid('json')
     const uniqueTransactionIds = Array.from(new Set(transactionIds))
 
@@ -286,7 +287,7 @@ transactionsRoute.patch(
       const category = await db.query.categories.findFirst({
         where: and(
           eq(categories.id, categoryId),
-          or(eq(categories.userId, userId), isNull(categories.userId))
+          eq(categories.householdId, householdId)
         ),
       })
 
@@ -301,7 +302,7 @@ transactionsRoute.patch(
     const updated = await db
       .update(transactions)
       .set({ categoryId, updatedAt: new Date() })
-      .where(and(eq(transactions.userId, userId), inArray(transactions.id, uniqueTransactionIds as string[])))
+      .where(and(eq(transactions.householdId, householdId), inArray(transactions.id, uniqueTransactionIds as string[])))
       .returning({ id: transactions.id })
 
     if (updated.length === 0) {
@@ -324,13 +325,13 @@ transactionsRoute.patch(
   '/bulk/owners',
   zValidator('json', bulkUpdateTxnOwnersSchema),
   async (c) => {
-    const userId = c.get('userId')
+    const householdId = c.get('householdId')
     const { transactionIds, ownerIds } = c.req.valid('json')
     const uniqueTransactionIds = Array.from(new Set(transactionIds))
  
     // Verify all owners belong to this user
     const validOwners = await db.query.owners.findMany({
-      where: and(eq(owners.userId, userId), inArray(owners.id, ownerIds)),
+      where: and(eq(owners.householdId, householdId), inArray(owners.id, ownerIds)),
     })
  
     if (validOwners.length !== ownerIds.length) {
@@ -342,7 +343,7 @@ transactionsRoute.patch(
  
     // Fetch all transactions to ensure they belong to the user and to get their amounts
     const txns = await db.query.transactions.findMany({
-      where: and(eq(transactions.userId, userId), inArray(transactions.id, uniqueTransactionIds as string[])),
+      where: and(eq(transactions.householdId, householdId), inArray(transactions.id, uniqueTransactionIds as string[])),
     })
  
     if (txns.length === 0) {
@@ -359,7 +360,7 @@ transactionsRoute.patch(
       // 1. Delete all existing ownership records for these transactions
       await tx
         .delete(transactionOwners)
-        .where(inArray(transactionOwners.transactionId, uniqueTransactionIds as string[]))
+        .where(inArray(transactionOwners.transactionId, txns.map((t) => t.id)))
  
       // 2. Insert new ownership records for each transaction
       for (const txn of txns) {
@@ -387,14 +388,18 @@ transactionsRoute.patch(
 )
 
 transactionsRoute.patch('/:id', zValidator('json', updateTxnSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const txnId = c.req.param('id')
   const body = c.req.valid('json')
+
+  if (body.categoryId && !(await findCategory(householdId, body.categoryId))) {
+    return c.json(CATEGORY_NOT_FOUND, 400)
+  }
 
   const [updated] = await db
     .update(transactions)
     .set({ ...body, updatedAt: new Date() })
-    .where(and(eq(transactions.id, txnId), eq(transactions.userId, userId)))
+    .where(and(eq(transactions.id, txnId), eq(transactions.householdId, householdId)))
     .returning()
 
   if (!updated) {
@@ -419,13 +424,13 @@ const assignOwnersSchema = z.object({
 })
 
 transactionsRoute.put('/:id/owners', zValidator('json', assignOwnersSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const txnId = c.req.param('id')
   const { ownerIds } = c.req.valid('json')
 
   // Fetch the transaction (must belong to user)
   const txn = await db.query.transactions.findFirst({
-    where: and(eq(transactions.id, txnId), eq(transactions.userId, userId)),
+    where: and(eq(transactions.id, txnId), eq(transactions.householdId, householdId)),
   })
 
   if (!txn) {
@@ -437,7 +442,7 @@ transactionsRoute.put('/:id/owners', zValidator('json', assignOwnersSchema), asy
 
   // Verify all owners belong to this user
   const validOwners = await db.query.owners.findMany({
-    where: and(eq(owners.userId, userId), inArray(owners.id, ownerIds)),
+    where: and(eq(owners.householdId, householdId), inArray(owners.id, ownerIds)),
   })
 
   if (validOwners.length !== ownerIds.length) {
@@ -480,10 +485,10 @@ transactionsRoute.put('/:id/owners', zValidator('json', assignOwnersSchema), asy
 // ─── GET /v1/transactions/export ─────────────────────────────────────────────
 
 transactionsRoute.get('/export', zValidator('query', listQuerySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const query = c.req.valid('query')
 
-  const { conditions } = await buildTransactionConditions(userId, query)
+  const { conditions } = await buildTransactionConditions(householdId, query)
 
   const header = 'Date,Description,Amount,Type,Category,Comment\n'
 

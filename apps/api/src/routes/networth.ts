@@ -10,11 +10,11 @@ import {
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, desc, asc, sum, or, isNull, inArray } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { resolveAssetTag } from '@wridhy/utils'
 
 export const networthRoute = new Hono<{
-  Variables: { userId: string }
+  Variables: AuthVariables
 }>()
 
 networthRoute.use('*', authMiddleware)
@@ -90,12 +90,12 @@ function parseOwnerIds(rawOwnerId?: string, rawOwnerIds?: string): string[] | nu
   return null
 }
 
-function buildOwnerWhereClause(userId: string, ownerIds: string[] | null, defaultOwnerId?: string) {
+function buildOwnerWhereClause(householdId: string, ownerIds: string[] | null, defaultOwnerId?: string) {
   if (!ownerIds || ownerIds.length === 0) {
     return {
-      assetWhere: eq(assets.userId, userId),
-      liabilityWhere: eq(liabilities.userId, userId),
-      snapshotWhere: eq(netWorthSnapshots.userId, userId),
+      assetWhere: eq(assets.householdId, householdId),
+      liabilityWhere: eq(liabilities.householdId, householdId),
+      snapshotWhere: eq(netWorthSnapshots.householdId, householdId),
     }
   }
 
@@ -105,46 +105,46 @@ function buildOwnerWhereClause(userId: string, ownerIds: string[] | null, defaul
     const singleId = ownerIds[0]
     if (defaultOwnerId && singleId === defaultOwnerId) {
       return {
-        assetWhere: and(eq(assets.userId, userId), or(eq(assets.ownerId, singleId), isNull(assets.ownerId))),
-        liabilityWhere: and(eq(liabilities.userId, userId), or(eq(liabilities.ownerId, singleId), isNull(liabilities.ownerId))),
-        snapshotWhere: and(eq(netWorthSnapshots.userId, userId), or(eq(netWorthSnapshots.ownerId, singleId), isNull(netWorthSnapshots.ownerId))),
+        assetWhere: and(eq(assets.householdId, householdId), or(eq(assets.ownerId, singleId), isNull(assets.ownerId))),
+        liabilityWhere: and(eq(liabilities.householdId, householdId), or(eq(liabilities.ownerId, singleId), isNull(liabilities.ownerId))),
+        snapshotWhere: and(eq(netWorthSnapshots.householdId, householdId), or(eq(netWorthSnapshots.ownerId, singleId), isNull(netWorthSnapshots.ownerId))),
       }
     } else {
       return {
-        assetWhere: and(eq(assets.userId, userId), eq(assets.ownerId, singleId)),
-        liabilityWhere: and(eq(liabilities.userId, userId), eq(liabilities.ownerId, singleId)),
-        snapshotWhere: and(eq(netWorthSnapshots.userId, userId), eq(netWorthSnapshots.ownerId, singleId)),
+        assetWhere: and(eq(assets.householdId, householdId), eq(assets.ownerId, singleId)),
+        liabilityWhere: and(eq(liabilities.householdId, householdId), eq(liabilities.ownerId, singleId)),
+        snapshotWhere: and(eq(netWorthSnapshots.householdId, householdId), eq(netWorthSnapshots.ownerId, singleId)),
       }
     }
   }
 
   if (hasDefault) {
     return {
-      assetWhere: and(eq(assets.userId, userId), or(inArray(assets.ownerId, ownerIds), isNull(assets.ownerId))),
-      liabilityWhere: and(eq(liabilities.userId, userId), or(inArray(liabilities.ownerId, ownerIds), isNull(liabilities.ownerId))),
-      snapshotWhere: and(eq(netWorthSnapshots.userId, userId), or(inArray(netWorthSnapshots.ownerId, ownerIds), isNull(netWorthSnapshots.ownerId))),
+      assetWhere: and(eq(assets.householdId, householdId), or(inArray(assets.ownerId, ownerIds), isNull(assets.ownerId))),
+      liabilityWhere: and(eq(liabilities.householdId, householdId), or(inArray(liabilities.ownerId, ownerIds), isNull(liabilities.ownerId))),
+      snapshotWhere: and(eq(netWorthSnapshots.householdId, householdId), or(inArray(netWorthSnapshots.ownerId, ownerIds), isNull(netWorthSnapshots.ownerId))),
     }
   } else {
     return {
-      assetWhere: and(eq(assets.userId, userId), inArray(assets.ownerId, ownerIds)),
-      liabilityWhere: and(eq(liabilities.userId, userId), inArray(liabilities.ownerId, ownerIds)),
-      snapshotWhere: and(eq(netWorthSnapshots.userId, userId), inArray(netWorthSnapshots.ownerId, ownerIds)),
+      assetWhere: and(eq(assets.householdId, householdId), inArray(assets.ownerId, ownerIds)),
+      liabilityWhere: and(eq(liabilities.householdId, householdId), inArray(liabilities.ownerId, ownerIds)),
+      snapshotWhere: and(eq(netWorthSnapshots.householdId, householdId), inArray(netWorthSnapshots.ownerId, ownerIds)),
     }
   }
 }
 
 // ─── Helper: compute live net worth ──────────────────────────────────────────
 
-async function computeLiveNetWorth(userId: string, rawOwnerIds?: string[] | string | null) {
+async function computeLiveNetWorth(householdId: string, rawOwnerIds?: string[] | string | null) {
   const ownerIds = Array.isArray(rawOwnerIds)
     ? rawOwnerIds
     : (rawOwnerIds && rawOwnerIds !== 'all' ? [rawOwnerIds] : null)
 
   const defaultOwner = await db.query.owners.findFirst({
-    where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
+    where: and(eq(owners.householdId, householdId), eq(owners.isDefault, true))
   })
 
-  const { assetWhere, liabilityWhere } = buildOwnerWhereClause(userId, ownerIds, defaultOwner?.id)
+  const { assetWhere, liabilityWhere } = buildOwnerWhereClause(householdId, ownerIds, defaultOwner?.id)
 
   const userAssets = await db.query.assets.findMany({
     where: assetWhere,
@@ -173,24 +173,24 @@ async function computeLiveNetWorth(userId: string, rawOwnerIds?: string[] | stri
 // ─── GET /v1/networth — live net worth ────────────────────────────────────────
 
 networthRoute.get('/', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerIds = parseOwnerIds(c.req.query('ownerId'), c.req.query('ownerIds'))
-  const data = await computeLiveNetWorth(userId, ownerIds)
+  const data = await computeLiveNetWorth(householdId, ownerIds)
   return c.json({ success: true, data })
 })
 
 // ─── GET /v1/networth/history ────────────────────────────────────────────────
 
 networthRoute.get('/history', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerIds = parseOwnerIds(c.req.query('ownerId'), c.req.query('ownerIds'))
 
   let snapshots
   if (ownerIds && ownerIds.length > 0) {
     const defaultOwner = await db.query.owners.findFirst({
-      where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
+      where: and(eq(owners.householdId, householdId), eq(owners.isDefault, true))
     })
-    const { snapshotWhere } = buildOwnerWhereClause(userId, ownerIds, defaultOwner?.id)
+    const { snapshotWhere } = buildOwnerWhereClause(householdId, ownerIds, defaultOwner?.id)
 
     snapshots = await db.query.netWorthSnapshots.findMany({
       where: snapshotWhere,
@@ -202,7 +202,7 @@ networthRoute.get('/history', async (c) => {
   } else {
     // Return all snapshots with their owner relations
     snapshots = await db.query.netWorthSnapshots.findMany({
-      where: eq(netWorthSnapshots.userId, userId),
+      where: eq(netWorthSnapshots.householdId, householdId),
       with: {
         owner: true,
       },
@@ -216,17 +216,15 @@ networthRoute.get('/history', async (c) => {
 
 networthRoute.post('/snapshot', async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const body = await c.req.json().catch(() => ({}))
   let ownerId = body.ownerId || c.req.query('ownerId')
   if (!ownerId) {
-    const defaultOwner = await db.query.owners.findFirst({
-      where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
-    })
-    ownerId = defaultOwner?.id
+    ownerId = c.get('memberOwnerId')
   }
 
   const { totalAssets, totalLiabilities, netWorth, assets: userAssets, liabilities: userLiabilities } =
-    await computeLiveNetWorth(userId, ownerId)
+    await computeLiveNetWorth(householdId, ownerId)
 
   // Snapshot date = start of specified day or current day
   const now = new Date()
@@ -256,7 +254,7 @@ networthRoute.post('/snapshot', async (c) => {
   // Upsert — if snapshot for this month already exists for this owner, replace it
   const existing = await db.query.netWorthSnapshots.findFirst({
     where: and(
-      eq(netWorthSnapshots.userId, userId),
+      eq(netWorthSnapshots.householdId, householdId),
       eq(netWorthSnapshots.ownerId, ownerId),
       eq(netWorthSnapshots.snapshotDate, snapshotDate)
     ),
@@ -279,7 +277,7 @@ networthRoute.post('/snapshot', async (c) => {
     ;[snapshot] = await db
       .insert(netWorthSnapshots)
       .values({
-        userId,
+        userId, householdId,
         ownerId,
         snapshotDate,
         totalAssets: totalAssets.toFixed(2),
@@ -293,7 +291,7 @@ networthRoute.post('/snapshot', async (c) => {
 
   // Auto-clear draft after successful snapshot
   await db.delete(netWorthDrafts).where(
-    and(eq(netWorthDrafts.userId, userId), eq(netWorthDrafts.ownerId, ownerId))
+    and(eq(netWorthDrafts.householdId, householdId), eq(netWorthDrafts.ownerId, ownerId))
   )
 
   return c.json({ success: true, data: snapshot }, existing ? 200 : 201)
@@ -303,12 +301,13 @@ networthRoute.post('/snapshot', async (c) => {
 
 networthRoute.post('/snapshot/:id/copy', async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const snapshotId = c.req.param('id')
   const body = await c.req.json().catch(() => ({}))
   const { adjustedAssets, adjustedLiabilities } = body
 
   const snapshot = await db.query.netWorthSnapshots.findFirst({
-    where: and(eq(netWorthSnapshots.id, snapshotId), eq(netWorthSnapshots.userId, userId)),
+    where: and(eq(netWorthSnapshots.id, snapshotId), eq(netWorthSnapshots.householdId, householdId)),
   })
 
   if (!snapshot) {
@@ -322,7 +321,7 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
   let deleteLiabilityWhereClause
   
   const defaultOwner = await db.query.owners.findFirst({
-    where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
+    where: and(eq(owners.householdId, householdId), eq(owners.isDefault, true))
   })
   
   if (!defaultOwner) {
@@ -331,16 +330,16 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
   
   if (ownerId) {
     if (ownerId === defaultOwner.id) {
-      deleteAssetWhereClause = and(eq(assets.userId, userId), or(eq(assets.ownerId, ownerId), isNull(assets.ownerId)))
-      deleteLiabilityWhereClause = and(eq(liabilities.userId, userId), or(eq(liabilities.ownerId, ownerId), isNull(liabilities.ownerId)))
+      deleteAssetWhereClause = and(eq(assets.householdId, householdId), or(eq(assets.ownerId, ownerId), isNull(assets.ownerId)))
+      deleteLiabilityWhereClause = and(eq(liabilities.householdId, householdId), or(eq(liabilities.ownerId, ownerId), isNull(liabilities.ownerId)))
     } else {
-      deleteAssetWhereClause = and(eq(assets.userId, userId), eq(assets.ownerId, ownerId))
-      deleteLiabilityWhereClause = and(eq(liabilities.userId, userId), eq(liabilities.ownerId, ownerId))
+      deleteAssetWhereClause = and(eq(assets.householdId, householdId), eq(assets.ownerId, ownerId))
+      deleteLiabilityWhereClause = and(eq(liabilities.householdId, householdId), eq(liabilities.ownerId, ownerId))
     }
   } else {
     const targetOwnerId = defaultOwner.id
-    deleteAssetWhereClause = and(eq(assets.userId, userId), or(eq(assets.ownerId, targetOwnerId), isNull(assets.ownerId)))
-    deleteLiabilityWhereClause = and(eq(liabilities.userId, userId), or(eq(liabilities.ownerId, targetOwnerId), isNull(liabilities.ownerId)))
+    deleteAssetWhereClause = and(eq(assets.householdId, householdId), or(eq(assets.ownerId, targetOwnerId), isNull(assets.ownerId)))
+    deleteLiabilityWhereClause = and(eq(liabilities.householdId, householdId), or(eq(liabilities.ownerId, targetOwnerId), isNull(liabilities.ownerId)))
   }
 
   await db.delete(assets).where(deleteAssetWhereClause)
@@ -352,7 +351,7 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
 
   if (adjustedAssets && adjustedAssets.length > 0) {
     const assetValues = adjustedAssets.map((a: any) => ({
-      userId,
+      userId, householdId,
       ownerId: targetOwnerId,
       name: a.name,
       type: a.type as any,
@@ -365,7 +364,7 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
     await db.insert(assets).values(assetValues)
   } else if (snapshot.assetBreakdown && snapshot.assetBreakdown.length > 0) {
     const assetValues = snapshot.assetBreakdown.map((a) => ({
-      userId,
+      userId, householdId,
       ownerId: targetOwnerId,
       name: a.name,
       type: a.type as any,
@@ -380,7 +379,7 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
 
   if (adjustedLiabilities && adjustedLiabilities.length > 0) {
     const liabilityValues = adjustedLiabilities.map((l: any) => ({
-      userId,
+      userId, householdId,
       ownerId: targetOwnerId,
       name: l.name,
       type: l.type as any,
@@ -392,7 +391,7 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
     await db.insert(liabilities).values(liabilityValues)
   } else if (snapshot.liabilityBreakdown && snapshot.liabilityBreakdown.length > 0) {
     const liabilityValues = snapshot.liabilityBreakdown.map((l) => ({
-      userId,
+      userId, householdId,
       ownerId: targetOwnerId,
       name: l.name,
       type: l.type as any,
@@ -404,19 +403,19 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
     await db.insert(liabilities).values(liabilityValues)
   }
 
-  const data = await computeLiveNetWorth(userId, targetOwnerId)
+  const data = await computeLiveNetWorth(householdId, targetOwnerId)
   return c.json({ success: true, data })
 })
 
 // ─── DELETE /v1/networth/snapshot/:id — delete past snapshot ──────────────────
 
 networthRoute.delete('/snapshot/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const snapshotId = c.req.param('id')
 
   const [snapshot] = await db
     .delete(netWorthSnapshots)
-    .where(and(eq(netWorthSnapshots.id, snapshotId), eq(netWorthSnapshots.userId, userId)))
+    .where(and(eq(netWorthSnapshots.id, snapshotId), eq(netWorthSnapshots.householdId, householdId)))
     .returning()
 
   if (!snapshot) {
@@ -429,19 +428,13 @@ networthRoute.delete('/snapshot/:id', async (c) => {
 // ─── GET /v1/networth/draft ───────────────────────────────────────────────────
 
 networthRoute.get('/draft', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   let ownerId = c.req.query('ownerId')
   if (!ownerId) {
-    const defaultOwner = await db.query.owners.findFirst({
-      where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
-    })
-    ownerId = defaultOwner?.id
-  }
-  if (!ownerId) {
-    return c.json({ success: false, error: { message: 'Owner ID not found' } }, 400)
+    ownerId = c.get('memberOwnerId')
   }
   const draft = await db.query.netWorthDrafts.findFirst({
-    where: and(eq(netWorthDrafts.userId, userId), eq(netWorthDrafts.ownerId, ownerId)),
+    where: and(eq(netWorthDrafts.householdId, householdId), eq(netWorthDrafts.ownerId, ownerId)),
   })
   return c.json({ success: true, data: draft ?? null })
 })
@@ -450,20 +443,15 @@ networthRoute.get('/draft', async (c) => {
 
 networthRoute.put('/draft', zValidator('json', draftSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const body = c.req.valid('json')
   let ownerId = c.req.query('ownerId')
   if (!ownerId) {
-    const defaultOwner = await db.query.owners.findFirst({
-      where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
-    })
-    ownerId = defaultOwner?.id
-  }
-  if (!ownerId) {
-    return c.json({ success: false, error: { message: 'Owner ID not found' } }, 400)
+    ownerId = c.get('memberOwnerId')
   }
 
   // Get current live state if no breakdown provided
-  const { assets: userAssets, liabilities: userLiabilities } = await computeLiveNetWorth(userId, ownerId)
+  const { assets: userAssets, liabilities: userLiabilities } = await computeLiveNetWorth(householdId, ownerId)
 
   const assetBreakdown =
     body.assetBreakdown ??
@@ -501,7 +489,7 @@ networthRoute.put('/draft', zValidator('json', draftSchema), async (c) => {
 
   // Upsert draft (unique on ownerId)
   const existing = await db.query.netWorthDrafts.findFirst({
-    where: and(eq(netWorthDrafts.userId, userId), eq(netWorthDrafts.ownerId, ownerId)),
+    where: and(eq(netWorthDrafts.householdId, householdId), eq(netWorthDrafts.ownerId, ownerId)),
   })
 
   let draft
@@ -509,12 +497,12 @@ networthRoute.put('/draft', zValidator('json', draftSchema), async (c) => {
     ;[draft] = await db
       .update(netWorthDrafts)
       .set({ assetBreakdown: cleanAssetBreakdown, liabilityBreakdown: cleanLiabilityBreakdown, savedAt: new Date() })
-      .where(and(eq(netWorthDrafts.userId, userId), eq(netWorthDrafts.ownerId, ownerId)))
+      .where(and(eq(netWorthDrafts.householdId, householdId), eq(netWorthDrafts.ownerId, ownerId)))
       .returning()
   } else {
     ;[draft] = await db
       .insert(netWorthDrafts)
-      .values({ userId, ownerId, assetBreakdown: cleanAssetBreakdown, liabilityBreakdown: cleanLiabilityBreakdown })
+      .values({ userId, householdId, ownerId, assetBreakdown: cleanAssetBreakdown, liabilityBreakdown: cleanLiabilityBreakdown })
       .returning()
   }
 
@@ -524,19 +512,13 @@ networthRoute.put('/draft', zValidator('json', draftSchema), async (c) => {
 // ─── DELETE /v1/networth/draft ────────────────────────────────────────────────
 
 networthRoute.delete('/draft', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   let ownerId = c.req.query('ownerId')
   if (!ownerId) {
-    const defaultOwner = await db.query.owners.findFirst({
-      where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
-    })
-    ownerId = defaultOwner?.id
-  }
-  if (!ownerId) {
-    return c.json({ success: false, error: { message: 'Owner ID not found' } }, 400)
+    ownerId = c.get('memberOwnerId')
   }
   await db.delete(netWorthDrafts).where(
-    and(eq(netWorthDrafts.userId, userId), eq(netWorthDrafts.ownerId, ownerId))
+    and(eq(netWorthDrafts.householdId, householdId), eq(netWorthDrafts.ownerId, ownerId))
   )
   return c.json({ success: true, data: null })
 })
@@ -544,12 +526,12 @@ networthRoute.delete('/draft', async (c) => {
 // ─── ASSETS CRUD ──────────────────────────────────────────────────────────────
 
 networthRoute.get('/assets', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerIds = parseOwnerIds(c.req.query('ownerId'), c.req.query('ownerIds'))
   const defaultOwner = await db.query.owners.findFirst({
-    where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
+    where: and(eq(owners.householdId, householdId), eq(owners.isDefault, true))
   })
-  const { assetWhere } = buildOwnerWhereClause(userId, ownerIds, defaultOwner?.id)
+  const { assetWhere } = buildOwnerWhereClause(householdId, ownerIds, defaultOwner?.id)
 
   const data = await db.query.assets.findMany({
     where: assetWhere,
@@ -560,6 +542,7 @@ networthRoute.get('/assets', async (c) => {
 
 networthRoute.post('/assets', zValidator('json', insertAssetSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const body = c.req.valid('json')
 
   const tag = resolveAssetTag(body.type, body.metadata, body.equityDebtTag)
@@ -567,7 +550,7 @@ networthRoute.post('/assets', zValidator('json', insertAssetSchema), async (c) =
   const [asset] = await db
     .insert(assets)
     .values({
-      userId,
+      userId, householdId,
       ownerId: body.ownerId,
       name: body.name,
       type: body.type,
@@ -583,7 +566,7 @@ networthRoute.post('/assets', zValidator('json', insertAssetSchema), async (c) =
 })
 
 networthRoute.patch('/assets/:id', zValidator('json', updateAssetSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const assetId = c.req.param('id')
   const body = c.req.valid('json')
 
@@ -600,7 +583,7 @@ networthRoute.patch('/assets/:id', zValidator('json', updateAssetSchema), async 
   const [asset] = await db
     .update(assets)
     .set(updateData)
-    .where(and(eq(assets.id, assetId), eq(assets.userId, userId)))
+    .where(and(eq(assets.id, assetId), eq(assets.householdId, householdId)))
     .returning()
 
   if (!asset) {
@@ -611,12 +594,12 @@ networthRoute.patch('/assets/:id', zValidator('json', updateAssetSchema), async 
 })
 
 networthRoute.delete('/assets/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const assetId = c.req.param('id')
 
   const [asset] = await db
     .delete(assets)
-    .where(and(eq(assets.id, assetId), eq(assets.userId, userId)))
+    .where(and(eq(assets.id, assetId), eq(assets.householdId, householdId)))
     .returning()
 
   if (!asset) {
@@ -629,12 +612,12 @@ networthRoute.delete('/assets/:id', async (c) => {
 // ─── LIABILITIES CRUD ─────────────────────────────────────────────────────────
 
 networthRoute.get('/liabilities', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerIds = parseOwnerIds(c.req.query('ownerId'), c.req.query('ownerIds'))
   const defaultOwner = await db.query.owners.findFirst({
-    where: and(eq(owners.userId, userId), eq(owners.isDefault, true))
+    where: and(eq(owners.householdId, householdId), eq(owners.isDefault, true))
   })
-  const { liabilityWhere } = buildOwnerWhereClause(userId, ownerIds, defaultOwner?.id)
+  const { liabilityWhere } = buildOwnerWhereClause(householdId, ownerIds, defaultOwner?.id)
 
   const data = await db.query.liabilities.findMany({
     where: liabilityWhere,
@@ -645,12 +628,13 @@ networthRoute.get('/liabilities', async (c) => {
 
 networthRoute.post('/liabilities', zValidator('json', insertLiabilitySchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const body = c.req.valid('json')
 
   const [liability] = await db
     .insert(liabilities)
     .values({
-      userId,
+      userId, householdId,
       ownerId: body.ownerId,
       name: body.name,
       type: body.type,
@@ -665,7 +649,7 @@ networthRoute.post('/liabilities', zValidator('json', insertLiabilitySchema), as
 })
 
 networthRoute.patch('/liabilities/:id', zValidator('json', updateLiabilitySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const liabilityId = c.req.param('id')
   const body = c.req.valid('json')
 
@@ -680,7 +664,7 @@ networthRoute.patch('/liabilities/:id', zValidator('json', updateLiabilitySchema
   const [liability] = await db
     .update(liabilities)
     .set(updateData)
-    .where(and(eq(liabilities.id, liabilityId), eq(liabilities.userId, userId)))
+    .where(and(eq(liabilities.id, liabilityId), eq(liabilities.householdId, householdId)))
     .returning()
 
   if (!liability) {
@@ -694,12 +678,12 @@ networthRoute.patch('/liabilities/:id', zValidator('json', updateLiabilitySchema
 })
 
 networthRoute.delete('/liabilities/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const liabilityId = c.req.param('id')
 
   const [liability] = await db
     .delete(liabilities)
-    .where(and(eq(liabilities.id, liabilityId), eq(liabilities.userId, userId)))
+    .where(and(eq(liabilities.id, liabilityId), eq(liabilities.householdId, householdId)))
     .returning()
 
   if (!liability) {

@@ -47,6 +47,10 @@ interface Owner {
   notes: string | null
   color: string
   isDefault: boolean
+  isCurrentUser: boolean
+  /** Has their own login in this household */
+  isMember: boolean
+  role: 'admin' | 'member' | null
   linkedUserId?: string | null
   gmailSyncShared?: boolean
   linkedUser?: { id: string; name: string; email: string } | null
@@ -82,6 +86,7 @@ export function HouseholdTab() {
   const [loading, setLoading] = useState(true)
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [ownerToDelete, setOwnerToDelete] = useState<Owner | null>(null)
+  const [ownerToUnlink, setOwnerToUnlink] = useState<Owner | null>(null)
   const [ownerToEdit, setOwnerToEdit] = useState<Owner | null>(null)
   const [editName, setEditName] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
@@ -138,9 +143,8 @@ export function HouseholdTab() {
         body: JSON.stringify({ token: pendingInvite.token, shareGmailSync }),
       })
       clearPendingHouseholdInvite()
-      setPendingInvite(null)
-      toast.success('Household profile linked!')
-      fetchOwners()
+      // Every page now shows the shared household, so start from a fresh load
+      window.location.assign('/dashboard?profile=household')
     } catch (err: any) {
       toast.error(err?.message || 'Failed to accept invite')
     } finally {
@@ -244,6 +248,27 @@ export function HouseholdTab() {
     }
   }
 
+  const onUnlinkConfirm = async () => {
+    if (!ownerToUnlink) return
+    const leaving = ownerToUnlink.isCurrentUser
+    try {
+      await apiClient.fetch(`/v1/owners/${ownerToUnlink.id}/membership`, { method: 'DELETE' })
+      if (leaving) {
+        window.location.assign('/dashboard?profile=household')
+        return
+      }
+      toast.success('Access removed')
+      fetchOwners()
+    } catch (err: any) {
+      toast.error(err.message || (leaving ? 'Failed to leave the household' : 'Failed to remove access'))
+    } finally {
+      setOwnerToUnlink(null)
+    }
+  }
+
+  const isAdmin = owners.some((o) => o.isCurrentUser && o.role === 'admin')
+  const memberCount = owners.filter((o) => o.isMember).length
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground py-8">
@@ -259,7 +284,7 @@ export function HouseholdTab() {
         <div>
           <h2 className="font-bold text-xl text-foreground">Household</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Manage people and linked profiles for splitting transactions and sharing statements.
+            Members with their own login share all of this household's data.
           </p>
         </div>
         <Button size="sm" onClick={() => setIsAddOpen(true)} className="gap-1.5 shrink-0">
@@ -277,8 +302,9 @@ export function HouseholdTab() {
             <div className="min-w-0 flex-1">
               <h3 className="text-sm font-semibold text-foreground">Pending Household Invitation</h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {pendingInvite.details.inviterName} ({pendingInvite.details.inviterEmail}) invited you to link as{' '}
-                <strong className="text-foreground">{pendingInvite.details.ownerName}</strong>.
+                {pendingInvite.details.inviterName} ({pendingInvite.details.inviterEmail}) invited you to join their
+                household as <strong className="text-foreground">{pendingInvite.details.ownerName}</strong>. You will both
+                see and be able to edit all of its accounts, transactions, invoices, net worth, salary and income.
               </p>
             </div>
           </div>
@@ -313,7 +339,7 @@ export function HouseholdTab() {
             key={owner.id}
             className="relative group bg-card border-border rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-primary/30"
           >
-            {!owner.isDefault && (
+            {!owner.isDefault && !owner.isMember && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -328,7 +354,7 @@ export function HouseholdTab() {
               </Button>
             )}
 
-            {owner.isDefault && (
+            {owner.isCurrentUser && (
               <div className="absolute top-2 right-2 flex items-center gap-0.5">
                 <Button
                   variant="ghost"
@@ -348,7 +374,7 @@ export function HouseholdTab() {
                     <TooltipTrigger className="h-7 w-7 flex items-center justify-center text-muted-foreground/40 cursor-default">
                       <Lock size={13} />
                     </TooltipTrigger>
-                    <TooltipContent side="top">This is you (Default)</TooltipContent>
+                    <TooltipContent side="top">This is you</TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               </div>
@@ -364,7 +390,7 @@ export function HouseholdTab() {
             </div>
 
             <div className="w-full">
-              {owner.isDefault ? (
+              {owner.isCurrentUser ? (
                 <button
                   type="button"
                   onClick={() => handleOpenEdit(owner)}
@@ -385,33 +411,63 @@ export function HouseholdTab() {
                 </p>
               )}
 
-              {!owner.isDefault && (
-                <div className="mt-3 pt-2.5 border-t border-border/60 w-full flex flex-col items-center gap-1.5">
-                  {owner.linkedUser ? (
-                    <>
-                      <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
-                        Linked · {owner.linkedUser.name}
-                      </Badge>
-                      {owner.gmailSyncShared && owner.hasGmailConnected && (
-                        <span className="inline-flex items-center gap-1 text-2xs text-primary">
-                          <Mail className="h-3 w-3" /> Gmail Sync Shared
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleGenerateInvite(owner)}
-                      className="h-7 text-2xs gap-1.5"
-                    >
-                      <Link2 className="h-3 w-3" />
-                      Link Profile
-                    </Button>
-                  )}
-                </div>
-              )}
+              <div className="mt-3 pt-2.5 border-t border-border/60 w-full flex flex-col items-center gap-1.5">
+                {owner.linkedUser ? (
+                  <>
+                    <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                      {owner.isCurrentUser
+                        ? 'You'
+                        : owner.isMember
+                          ? `Member · ${owner.linkedUser.name}`
+                          : `Gmail only · ${owner.linkedUser.name}`}
+                    </Badge>
+                    {owner.gmailSyncShared && owner.hasGmailConnected && (
+                      <span className="inline-flex items-center gap-1 text-2xs text-primary">
+                        <Mail className="h-3 w-3" /> Gmail Sync Shared
+                      </span>
+                    )}
+                  </>
+                ) : null}
+
+                {!owner.isMember && isAdmin && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleGenerateInvite(owner)}
+                    className="h-7 text-2xs gap-1.5"
+                  >
+                    <Link2 className="h-3 w-3" />
+                    Link Profile
+                  </Button>
+                )}
+                {!owner.isMember && !isAdmin && !owner.linkedUser && (
+                  <span className="text-2xs text-muted-foreground">No login</span>
+                )}
+
+                {owner.isCurrentUser && memberCount > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setOwnerToUnlink(owner)}
+                    className="h-7 text-2xs text-muted-foreground hover:text-rose-500"
+                  >
+                    Leave household
+                  </Button>
+                )}
+                {!owner.isCurrentUser && owner.linkedUser && isAdmin && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setOwnerToUnlink(owner)}
+                    className="h-7 text-2xs text-muted-foreground hover:text-rose-500"
+                  >
+                    Remove access
+                  </Button>
+                )}
+              </div>
             </div>
           </Card>
         ))}
@@ -468,7 +524,7 @@ export function HouseholdTab() {
           <DialogHeader>
             <DialogTitle>Link {inviteDialog?.ownerName} to a Profile</DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Share this link with {inviteDialog?.ownerName}. They can sign in or create their own account, connect their Gmail (opt-in), and allow household statement sync.
+              Send this link to {inviteDialog?.ownerName} only. Whoever accepts it can see and edit everything in your household: accounts, transactions, invoices, net worth, salary and income. It works once and expires in 7 days.
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-2 pt-2">
@@ -533,13 +589,37 @@ export function HouseholdTab() {
         </DialogContent>
       </Dialog>
 
+      {/* Leave / Remove Access Confirmation */}
+      <AlertDialog open={!!ownerToUnlink} onOpenChange={() => setOwnerToUnlink(null)}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {ownerToUnlink?.isCurrentUser ? 'Leave this household?' : `Remove ${ownerToUnlink?.name}'s access?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              {ownerToUnlink?.isCurrentUser
+                ? 'You will start over with an empty household. Everything here, including what you added, stays with the other members.'
+                : ownerToUnlink?.isMember
+                  ? 'They will no longer see this household. Everything they added stays here, and they start over with an empty household.'
+                  : 'They will no longer be linked, and their Gmail will not be scanned for this household.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-muted text-foreground hover:bg-secondary hover:text-white border-border">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={onUnlinkConfirm} className="bg-rose-500 hover:bg-rose-600 text-white">
+              {ownerToUnlink?.isCurrentUser ? 'Leave Household' : 'Remove Access'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Delete Confirmation */}
       <AlertDialog open={!!ownerToDelete} onOpenChange={() => setOwnerToDelete(null)}>
         <AlertDialogContent className="bg-card border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {ownerToDelete?.name}?</AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground">
-              This will remove them from your household. Any transactions previously assigned to them will be reassigned to you ({owners.find((o) => o.isDefault)?.name || 'Self'}).
+              This will remove them from your household. Any transactions previously assigned to them will be reassigned to {owners.find((o) => o.isDefault)?.name || 'Self'}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

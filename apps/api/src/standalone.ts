@@ -3,6 +3,7 @@ import './polyfill.js'
 import { logFilePath, handleFatalCrash } from './standalone-logger.js'
 import { createApiApp } from './app.js'
 import { ensureLocalUserAndSeed } from '@wridhy/db/local-seed'
+import { backfillHouseholds } from '@wridhy/db/household'
 import { isSqlite, rawPgSql } from '@wridhy/db'
 import { ensurePostgresInitAndSeed } from '@wridhy/db/postgres-init'
 import { embeddedAssets } from './embedded-assets.js'
@@ -120,6 +121,8 @@ async function main() {
       : 'configured'
     console.log(`  📂 Database: PostgreSQL (${cleanDbUrl})`)
   }
+
+  await backfillHouseholds()
 
   console.log(`  📝 Logs: ${logFilePath}`)
 

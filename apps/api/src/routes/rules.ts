@@ -3,13 +3,12 @@ import { db } from '@wridhy/db'
 import { categorizationRules, categories, transactions, financialAccounts } from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { and, eq, isNull, or, desc, sql } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { and, eq, isNull, desc, sql } from 'drizzle-orm'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
+import { findCategory, CATEGORY_NOT_FOUND } from '../lib/categories.js'
 
 export const rulesRoute = new Hono<{
-  Variables: {
-    userId: string
-  }
+  Variables: AuthVariables
 }>()
 
 rulesRoute.use('*', authMiddleware)
@@ -39,13 +38,10 @@ const previewRuleSchema = z.object({
 })
 
 rulesRoute.get('/', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
 
   const data = await db.query.categorizationRules.findMany({
-    where: or(
-      eq(categorizationRules.userId, userId),
-      isNull(categorizationRules.userId)
-    ),
+    where: eq(categorizationRules.householdId, householdId),
     with: {
       category: true,
     },
@@ -60,12 +56,15 @@ rulesRoute.get('/', async (c) => {
 
 rulesRoute.post('/', zValidator('json', insertRuleSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const body = c.req.valid('json')
+
+  if (!(await findCategory(householdId, body.categoryId))) return c.json(CATEGORY_NOT_FOUND, 400)
 
   const [rule] = await db
     .insert(categorizationRules)
     .values({
-      userId,
+      userId, householdId,
       matchField: body.matchField,
       matchType: body.matchType,
       matchValue: body.matchValue.trim(),
@@ -94,17 +93,14 @@ rulesRoute.post('/', zValidator('json', insertRuleSchema), async (c) => {
 })
 
 rulesRoute.patch('/:id', zValidator('json', updateRuleSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ruleId = c.req.param('id')
   const body = c.req.valid('json')
 
   const existing = await db.query.categorizationRules.findFirst({
     where: and(
       eq(categorizationRules.id, ruleId),
-      or(
-        eq(categorizationRules.userId, userId),
-        isNull(categorizationRules.userId)
-      )
+      eq(categorizationRules.householdId, householdId)
     ),
   })
 
@@ -113,6 +109,10 @@ rulesRoute.patch('/:id', zValidator('json', updateRuleSchema), async (c) => {
       { success: false, error: { code: 'NOT_FOUND', message: 'Rule not found' } },
       404
     )
+  }
+
+  if (body.categoryId && !(await findCategory(householdId, body.categoryId))) {
+    return c.json(CATEGORY_NOT_FOUND, 400)
   }
 
   const [rule] = await db
@@ -147,16 +147,13 @@ rulesRoute.patch('/:id', zValidator('json', updateRuleSchema), async (c) => {
 })
 
 rulesRoute.delete('/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ruleId = c.req.param('id')
 
   const existing = await db.query.categorizationRules.findFirst({
     where: and(
       eq(categorizationRules.id, ruleId),
-      or(
-        eq(categorizationRules.userId, userId),
-        isNull(categorizationRules.userId)
-      )
+      eq(categorizationRules.householdId, householdId)
     ),
   })
 
@@ -175,35 +172,35 @@ rulesRoute.delete('/:id', async (c) => {
 })
 
 rulesRoute.post('/preview', zValidator('json', previewRuleSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const body = c.req.valid('json')
 
   let whereClause = and(
-    eq(transactions.userId, userId),
+    eq(transactions.householdId, householdId),
     eq(transactions.categoryId, body.categoryId)
   )
 
   if (body.matchField === 'description') {
     if (body.matchType === 'contains') {
       whereClause = and(
-        eq(transactions.userId, userId),
+        eq(transactions.householdId, householdId),
         sql`LOWER(${transactions.description}) LIKE ${'%' + body.matchValue.toLowerCase() + '%'}`
       )
     } else if (body.matchType === 'equals') {
       whereClause = and(
-        eq(transactions.userId, userId),
+        eq(transactions.householdId, householdId),
         sql`LOWER(${transactions.description}) = ${body.matchValue.toLowerCase()}`
       )
     }
   } else if (body.matchField === 'merchant') {
     if (body.matchType === 'contains') {
       whereClause = and(
-        eq(transactions.userId, userId),
+        eq(transactions.householdId, householdId),
         sql`LOWER(COALESCE(${transactions.merchant}, '')) LIKE ${'%' + body.matchValue.toLowerCase() + '%'}`
       )
     } else if (body.matchType === 'equals') {
       whereClause = and(
-        eq(transactions.userId, userId),
+        eq(transactions.householdId, householdId),
         sql`LOWER(COALESCE(${transactions.merchant}, '')) = ${body.matchValue.toLowerCase()}`
       )
     }
@@ -239,13 +236,10 @@ rulesRoute.post('/preview', zValidator('json', previewRuleSchema), async (c) => 
 })
 
 rulesRoute.post('/reapply', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
 
   const userRules = await db.query.categorizationRules.findMany({
-    where: or(
-      eq(categorizationRules.userId, userId),
-      isNull(categorizationRules.userId)
-    ),
+    where: eq(categorizationRules.householdId, householdId),
     orderBy: (table, { asc, desc }) => [
       desc(table.source),
       asc(table.priority),
@@ -253,10 +247,7 @@ rulesRoute.post('/reapply', async (c) => {
   })
 
   const allCategories = await db.query.categories.findMany({
-    where: or(
-      eq(categories.userId, userId),
-      isNull(categories.userId)
-    ),
+    where: eq(categories.householdId, householdId),
   })
 
   const categoryMap = new Map(allCategories.map((cat) => [cat.id, cat]))
@@ -270,7 +261,7 @@ rulesRoute.post('/reapply', async (c) => {
     .from(transactions)
     .where(
       and(
-        eq(transactions.userId, userId),
+        eq(transactions.householdId, householdId),
         isNull(transactions.categoryId)
       )
     )

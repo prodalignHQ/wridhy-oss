@@ -102,9 +102,7 @@ clip('household-linking', '/dashboard', async t => {
   await say('Back in your account...', 600)
   await signIn('demo@wridhy.io')
   await profile('demo@wridhy.io'); await tab('Household')
-  await say('...the profile is linked', 2400)
-  await tab('Banks & Cards')
-  await say("Rori's accounts appear, and you can import into them", 3000)
+  await say('...Rori is a member, and you both see the same household', 3000)
 })
 
 clip('statement-import', '/statements', async t => {
@@ -207,7 +205,7 @@ clip('rules', '/rules', async t => {
   const confirm = p.getByRole('dialog').getByRole('button', { name: /Re-?apply|Confirm|Yes/ })
   if (await confirm.count()) await click(confirm.last(), 2000)
   await say('Common merchants are covered by built-in rules', 300)
-  await click(p.getByText(/System Rules/).first(), 1000); await scroll(600, 2200); await wait(600); await scroll(-600, 1200)
+  await click(p.getByText(/Default Rules/).first(), 1000); await scroll(600, 2200); await wait(600); await scroll(-600, 1200)
   await say('Create your own categories', 300)
   await click(btn('New Category'), 900)
   await type(p.getByRole('dialog').locator('input').first(), 'Pet Care')

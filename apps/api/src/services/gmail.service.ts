@@ -222,12 +222,13 @@ function extractTextSnippet(part: GmailMessagePart | undefined, acc: string[] = 
   return acc.join(' ').slice(0, 2000)
 }
 
-async function getEligibleConnections(householdUserId: string, includeDisabledReconnect = false) {
+/** The requesting user's inbox, plus those of household members who opted in to sharing. */
+async function getEligibleConnections({ userId, householdId }: Requester, includeDisabledReconnect = false) {
   const householdOwners = await db.query.owners.findMany({
-    where: eq(owners.userId, householdUserId),
+    where: eq(owners.householdId, householdId),
   })
 
-  const eligibleUserIds = new Set<string>([householdUserId])
+  const eligibleUserIds = new Set<string>([userId])
   for (const owner of householdOwners) {
     if (owner.linkedUserId && owner.gmailSyncShared) {
       eligibleUserIds.add(owner.linkedUserId)
@@ -242,6 +243,11 @@ async function getEligibleConnections(householdUserId: string, includeDisabledRe
           eq(gmailConnections.isEnabled, true)
         ),
   })
+}
+
+interface Requester {
+  userId: string
+  householdId: string
 }
 
 function scoreAccountMatch(
@@ -323,12 +329,11 @@ export interface GmailScanCandidate {
  * filtering for emails containing "Statement" with PDF attachments, and matches
  * them against accounts using cardKind, cardFirst4, cardLast4, and bank name.
  */
-export async function scanHouseholdGmailForMonth(params: {
-  householdUserId: string
+export async function scanHouseholdGmailForMonth(params: Requester & {
   month: string // YYYY-MM
   accountId?: string
 }): Promise<{ candidates: GmailScanCandidate[]; sourcesScanned: number; needsReconnectEmails: string[] }> {
-  const { householdUserId, month, accountId } = params
+  const { userId, householdId, month, accountId } = params
   const [yearStr, monthStr] = month.split('-')
   const year = Number(yearStr)
   const mon = Number(monthStr)
@@ -337,7 +342,7 @@ export async function scanHouseholdGmailForMonth(params: {
   const beforeStr = `${nextMonthDate.getUTCFullYear()}/${String(nextMonthDate.getUTCMonth() + 1).padStart(2, '0')}/01`
   const query = buildStatementSearchQuery(afterStr, beforeStr)
 
-  const allConnections = await getEligibleConnections(householdUserId, true)
+  const allConnections = await getEligibleConnections(params, true)
   const needsReconnectEmails: string[] = []
   const connections = allConnections.filter((conn) => {
     if (conn.needsReconnect) {
@@ -351,7 +356,7 @@ export async function scanHouseholdGmailForMonth(params: {
     return { candidates: [], sourcesScanned: 0, needsReconnectEmails }
   }
 
-  const allAccounts = await getHouseholdAccessibleAccounts(householdUserId)
+  const allAccounts = await getHouseholdAccessibleAccounts(householdId, userId)
   const targetAccounts = accountId ? allAccounts.filter((a) => a.id === accountId) : allAccounts
 
   const candidates: GmailScanCandidate[] = []
@@ -491,13 +496,14 @@ export interface GmailImportItemResult {
  * imports transactions, and cleans up the temporary files.
  */
 export async function importSelectedGmailAttachments(
-  householdUserId: string,
+  requester: Requester,
   items: GmailImportItem[]
 ): Promise<GmailImportItemResult[]> {
-  const eligibleConnections = await getEligibleConnections(householdUserId)
+  const { userId, householdId } = requester
+  const eligibleConnections = await getEligibleConnections(requester)
   const connMap = new Map(eligibleConnections.map((c) => [c.id, c]))
 
-  const userAccounts = await getHouseholdAccessibleAccounts(householdUserId)
+  const userAccounts = await getHouseholdAccessibleAccounts(householdId, userId)
   const accountMap = new Map(userAccounts.map((a) => [a.id, a]))
 
   const results: GmailImportItemResult[] = []
@@ -564,7 +570,7 @@ export async function importSelectedGmailAttachments(
         continue
       }
 
-      if (item.password?.trim() && item.savePassword && account.userId === householdUserId) {
+      if (item.password?.trim() && item.savePassword) {
         await db
           .update(financialAccounts)
           .set({ pdfPassword: encryptSecret(item.password.trim()), updatedAt: new Date() })
@@ -572,7 +578,8 @@ export async function importSelectedGmailAttachments(
       }
 
       const imported = await importParsedStatement({
-        userId: householdUserId,
+        userId,
+        householdId,
         accountId: account.id,
         bankId: account.bankId,
         parsedTxns,

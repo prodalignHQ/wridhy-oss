@@ -27,6 +27,7 @@ import {
   Wifi,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { AccountHolderPicker, useHouseholdPeople } from '@/components/accounts/AccountHolder'
 
 type Step = 'type' | 'bank' | 'details' | 'review' | 'success'
 type AccountTypeChoice = 'bank' | 'credit_card'
@@ -97,6 +98,10 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
   const [showPassword, setShowPassword] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Undefined until chosen, which means the logged-in person
+  const [holder, setHolder] = useState<string | null | undefined>(undefined)
+  const people = useHouseholdPeople()
+  const ownerId = holder === undefined ? (people.find((p) => p.isCurrentUser)?.id ?? null) : holder
 
   useEffect(() => {
     if (open) {
@@ -113,6 +118,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
       setShowPassword(false)
       setErrorMsg(null)
       setIsSubmitting(false)
+      setHolder(undefined)
     }
   }, [open])
 
@@ -187,6 +193,8 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
       accountNumber: numberMode === 'full' && fullNumber.length >= 8 ? fullNumber : null,
       pdfPassword: pdfPassword.trim() || null,
       currency: 'INR',
+      // Left out, the API gives it to the logged-in person
+      ownerId: holder,
     }
 
     try {
@@ -641,6 +649,8 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                 Encrypted and used only to unlock password-protected bank statements.
               </p>
             </div>
+
+            <AccountHolderPicker people={people} value={ownerId} onChange={setHolder} />
 
             {errorMsg && <p className="text-xs text-rose-500 font-medium">{errorMsg}</p>}
 

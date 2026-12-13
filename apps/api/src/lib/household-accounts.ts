@@ -1,9 +1,10 @@
-import { db, financialAccounts, owners } from '@wridhy/db'
-import { and, eq, inArray, isNotNull } from 'drizzle-orm'
+import { db, financialAccounts, householdMembers, owners } from '@wridhy/db'
+import { and, eq } from 'drizzle-orm'
 
 export interface AccessibleAccountMeta {
+  /** True when the account is held by someone other than the viewer */
   isFamilyAccount: boolean
-  isReadOnly: boolean
+  /** The person who holds it. Null for a joint account. */
   ownerId: string | null
   ownerName: string | null
   ownerColor: string | null
@@ -11,91 +12,57 @@ export interface AccessibleAccountMeta {
 
 export type AccessibleFinancialAccount = typeof financialAccounts.$inferSelect & AccessibleAccountMeta
 
-/**
- * Returns all non-deleted financial accounts visible to `userId`:
- * their own accounts plus accounts belonging to any linked household member.
- */
-export async function getHouseholdAccessibleAccounts(
-  userId: string
-): Promise<AccessibleFinancialAccount[]> {
-  const linkedOwners = await db.query.owners.findMany({
-    where: and(eq(owners.userId, userId), isNotNull(owners.linkedUserId)),
-    columns: {
-      id: true,
-      name: true,
-      color: true,
-      linkedUserId: true,
-    },
-  })
+/** Works out who holds each account: the person chosen for it, else whoever added it. */
+async function holderLabeller(householdId: string, userId: string) {
+  const [people, members] = await Promise.all([
+    db.query.owners.findMany({ where: eq(owners.householdId, householdId) }),
+    db.query.householdMembers.findMany({ where: eq(householdMembers.householdId, householdId) }),
+  ])
+  const personById = new Map(people.map((p) => [p.id, p]))
+  const ownerIdByUserId = new Map(members.map((m) => [m.userId, m.ownerId]))
+  const viewerOwnerId = ownerIdByUserId.get(userId)
 
-  const ownerByLinkedUserId = new Map<string, { id: string; name: string; color: string }>()
-  for (const owner of linkedOwners) {
-    if (owner.linkedUserId && owner.linkedUserId !== userId && !ownerByLinkedUserId.has(owner.linkedUserId)) {
-      ownerByLinkedUserId.set(owner.linkedUserId, {
-        id: owner.id,
-        name: owner.name,
-        color: owner.color,
-      })
-    }
-  }
-
-  const accessibleUserIds = [userId, ...ownerByLinkedUserId.keys()]
-
-  const accounts = await db.query.financialAccounts.findMany({
-    where: and(inArray(financialAccounts.userId, accessibleUserIds), eq(financialAccounts.isDeleted, false)),
-    orderBy: (table, { desc }) => [desc(table.createdAt)],
-  })
-
-  return accounts.map((account) => {
-    const isFamilyAccount = account.userId !== userId
-    const owner = isFamilyAccount ? ownerByLinkedUserId.get(account.userId) : undefined
+  return (account: typeof financialAccounts.$inferSelect): AccessibleFinancialAccount => {
+    const holderId = account.isJoint ? null : (account.ownerId ?? ownerIdByUserId.get(account.userId))
+    const holder = holderId ? personById.get(holderId) : undefined
     return {
       ...account,
-      isFamilyAccount,
-      isReadOnly: isFamilyAccount,
-      ownerId: owner?.id ?? null,
-      ownerName: owner?.name ?? null,
-      ownerColor: owner?.color ?? null,
+      isFamilyAccount: Boolean(holder) && holder!.id !== viewerOwnerId,
+      ownerId: holder?.id ?? null,
+      ownerName: holder?.name ?? null,
+      ownerColor: holder?.color ?? null,
     }
-  })
+  }
 }
 
-/**
- * Finds a single non-deleted financial account if it belongs to `userId`
- * or a linked household member of `userId`.
- */
+/** All non-deleted financial accounts in the household. Every member can use all of them. */
+export async function getHouseholdAccessibleAccounts(
+  householdId: string,
+  userId: string
+): Promise<AccessibleFinancialAccount[]> {
+  const [label, accounts] = await Promise.all([
+    holderLabeller(householdId, userId),
+    db.query.financialAccounts.findMany({
+      where: and(eq(financialAccounts.householdId, householdId), eq(financialAccounts.isDeleted, false)),
+      orderBy: (table, { desc }) => [desc(table.createdAt)],
+    }),
+  ])
+  return accounts.map(label)
+}
+
+/** A single non-deleted financial account, if it belongs to the household. */
 export async function findAccessibleAccount(
+  householdId: string,
   userId: string,
   accountId: string
 ): Promise<AccessibleFinancialAccount | null> {
   const account = await db.query.financialAccounts.findFirst({
-    where: and(eq(financialAccounts.id, accountId), eq(financialAccounts.isDeleted, false)),
+    where: and(
+      eq(financialAccounts.id, accountId),
+      eq(financialAccounts.householdId, householdId),
+      eq(financialAccounts.isDeleted, false)
+    ),
   })
   if (!account) return null
-
-  if (account.userId === userId) {
-    return {
-      ...account,
-      isFamilyAccount: false,
-      isReadOnly: false,
-      ownerId: null,
-      ownerName: null,
-      ownerColor: null,
-    }
-  }
-
-  const linkedOwner = await db.query.owners.findFirst({
-    where: and(eq(owners.userId, userId), eq(owners.linkedUserId, account.userId)),
-    columns: { id: true, name: true, color: true },
-  })
-  if (!linkedOwner) return null
-
-  return {
-    ...account,
-    isFamilyAccount: true,
-    isReadOnly: true,
-    ownerId: linkedOwner.id,
-    ownerName: linkedOwner.name,
-    ownerColor: linkedOwner.color,
-  }
+  return (await holderLabeller(householdId, userId))(account)
 }

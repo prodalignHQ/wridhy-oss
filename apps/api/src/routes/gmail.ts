@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, gmailConnections, owners } from '@wridhy/db'
-import { eq, inArray } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { db, gmailConnections, householdMembers, owners, users } from '@wridhy/db'
+import { and, eq, inArray, ne } from 'drizzle-orm'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { verifyOAuthState } from '../lib/crypto.js'
 import {
   buildGmailAuthUrl,
@@ -14,7 +14,7 @@ import {
 } from '../services/gmail.service.js'
 
 export const gmailRoute = new Hono<{
-  Variables: { userId: string }
+  Variables: AuthVariables
 }>()
 
 // ─── Public OAuth Callback (authenticated via signed state) ──────────────────
@@ -52,21 +52,23 @@ gmailRoute.use('*', authMiddleware)
 
 gmailRoute.get('/status', async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
+  const memberOwnerId = c.get('memberOwnerId')
 
-  const [selfConn, householdOwners, sharedWithMe] = await Promise.all([
+  const [selfConn, householdOwners, members, linkedToMe] = await Promise.all([
     db.query.gmailConnections.findFirst({
       where: eq(gmailConnections.userId, userId),
     }),
     db.query.owners.findMany({
-      where: eq(owners.userId, userId),
+      where: eq(owners.householdId, householdId),
       orderBy: (table, { asc }) => [asc(table.createdAt)],
     }),
-    // Also show households where *this* user is linked as a member (so they can toggle/revoke their opt-in)
+    db.query.householdMembers.findMany({
+      where: eq(householdMembers.householdId, householdId),
+    }),
+    // Every profile this user's login is linked to, so they can toggle or revoke sharing
     db.query.owners.findMany({
       where: eq(owners.linkedUserId, userId),
-      with: {
-        user: { columns: { id: true, name: true, email: true } },
-      },
     }),
   ])
 
@@ -82,6 +84,27 @@ gmailRoute.get('/status', async (c) => {
       : []
   const linkedConnMap = new Map(linkedConns.map((conn) => [conn.userId, conn]))
 
+  // There is something to share with once someone else is on the other side of the link
+  const sharing = linkedToMe.filter(
+    (o) => o.householdId && (o.householdId !== householdId || members.length > 1)
+  )
+  const sharedHouseholds = await Promise.all(
+    sharing.map(async (o) => {
+      const others = await db
+        .select({ name: users.name, email: users.email, role: householdMembers.role })
+        .from(householdMembers)
+        .innerJoin(users, eq(users.id, householdMembers.userId))
+        .where(and(eq(householdMembers.householdId, o.householdId!), ne(householdMembers.userId, userId)))
+      return {
+        ownerId: o.id,
+        memberName: o.name,
+        householdOwnerName: others.map((m) => m.name).join(', '),
+        householdOwnerEmail: (others.find((m) => m.role === 'admin') ?? others[0])?.email ?? '',
+        gmailSyncShared: o.gmailSyncShared,
+      }
+    })
+  )
+
   return c.json({
     success: true,
     data: {
@@ -95,30 +118,21 @@ gmailRoute.get('/status', async (c) => {
           }
         : null,
       householdSources: householdOwners.map((o) => {
-        const lc = o.linkedUserId ? linkedConnMap.get(o.linkedUserId) : undefined
+        const isCurrentUser = o.id === memberOwnerId
+        const conn = isCurrentUser ? selfConn : o.linkedUserId ? linkedConnMap.get(o.linkedUserId) : undefined
         return {
           ownerId: o.id,
           name: o.name,
-          isDefault: o.isDefault,
+          isCurrentUser,
           isLinked: Boolean(o.linkedUserId),
           gmailSyncShared: o.gmailSyncShared,
-          googleEmail: o.isDefault
-            ? (selfConn?.googleEmail ?? null)
-            : o.gmailSyncShared
-              ? (lc?.googleEmail ?? null)
-              : null,
-          hasGmailConnected: o.isDefault ? Boolean(selfConn?.isEnabled) : Boolean(lc?.isEnabled),
-          needsReconnect: o.isDefault ? Boolean(selfConn?.needsReconnect) : Boolean(lc?.needsReconnect),
-          lastSyncedAt: o.isDefault ? (selfConn?.lastSyncedAt ?? null) : (lc?.lastSyncedAt ?? null),
+          googleEmail: isCurrentUser || o.gmailSyncShared ? (conn?.googleEmail ?? null) : null,
+          hasGmailConnected: Boolean(conn?.isEnabled),
+          needsReconnect: Boolean(conn?.needsReconnect),
+          lastSyncedAt: conn?.lastSyncedAt ?? null,
         }
       }),
-      sharedHouseholds: sharedWithMe.map((o) => ({
-        ownerId: o.id,
-        memberName: o.name,
-        householdOwnerName: o.user?.name ?? 'Unknown',
-        householdOwnerEmail: o.user?.email ?? '',
-        gmailSyncShared: o.gmailSyncShared,
-      })),
+      sharedHouseholds,
     },
   })
 })
@@ -155,9 +169,11 @@ const scanSchema = z.object({
 
 gmailRoute.post('/scan', zValidator('json', scanSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { month, accountId } = c.req.valid('json')
   const data = await scanHouseholdGmailForMonth({
-    householdUserId: userId,
+    userId,
+    householdId,
     month,
     ...(accountId ? { accountId } : {}),
   })
@@ -185,7 +201,8 @@ const importSchema = z.object({
 
 gmailRoute.post('/import', zValidator('json', importSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { items } = c.req.valid('json')
-  const results = await importSelectedGmailAttachments(userId, items)
+  const results = await importSelectedGmailAttachments({ userId, householdId }, items)
   return c.json({ success: true, data: { results } })
 })

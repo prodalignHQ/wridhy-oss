@@ -52,7 +52,7 @@ Before handling any incoming traffic, `standalone.ts` calls `ensureLocalUserAndS
 - Automatically creates `~/.wridhy/wridhy.db` if it does not exist.
 - Enables WAL (Write-Ahead Logging) mode and foreign keys (`PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`).
 - Auto-provisions a default `Local User` (`00000000-0000-0000-0000-000000000001`) and default `Self` owner.
-- Seeds all 12 system categories with default icons and colors.
+- Each household is given the default categories and rules when it is created.
 - Users bypass the signup and email verification hurdles completely.
 
 ### 2. Single-Port Unified Serving (Zero CORS)

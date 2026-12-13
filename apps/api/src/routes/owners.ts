@@ -1,16 +1,15 @@
 import { Hono } from 'hono'
 import { randomBytes } from 'node:crypto'
-import { db } from '@wridhy/db'
-import { owners, ownerLinkInvites, transactionOwners, users, gmailConnections } from '@wridhy/db'
+import { db, financialAccounts } from '@wridhy/db'
+import { owners, ownerLinkInvites, transactionOwners, users, gmailConnections, householdMembers } from '@wridhy/db'
+import { acceptInvite, removeMember, HouseholdError } from '@wridhy/db/household'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { eq, and, inArray, or } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { eq, and, inArray, isNull } from 'drizzle-orm'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 
 export const ownersRoute = new Hono<{
-  Variables: {
-    userId: string
-  }
+  Variables: AuthVariables
 }>()
 
 ownersRoute.use('*', authMiddleware)
@@ -27,12 +26,36 @@ const updateOwnerSchema = z.object({
   notes: z.string().max(40).optional(),
 })
 
-ownersRoute.get('/', async (c) => {
-  const userId = c.get('userId')
-  const data = await db.query.owners.findMany({
-    where: eq(owners.userId, userId),
-    orderBy: (owners, { asc }) => [asc(owners.createdAt)],
+const NOT_FOUND = { success: false, error: { code: 'NOT_FOUND', message: 'Owner not found' } } as const
+const INVALID_INVITE = {
+  success: false,
+  error: { code: 'INVALID_INVITE', message: 'This household invite link is invalid or expired.' },
+} as const
+
+function findHouseholdOwner(householdId: string, ownerId: string) {
+  return db.query.owners.findFirst({
+    where: and(eq(owners.id, ownerId), eq(owners.householdId, householdId)),
   })
+}
+
+function householdErrorResponse(c: any, err: unknown) {
+  if (!(err instanceof HouseholdError)) throw err
+  const status = { FORBIDDEN: 403, NOT_FOUND: 404, HOUSEHOLD_NOT_EMPTY: 409, BAD_REQUEST: 400, INVALID_INVITE: 400 } as const
+  return c.json({ success: false, error: { code: err.code, message: err.message } }, status[err.code])
+}
+
+ownersRoute.get('/', async (c) => {
+  const householdId = c.get('householdId')
+  const memberOwnerId = c.get('memberOwnerId')
+
+  const [data, members] = await Promise.all([
+    db.query.owners.findMany({
+      where: eq(owners.householdId, householdId),
+      orderBy: (owners, { asc }) => [asc(owners.createdAt)],
+    }),
+    db.query.householdMembers.findMany({ where: eq(householdMembers.householdId, householdId) }),
+  ])
+  const memberByOwnerId = new Map(members.map((m) => [m.ownerId, m]))
 
   const linkedUserIds = data.map((o) => o.linkedUserId).filter((id): id is string => Boolean(id))
   const linkedUsersMap = new Map<string, { id: string; name: string; email: string }>()
@@ -58,6 +81,10 @@ ownersRoute.get('/', async (c) => {
 
   const enriched = data.map((o) => ({
     ...o,
+    isCurrentUser: o.id === memberOwnerId,
+    /** Has their own login in this household */
+    isMember: memberByOwnerId.has(o.id),
+    role: memberByOwnerId.get(o.id)?.role ?? null,
     linkedUser: o.linkedUserId ? (linkedUsersMap.get(o.linkedUserId) ?? null) : null,
     hasGmailConnected: o.linkedUserId ? gmailConnectedSet.has(o.linkedUserId) : false,
   }))
@@ -67,8 +94,9 @@ ownersRoute.get('/', async (c) => {
 
 ownersRoute.post('/', zValidator('json', insertOwnerSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { name, notes } = c.req.valid('json')
-  
+
   // Pick a random color from the palette
   const color = PALETTE[Math.floor(Math.random() * PALETTE.length)]
 
@@ -76,6 +104,7 @@ ownersRoute.post('/', zValidator('json', insertOwnerSchema), async (c) => {
     .insert(owners)
     .values({
       userId,
+      householdId,
       name,
       notes,
       color,
@@ -87,16 +116,14 @@ ownersRoute.post('/', zValidator('json', insertOwnerSchema), async (c) => {
 })
 
 ownersRoute.patch('/:id', zValidator('json', updateOwnerSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerId = c.req.param('id')
   const { name, notes } = c.req.valid('json')
 
-  const existing = await db.query.owners.findFirst({
-    where: and(eq(owners.id, ownerId), eq(owners.userId, userId)),
-  })
+  const existing = await findHouseholdOwner(householdId, ownerId)
 
   if (!existing) {
-    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Owner not found' } }, 404)
+    return c.json(NOT_FOUND, 404)
   }
 
   if (existing.isDefault && notes !== undefined) {
@@ -114,32 +141,44 @@ ownersRoute.patch('/:id', zValidator('json', updateOwnerSchema), async (c) => {
   const [owner] = await db
     .update(owners)
     .set(updateData)
-    .where(and(eq(owners.id, ownerId), eq(owners.userId, userId)))
+    .where(and(eq(owners.id, ownerId), eq(owners.householdId, householdId)))
     .returning()
 
   return c.json({ success: true, data: owner })
 })
 
 ownersRoute.delete('/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerId = c.req.param('id')
 
   // Check if owner exists and is not default
-  const owner = await db.query.owners.findFirst({
-    where: and(eq(owners.id, ownerId), eq(owners.userId, userId)),
-  })
+  const owner = await findHouseholdOwner(householdId, ownerId)
 
   if (!owner) {
-    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Owner not found' } }, 404)
+    return c.json(NOT_FOUND, 404)
   }
 
   if (owner.isDefault) {
     return c.json({ success: false, error: { code: 'BAD_REQUEST', message: 'Cannot delete default owner' } }, 400)
   }
 
+  const membership = await db.query.householdMembers.findFirst({ where: eq(householdMembers.ownerId, ownerId) })
+  if (membership) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'BAD_REQUEST',
+          message: 'This person has their own login. Remove their access before removing them.',
+        },
+      },
+      400
+    )
+  }
+
   // Find the 'Self' owner for reassignment
   const selfOwner = await db.query.owners.findFirst({
-    where: and(eq(owners.userId, userId), eq(owners.isDefault, true)),
+    where: and(eq(owners.householdId, householdId), eq(owners.isDefault, true)),
   })
 
   if (!selfOwner) {
@@ -153,27 +192,36 @@ ownersRoute.delete('/:id', async (c) => {
       .set({ ownerId: selfOwner.id })
       .where(eq(transactionOwners.ownerId, ownerId))
 
+    await tx.update(financialAccounts).set({ ownerId: selfOwner.id }).where(eq(financialAccounts.ownerId, ownerId))
+
     await tx.delete(owners).where(eq(owners.id, ownerId))
   })
 
   return c.json({ success: true, data: null })
 })
 
-// ─── Household Member Linking (Opt-In Wridhy Profile + Gmail Sharing) ────────
+// ─── Household membership ────────────────────────────────────────────────────
 
 ownersRoute.post('/:id/invite', async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerId = c.req.param('id')
 
-  const owner = await db.query.owners.findFirst({
-    where: and(eq(owners.id, ownerId), eq(owners.userId, userId)),
-  })
-  if (!owner) {
-    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Owner not found' } }, 404)
-  }
-  if (owner.isDefault) {
+  if (c.get('householdRole') !== 'admin') {
     return c.json(
-      { success: false, error: { code: 'BAD_REQUEST', message: 'Default Self profile is already your Wridhy account' } },
+      { success: false, error: { code: 'FORBIDDEN', message: 'Only a household admin can invite members.' } },
+      403
+    )
+  }
+
+  const owner = await findHouseholdOwner(householdId, ownerId)
+  if (!owner) {
+    return c.json(NOT_FOUND, 404)
+  }
+  const membership = await db.query.householdMembers.findFirst({ where: eq(householdMembers.ownerId, ownerId) })
+  if (membership) {
+    return c.json(
+      { success: false, error: { code: 'BAD_REQUEST', message: 'This person already has their own login.' } },
       400
     )
   }
@@ -181,6 +229,8 @@ ownersRoute.post('/:id/invite', async (c) => {
   const token = randomBytes(24).toString('base64url')
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
 
+  // The link opens the whole household, so only the newest one for a person works
+  await db.delete(ownerLinkInvites).where(and(eq(ownerLinkInvites.ownerId, owner.id), isNull(ownerLinkInvites.acceptedAt)))
   await db.insert(ownerLinkInvites).values({
     ownerId: owner.id,
     createdByUserId: userId,
@@ -200,10 +250,7 @@ ownersRoute.get('/invite/:token', async (c) => {
     where: eq(ownerLinkInvites.token, token),
   })
   if (!invite || invite.acceptedAt || invite.expiresAt < new Date()) {
-    return c.json(
-      { success: false, error: { code: 'INVALID_INVITE', message: 'This household invite link is invalid or expired.' } },
-      404
-    )
+    return c.json(INVALID_INVITE, 404)
   }
 
   const [owner, inviter] = await Promise.all([
@@ -235,38 +282,52 @@ ownersRoute.post('/accept-invite', zValidator('json', acceptInviteSchema), async
   const userId = c.get('userId')
   const { token, shareGmailSync } = c.req.valid('json')
 
-  const invite = await db.query.ownerLinkInvites.findFirst({
-    where: eq(ownerLinkInvites.token, token),
-  })
-  if (!invite || invite.acceptedAt || invite.expiresAt < new Date()) {
+  try {
+    const data = await acceptInvite(userId, token, shareGmailSync)
+    return c.json({ success: true, data })
+  } catch (err) {
+    return householdErrorResponse(c, err)
+  }
+})
+
+// Leave the household (your own profile), or remove another member (admins)
+ownersRoute.delete('/:id/membership', async (c) => {
+  const userId = c.get('userId')
+  const householdId = c.get('householdId')
+  const ownerId = c.req.param('id')
+
+  const owner = await findHouseholdOwner(householdId, ownerId)
+  if (!owner) {
+    return c.json(NOT_FOUND, 404)
+  }
+
+  const membership = await db.query.householdMembers.findFirst({ where: eq(householdMembers.ownerId, ownerId) })
+  const memberUserId = membership?.userId ?? owner.linkedUserId
+  if (!memberUserId) {
     return c.json(
-      { success: false, error: { code: 'INVALID_INVITE', message: 'This household invite link is invalid or expired.' } },
+      { success: false, error: { code: 'BAD_REQUEST', message: 'This person has no linked login.' } },
       400
     )
   }
-  if (invite.createdByUserId === userId) {
+  if (memberUserId !== userId && c.get('householdRole') !== 'admin') {
     return c.json(
-      { success: false, error: { code: 'BAD_REQUEST', message: 'You cannot link a household member to your own account.' } },
-      400
+      { success: false, error: { code: 'FORBIDDEN', message: 'Only a household admin can remove another member.' } },
+      403
     )
   }
 
-  await db.transaction(async (tx) => {
-    await tx
-      .update(owners)
-      .set({
-        linkedUserId: userId,
-        gmailSyncShared: shareGmailSync,
-      })
-      .where(eq(owners.id, invite.ownerId))
+  if (!membership) {
+    // A link from the old Gmail-only sharing: there is no membership to end
+    await db.update(owners).set({ linkedUserId: null, gmailSyncShared: false }).where(eq(owners.id, ownerId))
+    return c.json({ success: true, data: null })
+  }
 
-    await tx
-      .update(ownerLinkInvites)
-      .set({ acceptedAt: new Date() })
-      .where(eq(ownerLinkInvites.id, invite.id))
-  })
-
-  return c.json({ success: true, data: { ownerId: invite.ownerId, gmailSyncShared: shareGmailSync } })
+  try {
+    await removeMember(memberUserId)
+  } catch (err) {
+    return householdErrorResponse(c, err)
+  }
+  return c.json({ success: true, data: null })
 })
 
 const toggleSharingSchema = z.object({
@@ -275,14 +336,13 @@ const toggleSharingSchema = z.object({
 
 ownersRoute.patch('/:id/gmail-sharing', zValidator('json', toggleSharingSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const ownerId = c.req.param('id')
   const { gmailSyncShared } = c.req.valid('json')
 
-  const owner = await db.query.owners.findFirst({
-    where: and(eq(owners.id, ownerId), or(eq(owners.userId, userId), eq(owners.linkedUserId, userId))),
-  })
-  if (!owner) {
-    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Owner not found' } }, 404)
+  const owner = await db.query.owners.findFirst({ where: eq(owners.id, ownerId) })
+  if (!owner || (owner.householdId !== householdId && owner.linkedUserId !== userId)) {
+    return c.json(NOT_FOUND, 404)
   }
 
   // Only the linked user themselves can opt IN to sharing; either party can opt OUT

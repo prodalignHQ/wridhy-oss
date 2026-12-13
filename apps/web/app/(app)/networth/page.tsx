@@ -80,6 +80,7 @@ interface Owner {
   notes: string | null
   color: string
   isDefault: boolean
+  isCurrentUser?: boolean
 }
 
 const colorMap: Record<string, string> = {
@@ -127,15 +128,17 @@ export default function NetWorthPage() {
   const isAllSelected = selectedOwnerIds.length === 0 || (owners.length > 0 && selectedOwnerIds.length === owners.length)
   const isSingleOwner = selectedOwnerIds.length === 1
   const singleOwnerId = isSingleOwner ? selectedOwnerIds[0] : null
+  // Unassigned items count for the default owner; new entries start on whoever is logged in
   const defaultOwnerId = owners.find(o => o.isDefault)?.id
-  const targetOwnerId = singleOwnerId || defaultOwnerId
+  const myOwnerId = owners.find(o => o.isCurrentUser)?.id
+  const targetOwnerId = singleOwnerId || myOwnerId
 
   // ─── Data fetching ─────────────────────────────────────────────────────────
 
   const fetchAll = useCallback(async () => {
     try {
       const ownerQuery = isAllSelected ? '' : `?ownerIds=${selectedOwnerIds.join(',')}`
-      const singleQuery = singleOwnerId ? `?ownerId=${singleOwnerId}` : (defaultOwnerId ? `?ownerId=${defaultOwnerId}` : '')
+      const singleQuery = singleOwnerId ? `?ownerId=${singleOwnerId}` : (myOwnerId ? `?ownerId=${myOwnerId}` : '')
 
       const [nw, hist, dr, ownList] = await Promise.all([
         apiClient.fetch<NetWorthData>(`/v1/networth${ownerQuery}`),
@@ -152,7 +155,7 @@ export default function NetWorthPage() {
     } finally {
       setLoading(false)
     }
-  }, [isAllSelected, selectedOwnerIds, singleOwnerId, defaultOwnerId])
+  }, [isAllSelected, selectedOwnerIds, singleOwnerId, myOwnerId])
 
   useEffect(() => {
     fetchAll()
@@ -483,7 +486,7 @@ export default function NetWorthPage() {
   // ─── Derived values ────────────────────────────────────────────────────────
 
   const contextOwners = isAllSelected ? owners : owners.filter(o => selectedOwnerIds.includes(o.id))
-  const contextDefaultOwnerId = (isSingleOwner ? singleOwnerId : defaultOwnerId) ?? undefined
+  const contextDefaultOwnerId = (isSingleOwner ? singleOwnerId : myOwnerId) ?? undefined
 
   const totalAssets = data?.totalAssets ?? 0
   const totalLiabilities = data?.totalLiabilities ?? 0
@@ -693,7 +696,7 @@ export default function NetWorthPage() {
                       {initials}
                     </span>
                     <span>{owner.name}</span>
-                    {owner.isDefault && (
+                    {owner.isCurrentUser && (
                       <span className="text-2xs text-muted-foreground font-normal">(Self)</span>
                     )}
                     {isSelected && (
@@ -1097,7 +1100,7 @@ export default function NetWorthPage() {
                                     {owner ? (
                                       <span className={cn("inline-flex items-center gap-1 text-2xs px-2 py-0.5 rounded-full border font-medium", colorMap[owner.color] || "bg-primary/10 text-primary border-primary/20")}>
                                         <span className={cn("w-2 h-2 rounded-full", AVATAR_COLOR_MAP[owner.color] || "bg-primary")} />
-                                        {owner.name} {owner.isDefault ? '(Self)' : ''}
+                                        {owner.name} {owner.isCurrentUser ? '(Self)' : ''}
                                       </span>
                                     ) : (
                                       <span className="text-xs text-muted-foreground/60">—</span>

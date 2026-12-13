@@ -7,6 +7,7 @@ import { apiClient } from '@/lib/api'
 import { useUIStore } from '@/lib/store/ui.store'
 import { AddAccountDialog } from '@/components/accounts/AddAccountDialog'
 import { EditAccountDialog, type EditableAccount } from '@/components/accounts/EditAccountDialog'
+import { useHouseholdPeople } from '@/components/accounts/AccountHolder'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -21,9 +22,6 @@ import {
 
 interface Account extends EditableAccount {
   bankName: string
-  isFamilyAccount?: boolean
-  isReadOnly?: boolean
-  ownerName?: string | null
 }
 
 export function AccountsTab() {
@@ -36,6 +34,7 @@ export function AccountsTab() {
   const isPrivacyMode = useUIStore((s) => s.isPrivacyMode)
   const accountsVersion = useUIStore((s) => s.accountsVersion)
   const notifyAccountsChanged = useUIStore((s) => s.notifyAccountsChanged)
+  const people = useHouseholdPeople()
 
   const fetchAccounts = useCallback(async () => {
     try {
@@ -64,6 +63,19 @@ export function AccountsTab() {
     }
   }
 
+  // One list per holder once there is more than one person, otherwise a single list
+  const groups =
+    people.length < 2
+      ? [{ key: 'all', title: null, accounts }]
+      : [
+          ...people.map((p) => ({
+            key: p.id,
+            title: p.isCurrentUser ? `${p.name} (You)` : p.name,
+            accounts: accounts.filter((a) => a.ownerId === p.id),
+          })),
+          { key: 'joint', title: 'Joint', accounts: accounts.filter((a) => !a.ownerId) },
+        ].filter((g) => g.accounts.length > 0)
+
   return (
     <div className="space-y-4">
       {/* Right padding keeps the button clear of the dialog's close icon */}
@@ -86,62 +98,61 @@ export function AccountsTab() {
           No accounts yet. Add one to start importing statements.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border">
-          {accounts.map((account) => {
-            const Icon = account.accountType === 'credit_card' ? CreditCard : Landmark
-            const last4 = isPrivacyMode ? '••••' : (account.cardLast4 ?? '••••')
-            return (
-              <li key={account.id} className="flex items-center gap-3 px-4 py-3">
-                <Icon size={18} className="shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{account.accountName}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {account.bankName}
-                    {account.cardKind ? ` · ${account.cardKind}` : ''}
-                    {' · '}
-                    <span className="font-mono">•••• {last4}</span>
-                  </p>
-                </div>
-                {account.hasPdfPassword && (
-                  <span
-                    className="inline-flex items-center gap-1 text-2xs text-emerald-700 dark:text-emerald-400"
-                    title="Statement password saved"
-                  >
-                    <Lock className="h-3 w-3" />
-                    <span className="hidden md:inline">Password saved</span>
-                  </span>
-                )}
-                {account.isReadOnly ? (
-                  <span className="text-2xs text-muted-foreground">
-                    Managed by {account.ownerName ?? 'owner'}
-                  </span>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Edit ${account.accountName}`}
-                      title="Edit account details"
-                      onClick={() => setEditingAccount(account)}
-                    >
-                      <Pencil size={14} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="hover:text-rose-500"
-                      aria-label={`Delete ${account.accountName}`}
-                      title="Delete account"
-                      onClick={() => setAccountToDelete(account)}
-                    >
-                      <Trash2 size={14} />
-                    </Button>
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        groups.map((group) => (
+          <section key={group.key} className="space-y-2">
+            {group.title && <h3 className="text-xs font-medium text-muted-foreground">{group.title}</h3>}
+            <ul className="divide-y divide-border rounded-xl border border-border">
+              {group.accounts.map((account) => {
+                const Icon = account.accountType === 'credit_card' ? CreditCard : Landmark
+                const last4 = isPrivacyMode ? '••••' : (account.cardLast4 ?? '••••')
+                return (
+                  <li key={account.id} className="flex items-center gap-3 px-4 py-3">
+                    <Icon size={18} className="shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">{account.accountName}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {account.bankName}
+                        {account.cardKind ? ` · ${account.cardKind}` : ''}
+                        {' · '}
+                        <span className="font-mono">•••• {last4}</span>
+                      </p>
+                    </div>
+                    {account.hasPdfPassword && (
+                      <span
+                        className="inline-flex items-center gap-1 text-2xs text-emerald-700 dark:text-emerald-400"
+                        title="Statement password saved"
+                      >
+                        <Lock className="h-3 w-3" />
+                        <span className="hidden md:inline">Password saved</span>
+                      </span>
+                    )}
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Edit ${account.accountName}`}
+                        title="Edit account details"
+                        onClick={() => setEditingAccount(account)}
+                      >
+                        <Pencil size={14} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="hover:text-rose-500"
+                        aria-label={`Delete ${account.accountName}`}
+                        title="Delete account"
+                        onClick={() => setAccountToDelete(account)}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))
       )}
 
       <AddAccountDialog open={isAddOpen} onOpenChange={setIsAddOpen} onSuccess={notifyAccountsChanged} />

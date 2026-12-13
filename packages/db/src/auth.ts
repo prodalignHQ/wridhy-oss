@@ -4,7 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { db, isSqlite } from './index.js'
 import * as schema from './schema.js'
 import * as sqliteSchema from './schema.sqlite.js'
-import { owners } from './schema.js'
+import { ensureHousehold } from './household.js'
 import { sendEmail } from './email.js'
 
 function getTrustedOrigins() {
@@ -83,12 +83,7 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (user) => {
-          await db.insert(owners).values({
-            userId: user.id,
-            name: 'Self',
-            color: 'indigo',
-            isDefault: true,
-          })
+          await ensureHousehold(user.id)
         },
       },
     },

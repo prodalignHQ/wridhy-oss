@@ -10,7 +10,7 @@ import {
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 
 type InvoiceOwnerSnapshot = {
   ownerId: string | null
@@ -53,7 +53,7 @@ const updateInvoiceSchema = z
   .refine((value) => Object.keys(value).length > 0, 'At least one field is required')
 
 export const invoicesRoute = new Hono<{
-  Variables: { userId: string }
+  Variables: AuthVariables
 }>()
 
 invoicesRoute.use('*', authMiddleware)
@@ -346,9 +346,9 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
   }
 }
 
-async function loadInvoice(userId: string, invoiceId: string) {
+async function loadInvoice(householdId: string, invoiceId: string) {
   return db.query.invoices.findFirst({
-    where: and(eq(invoices.id, invoiceId), eq(invoices.userId, userId)),
+    where: and(eq(invoices.id, invoiceId), eq(invoices.householdId, householdId)),
     with: {
       statements: {
         orderBy: (table, { asc }) => [asc(table.createdAt)],
@@ -358,14 +358,14 @@ async function loadInvoice(userId: string, invoiceId: string) {
 }
 
 async function validateStatementsForInvoice(
-  userId: string,
+  householdId: string,
   statementIds: string[],
   invoiceMonth: string
 ) {
   const normalizedMonth = normalizeInvoiceMonth(invoiceMonth)
 
   const rows = await db.query.statements.findMany({
-    where: and(eq(statements.userId, userId), inArray(statements.id, statementIds)),
+    where: and(eq(statements.householdId, householdId), inArray(statements.id, statementIds)),
     with: {
       account: {
         columns: {
@@ -402,11 +402,11 @@ async function validateStatementsForInvoice(
   }
 }
 
-async function loadLiveTransactions(userId: string, statementIds: string[]) {
+async function loadLiveTransactions(householdId: string, statementIds: string[]) {
   if (statementIds.length === 0) return []
 
   const rows = await db.query.transactions.findMany({
-    where: and(eq(transactions.userId, userId), inArray(transactions.statementId, statementIds)),
+    where: and(eq(transactions.householdId, householdId), inArray(transactions.statementId, statementIds)),
     orderBy: [asc(transactions.date), asc(transactions.createdAt), asc(transactions.id)],
     with: {
       category: {
@@ -516,10 +516,10 @@ function buildSummaryFromTransactions(txns: InvoiceTransactionPayload[]) {
 }
 
 invoicesRoute.get('/', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
 
   const data = await db.query.invoices.findMany({
-    where: eq(invoices.userId, userId),
+    where: eq(invoices.householdId, householdId),
     orderBy: [desc(invoices.generatedAt), desc(invoices.updatedAt), desc(invoices.createdAt)],
     with: {
       statements: {
@@ -575,7 +575,7 @@ invoicesRoute.get('/', async (c) => {
   )
   const liveByStatementId = new Map<string, InvoiceTransactionPayload[]>()
   if (draftStatementIds.length > 0) {
-    const liveTxns = await loadLiveTransactions(userId, draftStatementIds)
+    const liveTxns = await loadLiveTransactions(householdId, draftStatementIds)
     for (const txn of liveTxns) {
       if (!txn.statementId) continue
       const list = liveByStatementId.get(txn.statementId) ?? []
@@ -606,9 +606,10 @@ invoicesRoute.get('/', async (c) => {
 
 invoicesRoute.post('/', zValidator('json', createInvoiceSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const body = c.req.valid('json')
 
-  const validated = await validateStatementsForInvoice(userId, body.statementIds, body.invoiceMonth)
+  const validated = await validateStatementsForInvoice(householdId, body.statementIds, body.invoiceMonth)
   if (!validated.ok) {
     return c.json(
       { success: false, error: { code: 'BAD_REQUEST', message: validated.message } },
@@ -619,7 +620,7 @@ invoicesRoute.post('/', zValidator('json', createInvoiceSchema), async (c) => {
   const [invoice] = await db
     .insert(invoices)
     .values({
-      userId,
+      userId, householdId,
       name: body.name.trim(),
       invoiceMonth: validated.invoiceMonth,
       status: 'draft',
@@ -644,7 +645,7 @@ invoicesRoute.post('/', zValidator('json', createInvoiceSchema), async (c) => {
     }))
   )
 
-  const created = await loadInvoice(userId, invoice.id)
+  const created = await loadInvoice(householdId, invoice.id)
 
   if (!created) {
     return c.json(
@@ -657,11 +658,11 @@ invoicesRoute.post('/', zValidator('json', createInvoiceSchema), async (c) => {
 })
 
 invoicesRoute.patch('/:id', zValidator('json', updateInvoiceSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const invoiceId = c.req.param('id')
   const body = c.req.valid('json')
 
-  const invoice = await loadInvoice(userId, invoiceId)
+  const invoice = await loadInvoice(householdId, invoiceId)
   if (!invoice) {
     return c.json(
       { success: false, error: { code: 'NOT_FOUND', message: 'Invoice not found' } },
@@ -677,7 +678,7 @@ invoicesRoute.patch('/:id', zValidator('json', updateInvoiceSchema), async (c) =
   }
 
   if (body.statementIds) {
-    const validated = await validateStatementsForInvoice(userId, body.statementIds, String(invoice.invoiceMonth))
+    const validated = await validateStatementsForInvoice(householdId, body.statementIds, String(invoice.invoiceMonth))
     if (!validated.ok) {
       return c.json(
         { success: false, error: { code: 'BAD_REQUEST', message: validated.message } },
@@ -692,7 +693,7 @@ invoicesRoute.patch('/:id', zValidator('json', updateInvoiceSchema), async (c) =
           ...(body.name ? { name: body.name.trim() } : {}),
           updatedAt: new Date(),
         })
-        .where(and(eq(invoices.id, invoiceId), eq(invoices.userId, userId)))
+        .where(and(eq(invoices.id, invoiceId), eq(invoices.householdId, householdId)))
 
       await tx.delete(invoiceStatements).where(eq(invoiceStatements.invoiceId, invoiceId))
       await tx.insert(invoiceStatements).values(
@@ -713,10 +714,10 @@ invoicesRoute.patch('/:id', zValidator('json', updateInvoiceSchema), async (c) =
         name: body.name.trim(),
         updatedAt: new Date(),
       })
-      .where(and(eq(invoices.id, invoiceId), eq(invoices.userId, userId)))
+      .where(and(eq(invoices.id, invoiceId), eq(invoices.householdId, householdId)))
   }
 
-  const updated = await loadInvoice(userId, invoiceId)
+  const updated = await loadInvoice(householdId, invoiceId)
   if (!updated) {
     return c.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: 'Failed to load updated invoice' } },
@@ -728,10 +729,10 @@ invoicesRoute.patch('/:id', zValidator('json', updateInvoiceSchema), async (c) =
 })
 
 invoicesRoute.post('/:id/generate', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const invoiceId = c.req.param('id')
 
-  const invoice = await loadInvoice(userId, invoiceId)
+  const invoice = await loadInvoice(householdId, invoiceId)
   if (!invoice) {
     return c.json(
       { success: false, error: { code: 'NOT_FOUND', message: 'Invoice not found' } },
@@ -763,7 +764,7 @@ invoicesRoute.post('/:id/generate', async (c) => {
     .map((statement) => statement.statementId)
     .filter((statementId): statementId is string => Boolean(statementId))
 
-  const liveTransactions = await loadLiveTransactions(userId, selectedStatementIds)
+  const liveTransactions = await loadLiveTransactions(householdId, selectedStatementIds)
   if (liveTransactions.length === 0) {
     return c.json(
       { success: false, error: { code: 'BAD_REQUEST', message: 'No transactions found for this invoice' } },
@@ -799,10 +800,10 @@ invoicesRoute.post('/:id/generate', async (c) => {
         generatedAt: new Date(),
         updatedAt: new Date(),
       })
-      .where(and(eq(invoices.id, invoiceId), eq(invoices.userId, userId)))
+      .where(and(eq(invoices.id, invoiceId), eq(invoices.householdId, householdId)))
   })
 
-  const generated = await loadInvoice(userId, invoiceId)
+  const generated = await loadInvoice(householdId, invoiceId)
   if (!generated) {
     return c.json(
       {
@@ -817,10 +818,10 @@ invoicesRoute.post('/:id/generate', async (c) => {
 })
 
 invoicesRoute.post('/:id/draft', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const invoiceId = c.req.param('id')
 
-  const invoice = await loadInvoice(userId, invoiceId)
+  const invoice = await loadInvoice(householdId, invoiceId)
   if (!invoice) {
     return c.json(
       { success: false, error: { code: 'NOT_FOUND', message: 'Invoice not found' } },
@@ -845,10 +846,10 @@ invoicesRoute.post('/:id/draft', async (c) => {
         generatedAt: null,
         updatedAt: new Date(),
       })
-      .where(and(eq(invoices.id, invoiceId), eq(invoices.userId, userId)))
+      .where(and(eq(invoices.id, invoiceId), eq(invoices.householdId, householdId)))
   })
 
-  const updated = await loadInvoice(userId, invoiceId)
+  const updated = await loadInvoice(householdId, invoiceId)
   if (!updated) {
     return c.json(
       {
@@ -863,10 +864,10 @@ invoicesRoute.post('/:id/draft', async (c) => {
 })
 
 invoicesRoute.get('/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const invoiceId = c.req.param('id')
 
-  const invoice = await loadInvoice(userId, invoiceId)
+  const invoice = await loadInvoice(householdId, invoiceId)
   if (!invoice) {
     return c.json(
       { success: false, error: { code: 'NOT_FOUND', message: 'Invoice not found' } },
@@ -878,7 +879,7 @@ invoicesRoute.get('/:id', async (c) => {
     const selectedStatementIds = invoice.statements
       .map((statement) => statement.statementId)
       .filter((statementId): statementId is string => Boolean(statementId))
-    const liveTransactions = await loadLiveTransactions(userId, selectedStatementIds)
+    const liveTransactions = await loadLiveTransactions(householdId, selectedStatementIds)
 
     return c.json({
       success: true,
@@ -927,12 +928,12 @@ invoicesRoute.get('/:id', async (c) => {
 })
 
 invoicesRoute.delete('/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const invoiceId = c.req.param('id')
 
   const [deleted] = await db
     .delete(invoices)
-    .where(and(eq(invoices.id, invoiceId), eq(invoices.userId, userId)))
+    .where(and(eq(invoices.id, invoiceId), eq(invoices.householdId, householdId)))
     .returning()
 
   if (!deleted) {

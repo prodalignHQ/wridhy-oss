@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { db, isSqlite, users, accounts, gmailConnections, verifications } from '@wridhy/db'
 import { auth } from '@wridhy/db/auth'
+import { deleteUserAccount } from '@wridhy/db/household'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { authMiddleware } from '../middleware/auth.js'
 
@@ -237,17 +238,11 @@ profileRoute.delete('/', zValidator('json', deleteAccountSchema), async (c) => {
 
   const normalizedEmail = currentUser.email.toLowerCase()
 
-  const deleted = await db.transaction(async (tx) => {
+  // A shared household stays with the other members
+  const deleted = await deleteUserAccount(userId, async (tx) => {
     await tx
       .delete(verifications)
       .where(sql`lower(${verifications.identifier}) = ${normalizedEmail}`)
-
-    const [deletedUser] = await tx
-      .delete(users)
-      .where(eq(users.id, userId))
-      .returning({ id: users.id })
-
-    return deletedUser
   })
 
   if (!deleted) {

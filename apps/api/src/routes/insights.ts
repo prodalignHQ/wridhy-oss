@@ -1,11 +1,11 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { InsightsService } from '../services/insights.service.js'
 
 export const insightsRoute = new Hono<{
-  Variables: { userId: string }
+  Variables: AuthVariables
 }>()
 
 insightsRoute.use('*', authMiddleware)
@@ -24,10 +24,10 @@ const monthlyQuerySchema = commonQuerySchema.extend({
 })
 
 insightsRoute.get('/monthly', zValidator('query', monthlyQuerySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { month, ownerIds, mode } = c.req.valid('query')
   
-  const data = await insightsService.getMonthlyInsights(userId, month, ownerIds, mode)
+  const data = await insightsService.getMonthlyInsights(householdId, month, ownerIds, mode)
   return c.json({ success: true, data })
 })
 
@@ -38,10 +38,10 @@ const dashboardQuerySchema = monthlyQuerySchema.pick({ month: true }).extend({
 })
 
 insightsRoute.get('/dashboard', zValidator('query', dashboardQuerySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { month, ownerId } = c.req.valid('query')
 
-  const data = await insightsService.getDashboardSummary(userId, month, ownerId)
+  const data = await insightsService.getDashboardSummary(householdId, month, ownerId)
   return c.json({ success: true, data })
 })
 
@@ -52,30 +52,30 @@ const yearlyQuerySchema = commonQuerySchema.extend({
 })
 
 insightsRoute.get('/yearly', zValidator('query', yearlyQuerySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { year, ownerIds, mode } = c.req.valid('query')
   
-  const data = await insightsService.getYearlyInsights(userId, year, ownerIds, mode)
+  const data = await insightsService.getYearlyInsights(householdId, year, ownerIds, mode)
   return c.json({ success: true, data })
 })
 
 // ─── GET /v1/insights/category-comparison ──────────────────────────────────────
 
 insightsRoute.get('/category-comparison', zValidator('query', monthlyQuerySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { month, ownerIds, mode } = c.req.valid('query')
   
-  const data = await insightsService.getCategoryComparison(userId, month, ownerIds, mode)
+  const data = await insightsService.getCategoryComparison(householdId, month, ownerIds, mode)
   return c.json({ success: true, data })
 })
 
 // ─── GET /v1/insights/category-averages ────────────────────────────────────────
 
 insightsRoute.get('/category-averages', zValidator('query', monthlyQuerySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { month, ownerIds, mode } = c.req.valid('query')
   
-  const data = await insightsService.getCategoryAverages(userId, month, ownerIds, mode)
+  const data = await insightsService.getCategoryAverages(householdId, month, ownerIds, mode)
   return c.json({ success: true, data })
 })
 

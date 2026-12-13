@@ -30,7 +30,6 @@ interface FinancialAccount {
   bankName: string
   hasPdfPassword?: boolean
   isFamilyAccount?: boolean
-  isReadOnly?: boolean
   ownerName?: string | null
 }
 
@@ -184,7 +183,7 @@ export function GmailSyncModal({
           fromEmail: c.fromEmail,
           receivedAt: c.receivedAt,
           ...(passwordByKey[k]?.trim() ? { password: passwordByKey[k].trim() } : {}),
-          savePassword: targetAcc?.isReadOnly ? false : (savePasswordByKey[k] ?? true),
+          savePassword: savePasswordByKey[k] ?? true,
         }
       })
 
@@ -364,16 +363,14 @@ export function GmailSyncModal({
                           onChange={(e) => setPasswordByKey((prev) => ({ ...prev, [k]: e.target.value }))}
                           className="h-8 text-xs bg-background border-border max-w-[160px]"
                         />
-                        {!targetAcc?.isReadOnly && (
-                          <label className="flex items-center gap-1 text-2xs text-muted-foreground whitespace-nowrap cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={savePasswordByKey[k] ?? true}
-                              onChange={(e) => setSavePasswordByKey((prev) => ({ ...prev, [k]: e.target.checked }))}
-                            />
-                            Save
-                          </label>
-                        )}
+                        <label className="flex items-center gap-1 text-2xs text-muted-foreground whitespace-nowrap cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={savePasswordByKey[k] ?? true}
+                            onChange={(e) => setSavePasswordByKey((prev) => ({ ...prev, [k]: e.target.checked }))}
+                          />
+                          Save
+                        </label>
                       </div>
                     )}
                   </div>
