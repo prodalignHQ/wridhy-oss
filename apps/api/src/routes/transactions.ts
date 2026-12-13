@@ -11,6 +11,7 @@ import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, or, ilike, like, gte, lte, inArray, notInArray, desc, asc, sql, isNull } from 'drizzle-orm'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
+import { splitEqually } from '../lib/split.js'
 import { findCategory, CATEGORY_NOT_FOUND } from '../lib/categories.js'
 
 export const transactionsRoute = new Hono<{
@@ -354,8 +355,8 @@ transactionsRoute.patch(
     }
  
     const n = ownerIds.length
-    const sharePercent = (100 / n).toFixed(2)
- 
+    const percentages = splitEqually(100, n)
+
     await db.transaction(async (tx) => {
       // 1. Delete all existing ownership records for these transactions
       await tx
@@ -364,20 +365,19 @@ transactionsRoute.patch(
  
       // 2. Insert new ownership records for each transaction
       for (const txn of txns) {
-        const txnAmount = Math.abs(parseFloat(String(txn.amount)))
-        const shareAmount = (txnAmount / n).toFixed(2)
- 
-        for (const ownerId of ownerIds) {
+        const shares = splitEqually(parseFloat(String(txn.amount)), n)
+
+        for (const [i, ownerId] of ownerIds.entries()) {
           await tx.insert(transactionOwners).values({
             transactionId: txn.id,
             ownerId,
-            amount: shareAmount,
-            percentage: sharePercent,
+            amount: shares[i]!,
+            percentage: percentages[i]!,
           })
         }
       }
     })
- 
+
     return c.json({
       success: true,
       data: {
@@ -453,9 +453,8 @@ transactionsRoute.put('/:id/owners', zValidator('json', assignOwnersSchema), asy
   }
 
   const n = ownerIds.length
-  const txnAmount = Math.abs(parseFloat(String(txn.amount)))
-  const shareAmount = (txnAmount / n).toFixed(2)
-  const sharePercent = (100 / n).toFixed(2)
+  const shares = splitEqually(parseFloat(String(txn.amount)), n)
+  const percentages = splitEqually(100, n)
 
   // Replace all owner rows in a transaction
   await db.transaction(async (tx) => {
@@ -463,12 +462,12 @@ transactionsRoute.put('/:id/owners', zValidator('json', assignOwnersSchema), asy
       .delete(transactionOwners)
       .where(eq(transactionOwners.transactionId, txnId))
 
-    for (const ownerId of ownerIds) {
+    for (const [i, ownerId] of ownerIds.entries()) {
       await tx.insert(transactionOwners).values({
         transactionId: txnId,
         ownerId,
-        amount: shareAmount,
-        percentage: sharePercent,
+        amount: shares[i]!,
+        percentage: percentages[i]!,
       })
     }
   })

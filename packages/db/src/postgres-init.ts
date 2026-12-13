@@ -246,6 +246,7 @@ export async function initPostgresDatabase(sql: Sql) {
       category_name TEXT DEFAULT 'Uncategorized' NOT NULL,
       category_color TEXT,
       owners JSONB NOT NULL,
+      paid_by JSONB,
       created_at TIMESTAMP DEFAULT now() NOT NULL
     );
 
@@ -419,6 +420,7 @@ async function ensureHouseholdSchema(sql: Sql) {
 
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES owners(id) ON DELETE SET NULL;
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS is_joint BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS paid_by JSONB;
   `)
 }
 

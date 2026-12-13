@@ -139,6 +139,26 @@ export interface InvoiceAnalysisCategoryTotal {
   oneTimeTotal?: number
 }
 
+export interface SettlementPerson {
+  ownerId: string
+  name: string
+  color: string | null
+}
+
+export interface InvoiceSettlement {
+  balances: Array<SettlementPerson & { paid: number; share: number; balance: number }>
+  debts: Array<{
+    from: SettlementPerson
+    to: SettlementPerson
+    amount: number
+    items: Array<{ transactionId: string; date: string; description: string; amount: number }>
+  }>
+  payments: Array<{ from: SettlementPerson; to: SettlementPerson; amount: number }>
+  unassignedCount: number
+  jointCount: number
+  unknownPayerCount: number
+}
+
 export interface InvoiceAnalysis {
   totalSpend?: number
   regularSpend?: number
@@ -153,6 +173,7 @@ export interface InvoiceAnalysis {
   ownerTotals: InvoiceAnalysisOwnerTotal[]
   ownerCategoryTotals: InvoiceAnalysisOwnerCategoryTotal[]
   categoryTotals: InvoiceAnalysisCategoryTotal[]
+  settlement: InvoiceSettlement
 }
 
 export interface InvoiceDetail extends InvoiceSummary {

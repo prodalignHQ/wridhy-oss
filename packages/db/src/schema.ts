@@ -321,6 +321,10 @@ export const invoiceItems = pgTable('invoice_items', {
   owners: jsonb('owners')
     .notNull()
     .$type<Array<{ ownerId: string | null; name: string; color: string | null; amount: string; percentage: string }>>(),
+  // Who paid: the account holder when the invoice was generated. ownerId is null for a joint
+  // account; the whole value is null on invoices generated before this was recorded
+  paidBy: jsonb('paid_by')
+    .$type<{ ownerId: string | null; name: string; color: string | null }>(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 

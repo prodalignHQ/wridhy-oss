@@ -264,6 +264,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       category_color TEXT,
       category_type TEXT NOT NULL DEFAULT 'expense',
       owners TEXT NOT NULL,
+      paid_by TEXT,
       created_at INTEGER NOT NULL
     );
 
@@ -400,6 +401,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('statements', 'skipped_transactions', 'TEXT')
   ensureColumn('statements', 'source', 'TEXT')
   ensureColumn('statements', 'file_name', 'TEXT')
+  ensureColumn('invoice_items', 'paid_by', 'TEXT')
 
   for (const table of HOUSEHOLD_TABLES) {
     ensureColumn(table, 'household_id', 'TEXT REFERENCES households(id) ON DELETE CASCADE')

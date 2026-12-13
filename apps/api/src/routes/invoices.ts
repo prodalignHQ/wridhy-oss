@@ -5,12 +5,15 @@ import {
   invoiceStatements,
   invoices,
   statements,
+  transactionOwners,
   transactions,
 } from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
+import { getAccountPayers } from '../lib/household-accounts.js'
+import { buildSettlement, type SettlementTransaction } from '../lib/settlement.js'
 
 type InvoiceOwnerSnapshot = {
   ownerId: string | null
@@ -31,6 +34,7 @@ type InvoiceTransactionPayload = {
   categoryId: string | null
   category: { id: string | null; name: string; color: string | null; type?: string | null } | null
   owners: InvoiceOwnerSnapshot[]
+  paidBy: { ownerId: string | null; name: string; color: string | null } | null
 }
 
 type InvoiceWithStatements = NonNullable<Awaited<ReturnType<typeof loadInvoice>>>
@@ -73,6 +77,38 @@ function monthKey(value: string | Date): string {
 
 function amountString(value: string | number): string {
   return typeof value === 'number' ? value.toFixed(2) : String(value)
+}
+
+function classify(transaction: InvoiceTransactionPayload) {
+  const isCredit = transaction.type === 'credit'
+  const categoryName = transaction.category?.name ?? 'Uncategorized'
+  const categoryId = transaction.category?.id ?? null
+  const categoryColor = transaction.category?.color ?? null
+  const isUncategorized = !categoryId || categoryName.toLowerCase() === 'uncategorized'
+  const rawType = transaction.category?.type ?? (isCredit ? 'income' : 'expense')
+
+  const upperDesc = (transaction.description || '').toUpperCase()
+  const isPaymentTransfer =
+    isUncategorized &&
+    isCredit &&
+    (upperDesc.includes('PAYMENT RECEIVED') ||
+      upperDesc.includes('BBPS') ||
+      upperDesc.includes('AUTOPAY') ||
+      upperDesc.includes('AUTO DEBIT') ||
+      upperDesc.includes('BILLDESK') ||
+      upperDesc.includes('NEFT') ||
+      upperDesc.includes('IMPS') ||
+      upperDesc.includes('UPI') ||
+      upperDesc.includes('CHEQUE PAYMENT'))
+
+  const categoryType = isPaymentTransfer ? 'transfer' : rawType
+
+  return { categoryName, categoryId, categoryColor, categoryType, isUncategorized }
+}
+
+function toSettlementTransaction(transaction: InvoiceTransactionPayload): SettlementTransaction {
+  const { categoryType, isUncategorized } = classify(transaction)
+  return { ...transaction, categoryType, isUncategorized }
 }
 
 function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
@@ -124,27 +160,7 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
     const isCredit = transaction.type === 'credit'
     if (transaction.type !== 'debit' && !isCredit) continue
 
-    const categoryName = transaction.category?.name ?? 'Uncategorized'
-    const categoryId = transaction.category?.id ?? null
-    const categoryColor = transaction.category?.color ?? null
-    const isUncategorized = !categoryId || categoryName.toLowerCase() === 'uncategorized'
-    const rawType = transaction.category?.type ?? (isCredit ? 'income' : 'expense')
-
-    const upperDesc = (transaction.description || '').toUpperCase()
-    const isPaymentTransfer =
-      isUncategorized &&
-      isCredit &&
-      (upperDesc.includes('PAYMENT RECEIVED') ||
-        upperDesc.includes('BBPS') ||
-        upperDesc.includes('AUTOPAY') ||
-        upperDesc.includes('AUTO DEBIT') ||
-        upperDesc.includes('BILLDESK') ||
-        upperDesc.includes('NEFT') ||
-        upperDesc.includes('IMPS') ||
-        upperDesc.includes('UPI') ||
-        upperDesc.includes('CHEQUE PAYMENT'))
-
-    const categoryType = isPaymentTransfer ? 'transfer' : rawType
+    const { categoryName, categoryId, categoryColor, categoryType, isUncategorized } = classify(transaction)
 
     // Internal transfers (such as credit card bill payments and account settlements)
     // are balance movements, not living spending, investments, income, or owner shares.
@@ -343,6 +359,7 @@ function buildAnalysis(transactionsList: InvoiceTransactionPayload[]) {
     })),
     ownerCategoryTotals: ownerBreakdown,
     categoryTotals,
+    settlement: buildSettlement(transactionsList.map(toSettlementTransaction)),
   }
 }
 
@@ -405,6 +422,7 @@ async function validateStatementsForInvoice(
 async function loadLiveTransactions(householdId: string, statementIds: string[]) {
   if (statementIds.length === 0) return []
 
+  const payers = await getAccountPayers(householdId)
   const rows = await db.query.transactions.findMany({
     where: and(eq(transactions.householdId, householdId), inArray(transactions.statementId, statementIds)),
     orderBy: [asc(transactions.date), asc(transactions.createdAt), asc(transactions.id)],
@@ -455,6 +473,7 @@ async function loadLiveTransactions(householdId: string, statementIds: string[])
       amount: amountString(Math.abs(parseFloat(item.amount))),
       percentage: amountString(item.percentage),
     })),
+    paidBy: payers.get(row.accountId) ?? null,
   }))
 }
 
@@ -557,6 +576,7 @@ invoicesRoute.get('/', async (c) => {
           ...o,
           amount: amountString(Math.abs(parseFloat(o.amount))),
         })),
+        paidBy: item.paidBy,
       })
       itemsByInvoiceId.set(item.invoiceId, list)
     }
@@ -728,6 +748,49 @@ invoicesRoute.patch('/:id', zValidator('json', updateInvoiceSchema), async (c) =
   return c.json({ success: true, data: serializeInvoiceSummary(updated) })
 })
 
+/** Tags everything still unassigned to whoever holds its account. Joint accounts stay untagged. */
+invoicesRoute.post('/:id/assign-holders', async (c) => {
+  const householdId = c.get('householdId')
+  const invoice = await loadInvoice(householdId, c.req.param('id'))
+  if (!invoice) {
+    return c.json(
+      { success: false, error: { code: 'NOT_FOUND', message: 'Invoice not found' } },
+      404
+    )
+  }
+
+  if (invoice.status !== 'draft') {
+    return c.json(
+      { success: false, error: { code: 'BAD_REQUEST', message: 'Generated invoices cannot be edited' } },
+      400
+    )
+  }
+
+  const statementIds = invoice.statements
+    .map((statement) => statement.statementId)
+    .filter((statementId): statementId is string => Boolean(statementId))
+  const unassigned = (await loadLiveTransactions(householdId, statementIds)).filter(
+    (transaction) => transaction.owners.length === 0
+  )
+  const assignable = unassigned.filter((transaction) => transaction.paidBy?.ownerId)
+
+  await db.transaction(async (tx) => {
+    for (const transaction of assignable) {
+      await tx.insert(transactionOwners).values({
+        transactionId: transaction.id,
+        ownerId: transaction.paidBy!.ownerId!,
+        amount: transaction.amount,
+        percentage: '100.00',
+      })
+    }
+  })
+
+  return c.json({
+    success: true,
+    data: { updatedCount: assignable.length, skippedCount: unassigned.length - assignable.length },
+  })
+})
+
 invoicesRoute.post('/:id/generate', async (c) => {
   const householdId = c.get('householdId')
   const invoiceId = c.req.param('id')
@@ -790,6 +853,7 @@ invoicesRoute.post('/:id/generate', async (c) => {
         categoryColor: transaction.category?.color ?? null,
         categoryType: transaction.category?.type ?? 'expense',
         owners: transaction.owners,
+        paidBy: transaction.paidBy,
       }))
     )
 
@@ -915,6 +979,7 @@ invoicesRoute.get('/:id', async (c) => {
       ...o,
       amount: amountString(Math.abs(parseFloat(o.amount))),
     })),
+    paidBy: item.paidBy,
   }))
 
   return c.json({

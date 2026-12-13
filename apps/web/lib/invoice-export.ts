@@ -177,6 +177,49 @@ function drawSummaryCards(
   return startY + cardHeight + 18
 }
 
+/** Who pays whom, then what each pair owes. Scoped to one member when `memberId` is given. */
+function drawSettlement(
+  doc: jsPDF,
+  invoice: InvoiceDetail,
+  startY: number,
+  margin: number,
+  memberId?: string
+): number {
+  const settlement = invoice.analysis?.settlement
+  if (!settlement || settlement.unknownPayerCount > 0) return startY
+
+  const involves = (entry: { from: { ownerId: string }; to: { ownerId: string } }) =>
+    !memberId || entry.from.ownerId === memberId || entry.to.ownerId === memberId
+  let y = startY
+
+  const sections = [
+    { title: 'Settle Up', head: ['From', 'Pays', 'Amount'], rows: settlement.payments.filter(involves) },
+    { title: 'What Each Pair Owes', head: ['From', 'Owes', 'Amount'], rows: settlement.debts.filter(involves) },
+  ]
+
+  for (const { title, head, rows } of sections) {
+    if (rows.length === 0) continue
+    if (y > doc.internal.pageSize.getHeight() - 100) {
+      doc.addPage()
+      y = 44
+    }
+    y = drawSectionHeading(doc, title, y, margin)
+    brandTable(doc, {
+      startY: y,
+      margin: { left: margin, right: margin },
+      head: [head],
+      body: rows.map((row) => [row.from.name, row.to.name, formatPdfINR(row.amount)]),
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 5, textColor: [30, 41, 59] },
+      headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+      columnStyles: { 2: { halign: 'right', fontStyle: 'bold' } },
+    })
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18
+  }
+
+  return y
+}
+
 function drawSectionHeading(doc: jsPDF, title: string, y: number, margin: number): number {
   doc.setFont(PDF_SERIF, 'bold')
   doc.setFontSize(10.5)
@@ -300,6 +343,10 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
       totalOutflow,
       subtitle: `${sharePct}% of household outflow`,
     })
+
+    if (ownerFilter.ownerId) {
+      currentY = drawSettlement(doc, invoice, currentY, margin, ownerFilter.ownerId)
+    }
 
     const categories = ownerCatObj?.categories ?? []
     const incomeCats = categories.filter((c) => c.type === 'income')
@@ -530,6 +577,8 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
       })
       currentY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18
     }
+
+    currentY = drawSettlement(doc, invoice, currentY, margin)
 
     // 2. Income by Category
     const incomeCategories = analysis.categoryTotals.filter((c) => c.type === 'income')

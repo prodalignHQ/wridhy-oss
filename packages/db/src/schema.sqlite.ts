@@ -320,6 +320,10 @@ export const invoiceItems = sqliteTable('invoice_items', {
   owners: text('owners', { mode: 'json' })
     .notNull()
     .$type<Array<{ ownerId: string | null; name: string; color: string | null; amount: string; percentage: string }>>(),
+  // Who paid: the account holder when the invoice was generated. ownerId is null for a joint
+  // account; the whole value is null on invoices generated before this was recorded
+  paidBy: text('paid_by', { mode: 'json' })
+    .$type<{ ownerId: string | null; name: string; color: string | null }>(),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })
 
