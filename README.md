@@ -2,7 +2,7 @@
 
 Wridhy is a financial command centre that helps you track your long-term spending patterns, net worth and financial health.
 
-Currently supports reading credit card statements and bank statements from ICICI & HDFC banks. Wridhy can also pull statements directly from gMail every month.
+Currently supports reading credit card statements and bank statements from ICICI & HDFC bank. Wridhy can also pull statements directly from Gmail every month.
 
 100% offline • Self-hosted • Zero telemetry
 
@@ -10,23 +10,23 @@ Currently supports reading credit card statements and bank statements from ICICI
 
 All the money you earn goes into one of the two buckets - spending or savings. People who are good with money balance the two.
 
-Savings is easy, at least to begin with. You can set aside a fixed amount of money to invest and setup auto-debits that invests into a mutual fund or a fixed-income instrument like term deposits or recurring deposits in the first week of every month.
+Savings is easy, at least to begin with. You can set aside a fixed amount of money to invest and set up auto-debits that invest into a mutual fund or a fixed-income instrument like term deposits or recurring deposits in the first week of every month.
 
-The remaining moeny is what gets spent or left sitting as liquid cash in the savings account.
+The remaining money is what gets spent or left sitting as liquid cash in the savings account.
 
 But what happens as income grows? If your income hikes 15%, your savings should also be incremented by **at least** 15% or more, if your financial responsibilities did not change drastically.
 
-It is natural to want fancier things from life as income grows and, that is not bad. A better holiday, fancier meals, a $200 AI subscription that removes the manual effort from your life - all of these are good things to have.
+It is natural to want fancier things from life as income grows, and that is not bad. A better holiday, fancier meals, a $200 AI subscription that removes the manual effort from your life - all of these are good things to have.
 
 But are these lifestyle upgrades in line with the growth in your income or is the lifestyle inflation quietly eating into your financial progress?
 
-Wridhy helps you understand that. If helps you visualize your spending patterns, understand where money is going and how much your income grew on a larger timeframe.
+Wridhy helps you understand that. It helps you visualize your spending patterns, understand where money is going and how much your income grew on a larger timeframe.
 
 The idea behind Wridhy is not to discourage spending. What good is money that is never spent? If your lifestyle spending is growing at a faster rate than your income, Wridhy presents data that helps you take a conscious call between toning down the lifestyle, or working towards increasing your income.
 
-Wridhy also chooses a different approach on how you interact with your finance. It is not designed to update trackers and charts the minute you make a purchase or tell you how much you can spend per day. A fancy date should not depend on how much you have spent this month.
+Wridhy also chooses a different approach to how you interact with your finances. It is not designed to update trackers and charts the minute you make a purchase or tell you how much you can spend per day. A fancy date should not depend on how much you have spent this month.
 
-Instead, Wridhy is something you sit with every month to identify patterns, understand your financial habit and direction. Any intended change in direction requires behavioural correction that is better taken with a pattern emerging over a longer time, not a day or a week.
+Instead, Wridhy is something you sit with every month to identify patterns, understand your financial habits and direction. Any intended change in direction requires behavioural correction that is better taken with a pattern emerging over a longer time, not a day or a week.
 
 ## Setup
 
@@ -43,25 +43,25 @@ Explore our dedicated guides for installation, configuration, and customization:
 
 ### Dashboard
 
-Dashboard is where you see your latest financial health- your individual/household spending pattern over the last few months, household networth and top categories from last month.
+Dashboard is where you see your latest financial health - your individual/household spending pattern over the last few months, household net worth and top categories from last month.
 
 [![Dashboard](docs/media/dashboard.webp)](docs/media/dashboard.mp4)
 
 ### Banks & Cards
 
-Setting up your bank accounts and credit cards - a one time activity to help Wridhy parse for statements from gmail or link manually uploaded statements to an account
+Setting up your bank accounts and credit cards - a one-time activity to help Wridhy parse for statements from Gmail or link manually uploaded statements to an account.
 
 [![Banks & Cards](docs/media/accounts.webp)](docs/media/accounts.mp4)
 
 ### Statement Import
 
-You can manually upload your statements once you've set up the accounts. Download these statements from your email or from internet banking
+You can manually upload your statements once you've set up the accounts. Download these statements from your email or from internet banking.
 
 [![Statement Import](docs/media/statement-import.webp)](docs/media/statement-import.mp4)
 
 ### Gmail Statement Sync
 
-A easier way to sync statements is to fetch from gmail. You can setup gMail using your own Google Client ID & Client Secret. The data stays in your computer and is not processed in transit. See: [Google Setup for Non-Developers](./docs/installation-non-dev.md#5-optional-connect-gmail-for-automatic-statement-sync) / [Google Setup for Developers](./docs/configuration.md#google-cloud-console-setup)
+An easier way to sync statements is to fetch from Gmail. You can set up Gmail using your own Google Client ID & Client Secret. The data stays on your computer and is not processed in transit. See: [Google Setup for Non-Developers](./docs/installation-non-dev.md#5-optional-connect-gmail-for-automatic-statement-sync) / [Google Setup for Developers](./docs/configuration.md#google-cloud-console-setup)
 
 [![Gmail Statement Sync](docs/media/gmail-sync.webp)](docs/media/gmail-sync.mp4)
 
@@ -73,7 +73,7 @@ All your transactions across statements are visible in the Transaction tab. You 
 
 ### Household & Expense Splitting
 
-You can add members to your household from the Profile tab, split transactions between multiple household members.
+You can add members to your household from the Profile tab and split transactions between multiple household members.
 
 [![Household & Expense Splitting](docs/media/splitting.webp)](docs/media/splitting.mp4)
 
@@ -97,19 +97,19 @@ If you're a part of a large household, you can import multiple statements into a
 
 ### Insights
 
-A dashboard that shows you your annual spending pattern, highlighting any changes. This helps you plan your investments and spendings.
+A dashboard that shows you your annual spending pattern, highlighting any changes. This helps you plan your investments and spending.
 
 [![Insights](docs/media/insights.webp)](docs/media/insights.mp4)
 
 ### Net Worth
 
-Key in all your investments for yourself or household members and update it every month. You can see your individual or household net worth over time and can compare two snapshots to see what changed.
+Key in all your investments for yourself or household members and update them every month. You can see your individual or household net worth over time and can compare two snapshots to see what changed.
 
 [![Net Worth](docs/media/net-worth.webp)](docs/media/net-worth.mp4)
 
 ### Salary Progress
 
-Tracking how your salary grew over time with job switches, pay raises, bonuses. Calculates an internal rate of return to help you visualize increase in income over the years and compare it with the inflation
+Tracks how your salary grew over time with job switches, pay raises, and bonuses. Calculates an internal rate of return to help you visualize the increase in income over the years and compare it with inflation.
 
 [![Salary Progress](docs/media/salary-progress.webp)](docs/media/salary-progress.mp4)
 
@@ -121,13 +121,13 @@ Helps you visualize your total income from multiple sources every year (investme
 
 ### Privacy Mode & Themes
 
-One click privacy mode to scramble numbers if you have a Peeping Tom staring at your screen. Light mode for your morning sunshines, dark mode for night owls!
+One-click privacy mode to scramble numbers if you have a Peeping Tom staring at your screen. Light mode for your morning sunshines, dark mode for night owls!
 
 [![Privacy Mode & Themes](docs/media/privacy-and-themes.webp)](docs/media/privacy-and-themes.mp4)
 
 ### Profile
 
-Lastly, cusotmize your profile.
+Lastly, customize your profile.
 
 [![Profile](docs/media/profile.webp)](docs/media/profile.mp4)
 
