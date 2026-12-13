@@ -16,6 +16,18 @@ export const transactionsRoute = new Hono<{
   Variables: { userId: string }
 }>()
 
+// What a transaction row needs on screen. The list and the update responses share
+// it, so an edited row keeps everything it was showing.
+const rowRelations = {
+  account: { columns: { id: true, accountName: true, accountType: true, bankName: true } },
+  category: { columns: { id: true, name: true, color: true, icon: true, type: true } },
+  transactionOwners: {
+    with: {
+      owner: { columns: { id: true, name: true, color: true, isDefault: true } },
+    },
+  },
+} as const
+
 transactionsRoute.use('*', authMiddleware)
 
 // ─── GET /v1/transactions ─────────────────────────────────────────────────────
@@ -179,15 +191,7 @@ transactionsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
       orderBy: [desc(transactions.date), desc(transactions.createdAt), desc(transactions.id)],
       limit,
       offset,
-      with: {
-        account: { columns: { id: true, accountName: true, accountType: true, bankName: true } },
-        category: { columns: { id: true, name: true, color: true, icon: true, type: true } },
-        transactionOwners: {
-          with: {
-            owner: { columns: { id: true, name: true, color: true, isDefault: true } },
-          },
-        },
-      },
+      with: rowRelations,
     }),
     db
       .select({ count: sql<number>`count(*)` })
@@ -402,14 +406,7 @@ transactionsRoute.patch('/:id', zValidator('json', updateTxnSchema), async (c) =
 
   const hydrated = await db.query.transactions.findFirst({
     where: eq(transactions.id, updated.id),
-    with: {
-      category: { columns: { id: true, name: true, color: true, icon: true } },
-      transactionOwners: {
-        with: {
-          owner: { columns: { id: true, name: true, color: true, isDefault: true } },
-        },
-      },
-    },
+    with: rowRelations,
   })
 
   return c.json({ success: true, data: hydrated ?? updated })
@@ -474,14 +471,7 @@ transactionsRoute.put('/:id/owners', zValidator('json', assignOwnersSchema), asy
   // Return updated transaction with owners
   const updated = await db.query.transactions.findFirst({
     where: eq(transactions.id, txnId),
-    with: {
-      category: { columns: { id: true, name: true, color: true, icon: true } },
-      transactionOwners: {
-        with: {
-          owner: { columns: { id: true, name: true, color: true, isDefault: true } },
-        },
-      },
-    },
+    with: rowRelations,
   })
 
   return c.json({ success: true, data: updated })

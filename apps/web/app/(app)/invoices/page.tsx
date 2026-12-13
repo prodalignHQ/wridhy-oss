@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/select'
 import { InvoiceDetailView } from '@/components/invoices/InvoiceDetailView'
 import { exportInvoicePdf } from '@/lib/invoice-export'
+import { statementFileType } from '@/lib/statement-source'
 import {
   formatINR,
   formatLongDate,
@@ -441,6 +442,7 @@ function InvoicesContent() {
                   {newMonthStatements.map((statement) => {
                     const checked = newStatementIds.includes(statement.id)
                     const isGmail = statement.source === 'gmail'
+                    const sourceLabel = isGmail ? 'Gmail' : statementFileType(statement.fileName)
                     const importLabel = formatImportDate(statement.importedAt)
                     const subtext =
                       statement.importedCount === 0
@@ -492,16 +494,18 @@ function InvoicesContent() {
                                   •••• {statement.account.cardLast4}
                                 </span>
                               )}
-                              <span
-                                className={cn(
-                                  'rounded-md border px-1.5 py-0.5 text-2xs font-medium',
-                                  isGmail
-                                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                                    : 'border-border bg-muted/60 text-muted-foreground'
-                                )}
-                              >
-                                {isGmail ? 'Gmail' : 'PDF'}
-                              </span>
+                              {sourceLabel && (
+                                <span
+                                  className={cn(
+                                    'rounded-md border px-1.5 py-0.5 text-2xs font-medium',
+                                    isGmail
+                                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                      : 'border-border bg-muted/60 text-muted-foreground'
+                                  )}
+                                >
+                                  {sourceLabel}
+                                </span>
+                              )}
                             </div>
                             <p className="mt-0.5 truncate text-xs text-muted-foreground">
                               {subtext}

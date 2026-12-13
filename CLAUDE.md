@@ -30,7 +30,7 @@ pnpm --filter @wridhy/db exec drizzle-kit push
 # Run basic database seed (categories, rules, merchants)
 pnpm --filter @wridhy/db run db:seed
 
-# Run demo database seed (verified user, Husband & Wife, transactions, statements, net worth, salary, taxes)
+# Run demo database seed (verified user, Rori & Pran, transactions, statements, net worth, salary, taxes)
 pnpm --filter @wridhy/db run db:seed-demo
 ```
 

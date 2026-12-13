@@ -33,6 +33,7 @@ import { type SkippedTransactionDetail } from '@/components/statements/SkippedTr
 import { type ImportedTransactionDetail } from '@/components/statements/ImportedTransactionsDialog'
 import { apiClient } from '@/lib/api'
 import { useUIStore } from '@/lib/store/ui.store'
+import { statementFileType } from '@/lib/statement-source'
 import { AddAccountDialog } from '@/components/accounts/AddAccountDialog'
 import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
@@ -452,8 +453,13 @@ function StatementHistory({
                 <div className="divide-y divide-border/60">
                   {monthStatements.map((s) => {
                     const activePanel = expandedPanels[s.id] ?? null
+                    const fileType = statementFileType(s.fileName)
                     const sourceLabel =
-                      s.source === 'gmail' ? 'Gmail' : s.source === 'manual' ? 'Manual PDF' : null
+                      s.source === 'gmail'
+                        ? 'Gmail'
+                        : s.source === 'manual'
+                          ? ['Manual', fileType].filter(Boolean).join(' ')
+                          : null
 
                     return (
                       <div key={s.id} className="transition-colors">
@@ -901,7 +907,7 @@ export default function StatementsPage() {
         <div>
           <h1 className="font-bold tracking-tight text-2xl sm:text-3xl text-foreground">Statements</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Sync monthly statements from Gmail, or upload a PDF manually.
+            Sync monthly statements from Gmail, or upload a file manually.
           </p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -911,7 +917,7 @@ export default function StatementsPage() {
             className="gap-2"
           >
             <FileUp className="h-4 w-4" />
-            Upload PDF
+            Upload Statement
           </Button>
         </div>
       </div>
@@ -987,16 +993,16 @@ export default function StatementsPage() {
           </div>
           <p className="text-sm font-semibold text-muted-foreground mb-1">No imports yet</p>
           <p className="text-xs text-muted-foreground/70 mb-4">
-            Scan your Gmail inbox or upload a statement PDF to get started
+            Scan your Gmail inbox or upload a statement file to get started
           </p>
           <Button variant="outline" size="sm" onClick={() => setIsUploadOpen(true)} className="gap-2">
             <FileUp className="h-4 w-4" />
-            Upload PDF
+            Upload Statement
           </Button>
         </div>
       )}
 
-      {/* Upload PDF Dialog */}
+      {/* Upload Statement Dialog */}
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
         <DialogContent className="sm:max-w-[700px] max-h-[88vh] overflow-y-auto bg-card border-border">
           <DialogHeader>
