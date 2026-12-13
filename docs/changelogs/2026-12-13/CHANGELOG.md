@@ -55,3 +55,50 @@ household account linking and snapshot comparison, and redesigns most screens.
 - **Docker:** The PostgreSQL container is now `wridhy_postgres`. Database name and credentials are unchanged.
 - **Google features (optional):** Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI`, and `WEB_URL` if the web app is not at `http://localhost:3000`. See `docs/configuration.md`.
 - **Encryption:** Stored Gmail tokens, account numbers and PDF passwords are encrypted with `ENCRYPTION_KEY`, or `BETTER_AUTH_SECRET` if unset. Set one before saving any, and keep it: changing it makes them unreadable.
+
+## household
+
+`48e8f89..027925d` · compared with `origin/main` · 2 commits
+
+A household is now one shared workspace: members sign in with their own logins
+and see the same data. Invoices also work out who owes whom.
+
+### Breaking changes
+
+- **Household:** An accepted invite now gives the member full access to view and edit the household's accounts, statements, transactions, invoices, net worth, salary and income, not only to share their own accounts and Gmail.
+- **Categories and rules:** Each household has its own copy of the default categories and rules. None are shared between households.
+- **Accounts:** Linked members' accounts are no longer read-only, and `isReadOnly` is gone from the accounts API.
+- **Seeding:** The `db:seed` script is removed. Defaults are added to every new household.
+
+### Added
+
+- **Household:** Invite someone to join as a person in your household. Admins can remove a member's access, and members can leave; what they entered stays with the household.
+- **Invoices:** A Settle Up section shows who pays whom and the transactions behind each amount, on screen and in the PDF.
+- **Invoices:** Assign every unassigned transaction in a draft to its account holder. Joint accounts are left as they are.
+- **Accounts:** Choose who holds each account, or mark it joint. The account list is grouped by holder.
+
+### Changed
+
+- **"You":** "Mine", "You" and "(Self)" now mean the logged-in person, and new accounts and net worth entries start on them.
+- **Rules:** "System Rules" are now "Default Rules", and can be edited, switched off or deleted.
+- **Household:** Only admins can invite, and only the newest invite link for a person works.
+
+### Fixed
+
+- **Splits:** Equal shares now add up exactly to the transaction amount.
+- **SQLite:** A failed operation is now rolled back instead of being left half saved.
+- **Categories:** Deleting a category only changes your own household's invoices, rules and merchants.
+- **Categories:** Core categories can no longer be renamed or change type.
+
+### Security
+
+- Category IDs sent by the app are now checked against the household.
+
+### Upgrade notes
+
+- **Back up your database first.** At startup, existing data is moved into households and the shared categories and rules are replaced by per-household copies.
+- **PostgreSQL:** Run `pnpm --filter @wridhy/db exec drizzle-kit push` before starting the API. The standalone binary adds the household tables and columns itself.
+- **SQLite:** New tables and columns are added at startup.
+- **Previously linked members:** A linked member with no data of their own is moved into the inviter's household and can then see and edit everything in it. Others keep their own household, and only their Gmail sharing carries over. Review your links before upgrading.
+- **Invites:** Unaccepted invite links are deleted. Send new ones.
+- **Invoices:** Regenerate invoices generated before this change to see who owes whom.
