@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, integer, numeric, boolean, jsonb, pgEnum, date } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, uuid, integer, numeric, boolean, jsonb, pgEnum, date, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
@@ -74,10 +74,34 @@ export const verifications = pgTable('verifications', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
 
+// ─── Households ──────────────────────────────────────────────────────────────
+// The tenant boundary for shared financial data. `household_id` on each data table
+// says whose it is; `user_id` there only records which member entered the row.
+// It is nullable so existing databases can be upgraded in place (see household.ts).
+
+export const households = pgTable('households', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+// A login bound to the person (owner) it is inside a household
+export const householdMembers = pgTable('household_members', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  ownerId: uuid('owner_id').notNull().unique().references((): AnyPgColumn => owners.id, { onDelete: 'cascade' }),
+  role: text('role', { enum: ['admin', 'member'] }).notNull().default('member'),
+  joinedAt: timestamp('joined_at').defaultNow().notNull(),
+})
+
 // ─── Owners ──────────────────────────────────────────────────────────────────
 
 export const owners = pgTable('owners', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   linkedUserId: uuid('linked_user_id').references(() => users.id, { onDelete: 'set null' }),
   gmailSyncShared: boolean('gmail_sync_shared').notNull().default(false),
@@ -132,7 +156,11 @@ export const gmailProcessedMessages = pgTable('gmail_processed_messages', {
 
 export const financialAccounts = pgTable('financial_accounts', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  // Who holds it. NULL means whoever added it, unless it is joint
+  ownerId: uuid('owner_id').references(() => owners.id, { onDelete: 'set null' }),
+  isJoint: boolean('is_joint').notNull().default(false),
   accountName: text('account_name').notNull(),
   accountType: accountTypeEnum('account_type').notNull(),
   bankId: text('bank_id').notNull(), // e.g. "icici_savings", "icici_credit"
@@ -153,7 +181,8 @@ export const financialAccounts = pgTable('financial_accounts', {
 
 export const categories = pgTable('categories', {
   id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }), // NULL = system
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   type: categoryTypeEnum('type').notNull().default('expense'),
   icon: text('icon'), // emoji or icon name
@@ -164,11 +193,11 @@ export const categories = pgTable('categories', {
 })
 
 // ─── Merchants ────────────────────────────────────────────────────────────────
-// userId NULL = system merchant record
 
 export const merchants = pgTable('merchants', {
   id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }), // NULL = system
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
   rawPatterns: jsonb('raw_patterns').notNull().$type<string[]>(), // e.g. ["AMZN", "Amazon Pay"]
   normalizedName: text('normalized_name').notNull(),
   defaultCategoryId: uuid('default_category_id').references(() => categories.id),
@@ -177,16 +206,16 @@ export const merchants = pgTable('merchants', {
 })
 
 // ─── Categorization Rules ─────────────────────────────────────────────────────
-// userId NULL = system rule
 
 export const categorizationRules = pgTable('categorization_rules', {
   id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }), // NULL = system
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
   matchField: matchFieldEnum('match_field').notNull(),
   matchType: matchTypeEnum('match_type').notNull(),
   matchValue: text('match_value').notNull(),
   categoryId: uuid('category_id').notNull().references(() => categories.id),
-  priority: integer('priority').notNull().default(500), // 1–999 user, 1000–4999 system
+  priority: integer('priority').notNull().default(500), // lower runs first; default rules start at 1100
   source: ruleSourceEnum('source').notNull().default('user'),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -205,6 +234,7 @@ export interface SkippedTransactionDetail {
 
 export const statements = pgTable('statements', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   accountId: uuid('account_id').notNull().references(() => financialAccounts.id, { onDelete: 'cascade' }),
   bankId: text('bank_id').notNull(), // e.g. "hdfc", "icici"
@@ -222,6 +252,7 @@ export const statements = pgTable('statements', {
 
 export const transactions = pgTable('transactions', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   accountId: uuid('account_id').notNull().references(() => financialAccounts.id, { onDelete: 'cascade' }),
   statementId: uuid('statement_id').references(() => statements.id, { onDelete: 'set null' }),
@@ -252,6 +283,7 @@ export const transactionOwners = pgTable('transaction_owners', {
 
 export const invoices = pgTable('invoices', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   invoiceMonth: date('invoice_month').notNull(), // YYYY-MM-01
@@ -289,6 +321,10 @@ export const invoiceItems = pgTable('invoice_items', {
   owners: jsonb('owners')
     .notNull()
     .$type<Array<{ ownerId: string | null; name: string; color: string | null; amount: string; percentage: string }>>(),
+  // Who paid: the account holder when the invoice was generated. ownerId is null for a joint
+  // account; the whole value is null on invoices generated before this was recorded
+  paidBy: jsonb('paid_by')
+    .$type<{ ownerId: string | null; name: string; color: string | null }>(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
@@ -296,6 +332,7 @@ export const invoiceItems = pgTable('invoice_items', {
 
 export const assets = pgTable('assets', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: uuid('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
@@ -313,6 +350,7 @@ export const assets = pgTable('assets', {
 
 export const liabilities = pgTable('liabilities', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: uuid('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
@@ -328,6 +366,7 @@ export const liabilities = pgTable('liabilities', {
 
 export const netWorthSnapshots = pgTable('net_worth_snapshots', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: uuid('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   snapshotDate: timestamp('snapshot_date', { mode: 'date' }).notNull(), // first day of month
@@ -345,6 +384,7 @@ export const netWorthSnapshots = pgTable('net_worth_snapshots', {
 
 export const netWorthDrafts = pgTable('net_worth_drafts', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: uuid('owner_id').references(() => owners.id, { onDelete: 'cascade' }).unique(),
   assetBreakdown: jsonb('asset_breakdown').$type<Array<Record<string, any>>>(),
@@ -356,6 +396,7 @@ export const netWorthDrafts = pgTable('net_worth_drafts', {
 
 export const financialYearIncomes = pgTable('financial_year_incomes', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: uuid('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   financialYear: text('financial_year').notNull(), // e.g. "FY 2024-25" or "2024-25"
@@ -380,6 +421,7 @@ export const financialYearIncomes = pgTable('financial_year_incomes', {
 
 export const salarySources = pgTable('salary_sources', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: uuid('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   companyName: text('company_name').notNull(),
@@ -398,6 +440,7 @@ export const salarySources = pgTable('salary_sources', {
 
 export const salaryRevisions = pgTable('salary_revisions', {
   id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
   salarySourceId: uuid('salary_source_id').notNull().references(() => salarySources.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   effectiveDate: timestamp('effective_date', { mode: 'date' }).notNull(), // start date for hike to be in place (supports mid-year hikes)

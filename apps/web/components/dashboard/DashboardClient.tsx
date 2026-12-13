@@ -39,6 +39,7 @@ interface Owner {
   notes: string | null
   color: string
   isDefault: boolean
+  isCurrentUser?: boolean
 }
 
 interface DashboardClientProps {
@@ -94,7 +95,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
     }
   }, [summaryQuery, reloadKey, accountsVersion])
 
-  const defaultOwner = owners.find((o) => o.isDefault) || owners[0]
+  const myOwner = owners.find((o) => o.isCurrentUser) || owners[0]
 
   const hasNoAccounts = accountsLoaded && accounts.length === 0
 
@@ -102,10 +103,10 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
     setReloadKey((k) => k + 1)
   }
 
-  const displayName = defaultOwner?.name || userName || (userEmail ? userEmail.split('@')[0] : 'there')
+  const displayName = myOwner?.name || userName || (userEmail ? userEmail.split('@')[0] : 'there')
   const viewedOwner = owners.find((o) => o.id === view)
   const netWorthTitle =
-    viewedOwner && !viewedOwner.isDefault
+    viewedOwner && !viewedOwner.isCurrentUser
       ? `${viewedOwner.name}'s Net Worth`
       : !viewedOwner && owners.length > 1
         ? 'Household Net Worth'
@@ -137,8 +138,8 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
               {[
                 { id: 'household', label: 'Household' },
                 ...[...owners]
-                  .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
-                  .map((o) => ({ id: o.id, label: o.isDefault ? 'Mine' : o.name })),
+                  .sort((a, b) => Number(b.isCurrentUser) - Number(a.isCurrentUser))
+                  .map((o) => ({ id: o.id, label: o.isCurrentUser ? 'Mine' : o.name })),
               ].map((option) => (
                 <button
                   key={option.id}
@@ -226,7 +227,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
           )}
         </div>
         <NetWorthWidget
-          ownerId={view !== 'household' ? view : owners.length > 1 ? 'all' : defaultOwner?.id}
+          ownerId={view !== 'household' ? view : owners.length > 1 ? 'all' : myOwner?.id}
           title={netWorthTitle}
         />
       </div>

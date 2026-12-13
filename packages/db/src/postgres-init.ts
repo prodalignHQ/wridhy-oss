@@ -1,5 +1,6 @@
 import type { Sql } from 'postgres'
 import { ensureLocalUserAndSeed } from './local-seed.js'
+import { HOUSEHOLD_TABLES } from './household-tables.js'
 
 export async function initPostgresDatabase(sql: Sql) {
   // Check if users table already exists
@@ -12,6 +13,7 @@ export async function initPostgresDatabase(sql: Sql) {
   `
 
   if (tableCheck[0]?.exists) {
+    await ensureHouseholdSchema(sql)
     return
   }
 
@@ -244,6 +246,7 @@ export async function initPostgresDatabase(sql: Sql) {
       category_name TEXT DEFAULT 'Uncategorized' NOT NULL,
       category_color TEXT,
       owners JSONB NOT NULL,
+      paid_by JSONB,
       created_at TIMESTAMP DEFAULT now() NOT NULL
     );
 
@@ -379,7 +382,46 @@ export async function initPostgresDatabase(sql: Sql) {
       WHERE lower(name) = 'uncategorized';
   `)
 
+  await ensureHouseholdSchema(sql)
+
   console.log('✅ PostgreSQL database tables and indexes initialized.')
+}
+
+/** Additive and safe to repeat: brings a new or existing database up to the household schema. */
+async function ensureHouseholdSchema(sql: Sql) {
+  const columns = HOUSEHOLD_TABLES.map(
+    (table) => `
+      ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS household_id UUID REFERENCES households(id) ON DELETE CASCADE;
+      CREATE INDEX IF NOT EXISTS idx_${table}_householdId ON ${table}(household_id);`
+  ).join('')
+
+  // One multi-statement query is one transaction, so SET LOCAL silences the
+  // "already exists, skipping" notices without leaking into other queries
+  await sql.unsafe(`
+    SET LOCAL client_min_messages = warning;
+
+    CREATE TABLE IF NOT EXISTS households (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      name TEXT NOT NULL,
+      created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMP DEFAULT now() NOT NULL,
+      updated_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS household_members (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      household_id UUID NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      user_id UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      owner_id UUID NOT NULL UNIQUE REFERENCES owners(id) ON DELETE CASCADE,
+      role TEXT NOT NULL DEFAULT 'member',
+      joined_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+    ${columns}
+
+    ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES owners(id) ON DELETE SET NULL;
+    ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS is_joint BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS paid_by JSONB;
+  `)
 }
 
 export async function ensurePostgresInitAndSeed(sql: Sql) {

@@ -75,7 +75,7 @@ export class InsightsService {
   // ─── Monthly ──────────────────────────────────────────────────────────────────
 
   async getMonthlyInsights(
-    userId: string,
+    householdId: string,
     month: string, // YYYY-MM
     ownerIds?: string[],
     mode: AccountingMode = 'invoice'
@@ -83,7 +83,7 @@ export class InsightsService {
     const effectiveMonth = getEffectiveMonthExpr(mode)
 
     const conditions = [
-      eq(transactions.userId, userId),
+      eq(transactions.householdId, householdId),
       sql`${effectiveMonth} = ${month}`,
     ]
 
@@ -256,7 +256,7 @@ export class InsightsService {
     // ── Reconciliation metadata ──
     const matchedInvoice = await db.query.invoices.findFirst({
       where: and(
-        eq(invoices.userId, userId),
+        eq(invoices.householdId, householdId),
         sql`${invoiceMonthSql} = ${month}`
       ),
       with: {
@@ -266,7 +266,7 @@ export class InsightsService {
 
     const stmtsForMonth = await db.query.statements.findMany({
       where: and(
-        eq(statements.userId, userId),
+        eq(statements.householdId, householdId),
         sql`${statementMonthSql} = ${month}`
       ),
       with: {
@@ -304,11 +304,11 @@ export class InsightsService {
    * Everything the dashboard shows, grouped by transaction date.
    * Without an ownerId the figures are for the whole household.
    */
-  async getDashboardSummary(userId: string, month: string, ownerId?: string): Promise<DashboardSummary> {
+  async getDashboardSummary(householdId: string, month: string, ownerId?: string): Promise<DashboardSummary> {
     const from = new Date(`${shiftMonth(month, -5)}-01T00:00:00Z`)
     const to = new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`)
 
-    const inWindow = and(eq(transactions.userId, userId), gte(transactions.date, from), lt(transactions.date, to))
+    const inWindow = and(eq(transactions.householdId, householdId), gte(transactions.date, from), lt(transactions.date, to))
 
     const [rows, accounts, lastDates] = await Promise.all([
       db
@@ -329,12 +329,12 @@ export class InsightsService {
       db
         .select({ id: financialAccounts.id, name: financialAccounts.accountName })
         .from(financialAccounts)
-        .where(eq(financialAccounts.userId, userId)),
+        .where(eq(financialAccounts.householdId, householdId)),
       // Not limited to the window: says whether a past month is fully covered
       db
         .select({ accountId: transactions.accountId, lastDate: max(transactions.date) })
         .from(transactions)
-        .where(eq(transactions.userId, userId))
+        .where(eq(transactions.householdId, householdId))
         .groupBy(transactions.accountId),
     ])
 
@@ -350,7 +350,7 @@ export class InsightsService {
           .from(transactionOwners)
           .innerJoin(transactions, eq(transactions.id, transactionOwners.transactionId))
           .where(inWindow),
-        db.query.owners.findFirst({ where: and(eq(owners.id, ownerId), eq(owners.userId, userId)) }),
+        db.query.owners.findFirst({ where: and(eq(owners.id, ownerId), eq(owners.householdId, householdId)) }),
       ])
       visibleRows = applyOwnerShare(rows, shares, ownerId, owner?.isDefault ?? false)
     }
@@ -365,7 +365,7 @@ export class InsightsService {
   // ─── Yearly ───────────────────────────────────────────────────────────────────
 
   async getYearlyInsights(
-    userId: string,
+    householdId: string,
     year: number,
     ownerIds?: string[],
     mode: AccountingMode = 'invoice'
@@ -374,7 +374,7 @@ export class InsightsService {
     const yearPrefix = `${year}-%`
 
     const conditions = [
-      eq(transactions.userId, userId),
+      eq(transactions.householdId, householdId),
       sql`${effectiveMonth} LIKE ${yearPrefix}`,
     ]
 
@@ -454,7 +454,7 @@ export class InsightsService {
    * Called internally by getCategoryComparison and getCategoryAverages.
    */
   private async getCategoryInsights(
-    userId: string,
+    householdId: string,
     targetMonth: string, // YYYY-MM
     ownerIds?: string[],
     mode: AccountingMode = 'invoice'
@@ -462,7 +462,7 @@ export class InsightsService {
     const effectiveMonth = getEffectiveMonthExpr(mode)
 
     const conditions = [
-      eq(transactions.userId, userId),
+      eq(transactions.householdId, householdId),
       sql`${effectiveMonth} = ${targetMonth}`,
     ]
 
@@ -540,7 +540,7 @@ export class InsightsService {
   // ─── Category comparison ──────────────────────────────────────────────────────
 
   async getCategoryComparison(
-    userId: string,
+    householdId: string,
     month: string, // YYYY-MM
     ownerIds?: string[],
     mode: AccountingMode = 'invoice'
@@ -552,8 +552,8 @@ export class InsightsService {
     const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`
 
     const [currentResults, prevResults] = await Promise.all([
-      this.getCategoryInsights(userId, month, ownerIds, mode),
-      this.getCategoryInsights(userId, prevMonth, ownerIds, mode),
+      this.getCategoryInsights(householdId, month, ownerIds, mode),
+      this.getCategoryInsights(householdId, prevMonth, ownerIds, mode),
     ])
 
     const categoriesMap: Record<string, { id: string; name: string; color: string; currentAmount: string; prevAmount: string }> = {}
@@ -590,7 +590,7 @@ export class InsightsService {
   // ─── Category averages ────────────────────────────────────────────────────────
 
   async getCategoryAverages(
-    userId: string,
+    householdId: string,
     currentMonth: string, // YYYY-MM
     ownerIds?: string[],
     mode: AccountingMode = 'invoice'
@@ -650,7 +650,7 @@ export class InsightsService {
     const avgRows = await buildAvgQuery()
       .where(
         and(
-          eq(transactions.userId, userId),
+          eq(transactions.householdId, householdId),
           sql`${categoryTypeExpr} = 'expense'`,
           sql`${effectiveMonth} >= ${startMonthStr}`,
           sql`${effectiveMonth} <= ${currentMonth}`,
@@ -661,7 +661,7 @@ export class InsightsService {
       .having(sql`${netCatAmountSql} > 0`)
 
     // Current month spend per category
-    const currentData = await this.getCategoryInsights(userId, currentMonth, ownerIds, mode)
+    const currentData = await this.getCategoryInsights(householdId, currentMonth, ownerIds, mode)
 
     return avgRows
       .map((row) => {

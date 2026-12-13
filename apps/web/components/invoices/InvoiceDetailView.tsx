@@ -90,6 +90,8 @@ export function InvoiceDetailView({
   const [movingToDraft, setMovingToDraft] = useState(false)
   const [deletingInvoice, setDeletingInvoice] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [assignHoldersOpen, setAssignHoldersOpen] = useState(false)
+  const [assigningHolders, setAssigningHolders] = useState(false)
   const [statementsPanelOpen, setStatementsPanelOpen] = useState(false)
 
   const [draftName, setDraftName] = useState(invoice.name)
@@ -379,6 +381,25 @@ export function InvoiceDetailView({
       toast.error(error instanceof Error ? error.message : 'Failed to delete invoice')
     } finally {
       setDeletingInvoice(false)
+    }
+  }
+
+  const handleAssignHolders = async () => {
+    setAssigningHolders(true)
+    try {
+      const data = await apiClient.fetch<{ updatedCount: number; skippedCount: number }>(
+        `/v1/invoices/${invoice.id}/assign-holders`,
+        { method: 'POST' }
+      )
+      toast.success(
+        `Assigned ${data.updatedCount} to their account holders` +
+          (data.skippedCount > 0 ? `. ${data.skippedCount} on joint accounts left unassigned` : '')
+      )
+      await onReloadDetail(invoice.id, true)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to assign transactions')
+    } finally {
+      setAssigningHolders(false)
     }
   }
 
@@ -821,6 +842,18 @@ export function InvoiceDetailView({
                   {pill.label}
                 </button>
               ))}
+              {invoice.status === 'draft' && unassignedCount > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setAssignHoldersOpen(true)}
+                  disabled={assigningHolders}
+                  className="h-9 gap-1.5 text-xs"
+                >
+                  <User size={13} />
+                  {assigningHolders ? 'Assigning...' : 'Assign rest to account holders'}
+                </Button>
+              )}
             </div>
 
             <Select
@@ -1115,6 +1148,16 @@ export function InvoiceDetailView({
           <InvoicePaperAnalysis invoice={invoice} />
         </TabsContent>
       </Tabs>
+
+      <ConfirmDialog
+        open={assignHoldersOpen}
+        onOpenChange={setAssignHoldersOpen}
+        title="Assign the rest to account holders?"
+        description={`Every transaction in this invoice with nobody assigned (${unassignedCount}) will be assigned to whoever holds its account, so it creates no debt. Tag anything paid for someone else first. Joint accounts are left as they are.`}
+        confirmLabel="Assign"
+        onConfirm={handleAssignHolders}
+        loading={assigningHolders}
+      />
 
       <ConfirmDialog
         open={deleteConfirmOpen}

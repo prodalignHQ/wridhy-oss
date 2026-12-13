@@ -5,13 +5,13 @@ import { eq, and, desc } from 'drizzle-orm'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { getParser, listParsers, StatementPasswordError } from '@wridhy/parsers'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { importParsedStatement } from '../services/statement-import.service.js'
 import { findAccessibleAccount } from '../lib/household-accounts.js'
 import { decryptSecret, encryptSecret } from '../lib/crypto.js'
 
 export const statementsRoute = new Hono<{
-  Variables: { userId: string }
+  Variables: AuthVariables
 }>()
 
 statementsRoute.use('*', authMiddleware)
@@ -57,10 +57,10 @@ const listQuerySchema = z.object({
 })
 
 statementsRoute.get('/', zValidator('query', listQuerySchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const { accountId } = c.req.valid('query')
 
-  const conditions = [eq(statements.userId, userId)]
+  const conditions = [eq(statements.householdId, householdId)]
   if (accountId) conditions.push(eq(statements.accountId, accountId))
 
   const data = await db.query.statements.findMany({
@@ -127,7 +127,8 @@ statementsRoute.post('/preview', async (c) => {
   }
 
   const userId = c.get('userId')
-  const account = accountId ? await findAccessibleAccount(userId, accountId) : null
+  const householdId = c.get('householdId')
+  const account = accountId ? await findAccessibleAccount(householdId, userId, accountId) : null
   const effectivePassword = password ?? savedPdfPassword(account)
 
   try {
@@ -147,12 +148,11 @@ statementsRoute.post('/preview', async (c) => {
         422
       )
     }
-    // Only the account's owner may change its saved password
-    if (password && savePassword && account && !account.isReadOnly) {
+    if (password && savePassword && account) {
       await db
         .update(financialAccounts)
         .set({ pdfPassword: encryptSecret(password), updatedAt: new Date() })
-        .where(and(eq(financialAccounts.id, account.id), eq(financialAccounts.userId, userId)))
+        .where(and(eq(financialAccounts.id, account.id), eq(financialAccounts.householdId, householdId)))
     }
 
     return c.json({
@@ -174,6 +174,7 @@ statementsRoute.post('/preview', async (c) => {
 
 statementsRoute.post('/upload', async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
 
   // Parse multipart form body
   const body = await c.req.parseBody()
@@ -202,8 +203,8 @@ statementsRoute.post('/upload', async (c) => {
     )
   }
 
-  // Verify account belongs to this user or a linked household member
-  const account = await findAccessibleAccount(userId, accountId)
+  // Verify the account belongs to this household
+  const account = await findAccessibleAccount(householdId, userId, accountId)
   if (!account) {
     return c.json(
       { success: false, error: { code: 'NOT_FOUND', message: 'Account not found' } },
@@ -262,7 +263,7 @@ statementsRoute.post('/upload', async (c) => {
 
   const uploadedFileName = (file as File).name
   const result = await importParsedStatement({
-    userId,
+    userId, householdId,
     accountId,
     bankId,
     parsedTxns,
@@ -280,11 +281,11 @@ statementsRoute.post('/upload', async (c) => {
 // ─── GET /v1/statements/:id/transactions ─────────────────────────────────────
 
 statementsRoute.get('/:id/transactions', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const statementId = c.req.param('id')
 
   const statement = await db.query.statements.findFirst({
-    where: and(eq(statements.id, statementId), eq(statements.userId, userId)),
+    where: and(eq(statements.id, statementId), eq(statements.householdId, householdId)),
   })
 
   if (!statement) {
@@ -295,7 +296,7 @@ statementsRoute.get('/:id/transactions', async (c) => {
   }
 
   const rows = await db.query.transactions.findMany({
-    where: and(eq(transactions.statementId, statementId), eq(transactions.userId, userId)),
+    where: and(eq(transactions.statementId, statementId), eq(transactions.householdId, householdId)),
     orderBy: [desc(transactions.date), desc(transactions.createdAt), desc(transactions.id)],
     with: {
       category: {
@@ -316,12 +317,12 @@ const updateStatementSchema = z.object({
 })
 
 statementsRoute.patch('/:id', zValidator('json', updateStatementSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const statementId = c.req.param('id')
   const { statementMonth } = c.req.valid('json')
 
   const existing = await db.query.statements.findFirst({
-    where: and(eq(statements.id, statementId), eq(statements.userId, userId)),
+    where: and(eq(statements.id, statementId), eq(statements.householdId, householdId)),
   })
 
   if (!existing) {
@@ -336,10 +337,10 @@ statementsRoute.patch('/:id', zValidator('json', updateStatementSchema), async (
   await db
     .update(statements)
     .set({ statementMonth: normalizedMonth })
-    .where(and(eq(statements.id, statementId), eq(statements.userId, userId)))
+    .where(and(eq(statements.id, statementId), eq(statements.householdId, householdId)))
 
   const updated = await db.query.statements.findFirst({
-    where: and(eq(statements.id, statementId), eq(statements.userId, userId)),
+    where: and(eq(statements.id, statementId), eq(statements.householdId, householdId)),
     with: {
       account: {
         columns: { accountName: true, accountType: true, bankName: true, cardLast4: true },
@@ -353,12 +354,12 @@ statementsRoute.patch('/:id', zValidator('json', updateStatementSchema), async (
 // ─── DELETE /v1/statements/:id ───────────────────────────────────────────────
 
 statementsRoute.delete('/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const statementId = c.req.param('id')
 
   // Verify ownership
   const statement = await db.query.statements.findFirst({
-    where: and(eq(statements.id, statementId), eq(statements.userId, userId)),
+    where: and(eq(statements.id, statementId), eq(statements.householdId, householdId)),
   })
 
   if (!statement) {

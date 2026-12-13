@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { relations } from 'drizzle-orm'
 
 // ─── Enums (Typed string constants for SQLite) ────────────────────────────────
@@ -74,10 +74,34 @@ export const verifications = sqliteTable('verifications', {
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })
 
+// ─── Households ──────────────────────────────────────────────────────────────
+// The tenant boundary for shared financial data. `household_id` on each data table
+// says whose it is; `user_id` there only records which member entered the row.
+// It is nullable so existing databases can be upgraded in place (see household.ts).
+
+export const households = sqliteTable('households', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  name: text('name').notNull(),
+  createdByUserId: text('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+})
+
+// A login bound to the person (owner) it is inside a household
+export const householdMembers = sqliteTable('household_members', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  ownerId: text('owner_id').notNull().unique().references((): AnySQLiteColumn => owners.id, { onDelete: 'cascade' }),
+  role: text('role', { enum: ['admin', 'member'] }).notNull().default('member'),
+  joinedAt: integer('joined_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+})
+
 // ─── Owners ──────────────────────────────────────────────────────────────────
 
 export const owners = sqliteTable('owners', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   linkedUserId: text('linked_user_id').references(() => users.id, { onDelete: 'set null' }),
   gmailSyncShared: integer('gmail_sync_shared', { mode: 'boolean' }).notNull().default(false),
@@ -132,7 +156,11 @@ export const gmailProcessedMessages = sqliteTable('gmail_processed_messages', {
 
 export const financialAccounts = sqliteTable('financial_accounts', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  // Who holds it. NULL means whoever added it, unless it is joint
+  ownerId: text('owner_id').references(() => owners.id, { onDelete: 'set null' }),
+  isJoint: integer('is_joint', { mode: 'boolean' }).notNull().default(false),
   accountName: text('account_name').notNull(),
   accountType: text('account_type', { enum: accountTypeValues }).notNull(),
   bankId: text('bank_id').notNull(),
@@ -152,6 +180,7 @@ export const financialAccounts = sqliteTable('financial_accounts', {
 
 export const categories = sqliteTable('categories', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   type: text('type', { enum: categoryTypeValues }).notNull().default('expense'),
@@ -166,6 +195,7 @@ export const categories = sqliteTable('categories', {
 
 export const merchants = sqliteTable('merchants', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
   rawPatterns: text('raw_patterns', { mode: 'json' }).notNull().$type<string[]>(),
   normalizedName: text('normalized_name').notNull(),
@@ -178,6 +208,7 @@ export const merchants = sqliteTable('merchants', {
 
 export const categorizationRules = sqliteTable('categorization_rules', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
   matchField: text('match_field', { enum: matchFieldValues }).notNull(),
   matchType: text('match_type', { enum: matchTypeValues }).notNull(),
@@ -202,6 +233,7 @@ export interface SkippedTransactionDetail {
 
 export const statements = sqliteTable('statements', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   accountId: text('account_id').notNull().references(() => financialAccounts.id, { onDelete: 'cascade' }),
   bankId: text('bank_id').notNull(),
@@ -219,6 +251,7 @@ export const statements = sqliteTable('statements', {
 
 export const transactions = sqliteTable('transactions', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   accountId: text('account_id').notNull().references(() => financialAccounts.id, { onDelete: 'cascade' }),
   statementId: text('statement_id').references(() => statements.id, { onDelete: 'set null' }),
@@ -249,6 +282,7 @@ export const transactionOwners = sqliteTable('transaction_owners', {
 
 export const invoices = sqliteTable('invoices', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   invoiceMonth: text('invoice_month').notNull(), // YYYY-MM-01
@@ -286,6 +320,10 @@ export const invoiceItems = sqliteTable('invoice_items', {
   owners: text('owners', { mode: 'json' })
     .notNull()
     .$type<Array<{ ownerId: string | null; name: string; color: string | null; amount: string; percentage: string }>>(),
+  // Who paid: the account holder when the invoice was generated. ownerId is null for a joint
+  // account; the whole value is null on invoices generated before this was recorded
+  paidBy: text('paid_by', { mode: 'json' })
+    .$type<{ ownerId: string | null; name: string; color: string | null }>(),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })
 
@@ -293,6 +331,7 @@ export const invoiceItems = sqliteTable('invoice_items', {
 
 export const assets = sqliteTable('assets', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: text('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
@@ -310,6 +349,7 @@ export const assets = sqliteTable('assets', {
 
 export const liabilities = sqliteTable('liabilities', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: text('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
@@ -325,6 +365,7 @@ export const liabilities = sqliteTable('liabilities', {
 
 export const netWorthSnapshots = sqliteTable('net_worth_snapshots', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: text('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   snapshotDate: integer('snapshot_date', { mode: 'timestamp' }).notNull(),
@@ -341,6 +382,7 @@ export const netWorthSnapshots = sqliteTable('net_worth_snapshots', {
 
 export const netWorthDrafts = sqliteTable('net_worth_drafts', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: text('owner_id').references(() => owners.id, { onDelete: 'cascade' }).unique(),
   assetBreakdown: text('asset_breakdown', { mode: 'json' }).$type<Array<Record<string, any>>>(),
@@ -352,6 +394,7 @@ export const netWorthDrafts = sqliteTable('net_worth_drafts', {
 
 export const financialYearIncomes = sqliteTable('financial_year_incomes', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: text('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   financialYear: text('financial_year').notNull(),
@@ -378,6 +421,7 @@ export const financialYearIncomes = sqliteTable('financial_year_incomes', {
 
 export const salarySources = sqliteTable('salary_sources', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   ownerId: text('owner_id').references(() => owners.id, { onDelete: 'cascade' }),
   companyName: text('company_name').notNull(),
@@ -396,6 +440,7 @@ export const salarySources = sqliteTable('salary_sources', {
 
 export const salaryRevisions = sqliteTable('salary_revisions', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
   salarySourceId: text('salary_source_id').notNull().references(() => salarySources.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   effectiveDate: integer('effective_date', { mode: 'timestamp' }).notNull(),

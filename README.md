@@ -79,7 +79,7 @@ You can add members to your household from the Profile tab and split transaction
 
 ### Household Linking
 
-Invite members from your household to Wridhy. Household members can consent to reading statements from Gmail. You can then pull statements across household members into a single view in Wridhy.
+Invite members from your household to Wridhy. Once they accept, you each sign in with your own login and share one household: accounts, statements, transactions, invoices, net worth, salary and income. Members can also consent to reading statements from their Gmail, so anyone in the household can pull them in.
 
 [![Household Linking](docs/media/household-linking.webp)](docs/media/household-linking.mp4)
 

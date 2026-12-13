@@ -8,7 +8,7 @@ import {
   merchants,
   type SkippedTransactionDetail,
 } from '@wridhy/db'
-import { eq, and, isNull, or } from 'drizzle-orm'
+import { eq, and } from 'drizzle-orm'
 import type { ParsedTransaction } from '@wridhy/parsers'
 import { categorize, getDefaultMerchants } from '@wridhy/rules-engine'
 
@@ -32,7 +32,9 @@ export function toStatementMonth(date: Date): string {
 }
 
 export interface ImportStatementParams {
+  /** The member doing the import */
   userId: string
+  householdId: string
   accountId: string
   bankId: string
   parsedTxns: ParsedTransaction[]
@@ -56,19 +58,19 @@ export interface ImportStatementResult {
  * the latest transaction in `parsedTxns`.
  */
 export async function importParsedStatement(params: ImportStatementParams): Promise<ImportStatementResult> {
-  const { userId, accountId, bankId, parsedTxns, providedStatementMonth, source, fileName } = params
+  const { userId, householdId, accountId, bankId, parsedTxns, providedStatementMonth, source, fileName } = params
   const parsedCount = parsedTxns.length
 
   const [allCategories, allRules, userMerchants] = await Promise.all([
     db.query.categories.findMany({
-      where: or(eq(categories.userId, userId), isNull(categories.userId)),
+      where: eq(categories.householdId, householdId),
     }),
     db.query.categorizationRules.findMany({
-      where: or(eq(categorizationRules.userId, userId), isNull(categorizationRules.userId)),
+      where: eq(categorizationRules.householdId, householdId),
       orderBy: (table, { asc, desc }) => [desc(table.source), asc(table.priority)],
     }),
     db.query.merchants.findMany({
-      where: and(eq(merchants.userId, userId), eq(merchants.isSystem, false)),
+      where: and(eq(merchants.householdId, householdId), eq(merchants.isSystem, false)),
     }),
   ])
 
@@ -111,6 +113,7 @@ export async function importParsedStatement(params: ImportStatementParams): Prom
       .insert(statements)
       .values({
         userId,
+        householdId,
         accountId,
         bankId,
         statementMonth,
@@ -165,6 +168,7 @@ export async function importParsedStatement(params: ImportStatementParams): Prom
           .insert(transactions)
           .values({
             userId,
+            householdId,
             accountId,
             statementId: stmt!.id,
             date: txnData.date,

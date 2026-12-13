@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ArrowDownLeft, ChevronDown, FileSpreadsheet, TrendingUp, User, Users, Zap } from 'lucide-react'
 import { InvoiceExportMenu } from '@/components/invoices/InvoiceExportMenu'
+import { SettlementSection } from '@/components/invoices/SettlementSection'
 import {
   formatINR,
   formatLongDate,
@@ -396,6 +397,11 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                 </table>
               </div>
             </section>
+          )}
+
+          {/* Who owes whom: not shown for the Unassigned view */}
+          {(!activeOwner || activeOwner.ownerId) && (
+            <SettlementSection settlement={analysis.settlement} memberId={activeOwner?.ownerId} />
           )}
 
           {/* Income Category Ledger */}

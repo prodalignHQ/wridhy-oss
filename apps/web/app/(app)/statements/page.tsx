@@ -48,7 +48,6 @@ interface FinancialAccount {
   bankName: string
   hasPdfPassword?: boolean
   isFamilyAccount?: boolean
-  isReadOnly?: boolean
   ownerName?: string | null
 }
 
@@ -85,7 +84,7 @@ interface GmailStatusResponse {
   householdSources?: Array<{
     ownerId: string
     name: string
-    isDefault: boolean
+    isCurrentUser: boolean
     googleEmail: string | null
     hasGmailConnected: boolean
     needsReconnect: boolean
@@ -1114,7 +1113,7 @@ export default function StatementsPage() {
                         if (!passwordInput) return
                         setUnlock({
                           password: passwordInput,
-                          save: savePassword && !selectedAccount?.isReadOnly,
+                          save: savePassword,
                         })
                       }}
                       className="rounded-xl border border-border bg-muted/20 p-4 space-y-3"
@@ -1149,16 +1148,14 @@ export default function StatementsPage() {
                           Unlock
                         </Button>
                       </div>
-                      {!selectedAccount?.isReadOnly && (
-                        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={savePassword}
-                            onChange={(e) => setSavePassword(e.target.checked)}
-                          />
-                          Save for this account
-                        </label>
-                      )}
+                      <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={savePassword}
+                          onChange={(e) => setSavePassword(e.target.checked)}
+                        />
+                        Save for this account
+                      </label>
                     </form>
                   )}
 

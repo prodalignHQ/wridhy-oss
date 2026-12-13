@@ -3,7 +3,7 @@ import { GITHUB_URL } from "@/lib/utils"
 interface FeatureItem {
   title: string
   description: string
-  image: string
+  video: string
   links?: { label: string; href: string }[]
 }
 
@@ -12,25 +12,25 @@ const features: FeatureItem[] = [
     title: "Dashboard",
     description:
       "Dashboard is where you see your latest financial health - your individual/household spending pattern over the last few months, household net worth and top categories from last month.",
-    image: "/media/dashboard.webp",
+    video: "/media/dashboard.mp4",
   },
   {
     title: "Banks & Cards",
     description:
       "Setting up your bank accounts and credit cards - a one-time activity to help Wridhy parse for statements from Gmail or link manually uploaded statements to an account.",
-    image: "/media/accounts.webp",
+    video: "/media/accounts.mp4",
   },
   {
     title: "Statement Import",
     description:
       "You can manually upload your statements once you've set up the accounts. Download these statements from your email or from internet banking.",
-    image: "/media/statement-import.webp",
+    video: "/media/statement-import.mp4",
   },
   {
     title: "Gmail Statement Sync",
     description:
       "An easier way to sync statements is to fetch from Gmail. You can set up Gmail using your own Google Client ID & Client Secret. The data stays on your computer and is not processed in transit.",
-    image: "/media/gmail-sync.webp",
+    video: "/media/gmail-sync.mp4",
     links: [
       {
         label: "Google Setup for Non-Developers",
@@ -46,66 +46,66 @@ const features: FeatureItem[] = [
     title: "Transactions",
     description:
       "All your transactions across statements are visible in the Transaction tab. You can manually categorize transactions individually or in bulk, create and apply rules and filter on date or merchant.",
-    image: "/media/transactions.webp",
+    video: "/media/transactions.mp4",
   },
   {
     title: "Household & Expense Splitting",
     description:
       "You can add members to your household from the Profile tab and split transactions between multiple household members.",
-    image: "/media/splitting.webp",
+    video: "/media/splitting.mp4",
   },
   {
     title: "Household Linking",
     description:
-      "Invite members from your household to Wridhy. Household members can consent to reading statements from Gmail. You can then pull statements across household members into a single view in Wridhy.",
-    image: "/media/household-linking.webp",
+      "Invite members from your household to Wridhy. Once they accept, you each sign in with your own login and share one household. Members can also consent to reading statements from their Gmail.",
+    video: "/media/household-linking.mp4",
   },
   {
     title: "Rules & Categories",
     description:
       "Add your own rules to Wridhy to auto-categorize transactions the next time it sees them.",
-    image: "/media/rules.webp",
+    video: "/media/rules.mp4",
   },
   {
     title: "Invoices",
     description:
       "If you're a part of a large household, you can import multiple statements into an invoice, assign transactions to members of the household and create a split-up on who owes how much.",
-    image: "/media/invoices.webp",
+    video: "/media/invoices.mp4",
   },
   {
     title: "Insights",
     description:
       "A dashboard that shows you your annual spending pattern, highlighting any changes. This helps you plan your investments and spending.",
-    image: "/media/insights.webp",
+    video: "/media/insights.mp4",
   },
   {
     title: "Net Worth",
     description:
       "Key in all your investments for yourself or household members and update them every month. You can see your individual or household net worth over time and can compare two snapshots to see what changed.",
-    image: "/media/net-worth.webp",
+    video: "/media/net-worth.mp4",
   },
   {
     title: "Salary Progress",
     description:
       "Tracks how your salary grew over time with job switches, pay raises, and bonuses. Calculates an internal rate of return to help you visualize the increase in income over the years and compare it with inflation.",
-    image: "/media/salary-progress.webp",
+    video: "/media/salary-progress.mp4",
   },
   {
     title: "Income Growth",
     description:
       "Helps you visualize your total income from multiple sources every year (investment exits, consulting, freelancing, business, salary) and tax outflow.",
-    image: "/media/income-growth.webp",
+    video: "/media/income-growth.mp4",
   },
   {
     title: "Privacy Mode & Themes",
     description:
       "One-click privacy mode to scramble numbers if you have a Peeping Tom staring at your screen. Light mode for your morning sunshines, dark mode for night owls!",
-    image: "/media/privacy-and-themes.webp",
+    video: "/media/privacy-and-themes.mp4",
   },
   {
     title: "Profile",
     description: "Lastly, customize your profile.",
-    image: "/media/profile.webp",
+    video: "/media/profile.mp4",
   },
 ]
 
@@ -151,10 +151,15 @@ export default function Features() {
               </div>
 
               <div className="overflow-hidden rounded-xl border border-border bg-card">
-                <img
-                  src={feature.image}
-                  alt={feature.title}
-                  loading="lazy"
+                <video
+                  src={feature.video}
+                  aria-label={feature.title}
+                  autoPlay
+                  controls
+                  loop
+                  muted
+                  playsInline
+                  preload="metadata"
                   className="block w-full h-auto"
                 />
               </div>

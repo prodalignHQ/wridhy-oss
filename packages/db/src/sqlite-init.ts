@@ -1,3 +1,5 @@
+import { HOUSEHOLD_TABLES } from './household-tables.js'
+
 export type SqliteDatabaseLike = {
   run?: (sql: string) => any
   exec?: (sql: string) => any
@@ -61,6 +63,23 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       expires_at INTEGER NOT NULL,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS households (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      created_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS household_members (
+      id TEXT PRIMARY KEY,
+      household_id TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      owner_id TEXT NOT NULL UNIQUE REFERENCES owners(id) ON DELETE CASCADE,
+      role TEXT NOT NULL DEFAULT 'member',
+      joined_at INTEGER NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS owners (
@@ -245,6 +264,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       category_color TEXT,
       category_type TEXT NOT NULL DEFAULT 'expense',
       owners TEXT NOT NULL,
+      paid_by TEXT,
       created_at INTEGER NOT NULL
     );
 
@@ -370,6 +390,8 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
 
   ensureColumn('owners', 'linked_user_id', 'TEXT REFERENCES users(id) ON DELETE SET NULL')
   ensureColumn('owners', 'gmail_sync_shared', 'INTEGER NOT NULL DEFAULT 0')
+  ensureColumn('financial_accounts', 'owner_id', 'TEXT REFERENCES owners(id) ON DELETE SET NULL')
+  ensureColumn('financial_accounts', 'is_joint', 'INTEGER NOT NULL DEFAULT 0')
   ensureColumn('financial_accounts', 'card_kind', 'TEXT')
   ensureColumn('financial_accounts', 'card_first4', 'TEXT')
   ensureColumn('financial_accounts', 'card_last4', 'TEXT')
@@ -379,6 +401,12 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('statements', 'skipped_transactions', 'TEXT')
   ensureColumn('statements', 'source', 'TEXT')
   ensureColumn('statements', 'file_name', 'TEXT')
+  ensureColumn('invoice_items', 'paid_by', 'TEXT')
+
+  for (const table of HOUSEHOLD_TABLES) {
+    ensureColumn(table, 'household_id', 'TEXT REFERENCES households(id) ON DELETE CASCADE')
+    execute(`CREATE INDEX IF NOT EXISTS idx_${table}_householdId ON ${table}(household_id)`)
+  }
 
   // Normalize legacy 'Uncategorized' category rows to NULL category_id
   execute(`

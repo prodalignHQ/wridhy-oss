@@ -455,7 +455,7 @@ export default function RulesPage() {
             My Rules ({userRules.length})
           </TabsTrigger>
           <TabsTrigger value="system-rules">
-            System Rules ({systemRules.length})
+            Default Rules ({systemRules.length})
           </TabsTrigger>
         </TabsList>
 
@@ -491,7 +491,7 @@ export default function RulesPage() {
 
         <TabsContent value="system-rules" className="mt-4 space-y-3">
           <p className="text-sm text-muted-foreground mb-4">
-            System rules are maintained by Wridhy. Create a My Rule with a lower priority number to override them.
+            Rules your household started with. Edit, switch off or delete any of them. Rules under My Rules always run first.
           </p>
           <div className="space-y-2">
             {systemRules
@@ -500,9 +500,9 @@ export default function RulesPage() {
                 <RuleRow
                   key={rule.id}
                   rule={rule}
-                  onEdit={() => { }}
-                  onDelete={() => { }}
-                  onToggle={() => { }}
+                  onEdit={openEditDialog}
+                  onDelete={setDeleteTarget}
+                  onToggle={handleToggleRule}
                 />
               ))}
           </div>
@@ -551,14 +551,14 @@ export default function RulesPage() {
                   </span>
                 )}
                 {isProtected ? (
-                  <span title="Core system category (required for accounting & reports)">
+                  <span title="Core category (required for accounting & reports)">
                     <Lock className="w-3 h-3 text-muted-foreground/70" />
                   </span>
                 ) : (
                   <button
                     onClick={() => handleInitiateDeleteCategory(cat)}
                     className="hover:text-rose-400 transition-colors ml-1"
-                    title={cat.isSystem ? 'Delete system category' : 'Delete category'}
+                    title={cat.isSystem ? 'Delete default category' : 'Delete category'}
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -821,7 +821,7 @@ export default function RulesPage() {
                   Deleting <strong className="text-foreground">{deleteCategoryTarget.name}</strong>
                   {deleteCategoryTarget.isSystem && (
                     <span className="ml-1.5 text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono">
-                      system
+                      default
                     </span>
                   )}
                 </span>

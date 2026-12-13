@@ -3,13 +3,12 @@ import { db } from '@wridhy/db'
 import { merchants, categories } from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { and, eq, isNull, or } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { and, eq } from 'drizzle-orm'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
+import { findCategory, CATEGORY_NOT_FOUND } from '../lib/categories.js'
 
 export const merchantsRoute = new Hono<{
-  Variables: {
-    userId: string
-  }
+  Variables: AuthVariables
 }>()
 
 merchantsRoute.use('*', authMiddleware)
@@ -27,13 +26,10 @@ const updateMerchantSchema = z.object({
 })
 
 merchantsRoute.get('/', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
 
   const data = await db.query.merchants.findMany({
-    where: or(
-      eq(merchants.userId, userId),
-      isNull(merchants.userId)
-    ),
+    where: eq(merchants.householdId, householdId),
     with: {
       defaultCategory: true,
     },
@@ -48,12 +44,17 @@ merchantsRoute.get('/', async (c) => {
 
 merchantsRoute.post('/', zValidator('json', insertMerchantSchema), async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const body = c.req.valid('json')
+
+  if (body.defaultCategoryId && !(await findCategory(householdId, body.defaultCategoryId))) {
+    return c.json(CATEGORY_NOT_FOUND, 400)
+  }
 
   const [merchant] = await db
     .insert(merchants)
     .values({
-      userId,
+      userId, householdId,
       rawPatterns: body.rawPatterns.map((p) => p.trim()),
       normalizedName: body.normalizedName.trim(),
       defaultCategoryId: body.defaultCategoryId ?? null,
@@ -79,14 +80,14 @@ merchantsRoute.post('/', zValidator('json', insertMerchantSchema), async (c) => 
 })
 
 merchantsRoute.patch('/:id', zValidator('json', updateMerchantSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const merchantId = c.req.param('id')
   const body = c.req.valid('json')
 
   const existing = await db.query.merchants.findFirst({
     where: and(
       eq(merchants.id, merchantId),
-      eq(merchants.userId, userId)
+      eq(merchants.householdId, householdId)
     ),
   })
 
@@ -104,6 +105,10 @@ merchantsRoute.patch('/:id', zValidator('json', updateMerchantSchema), async (c)
     )
   }
 
+  if (body.defaultCategoryId && !(await findCategory(householdId, body.defaultCategoryId))) {
+    return c.json(CATEGORY_NOT_FOUND, 400)
+  }
+
   const [merchant] = await db
     .update(merchants)
     .set({
@@ -111,7 +116,7 @@ merchantsRoute.patch('/:id', zValidator('json', updateMerchantSchema), async (c)
       ...(body.normalizedName ? { normalizedName: body.normalizedName.trim() } : {}),
       ...(body.defaultCategoryId !== undefined ? { defaultCategoryId: body.defaultCategoryId } : {}),
     })
-    .where(and(eq(merchants.id, merchantId), eq(merchants.userId, userId)))
+    .where(and(eq(merchants.id, merchantId), eq(merchants.householdId, householdId)))
     .returning()
 
   if (!merchant) {
@@ -132,13 +137,13 @@ merchantsRoute.patch('/:id', zValidator('json', updateMerchantSchema), async (c)
 })
 
 merchantsRoute.delete('/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const merchantId = c.req.param('id')
 
   const existing = await db.query.merchants.findFirst({
     where: and(
       eq(merchants.id, merchantId),
-      eq(merchants.userId, userId)
+      eq(merchants.householdId, householdId)
     ),
   })
 
@@ -158,7 +163,7 @@ merchantsRoute.delete('/:id', async (c) => {
 
   await db
     .delete(merchants)
-    .where(and(eq(merchants.id, merchantId), eq(merchants.userId, userId)))
+    .where(and(eq(merchants.id, merchantId), eq(merchants.householdId, householdId)))
 
   return c.json({ success: true, data: null })
 })

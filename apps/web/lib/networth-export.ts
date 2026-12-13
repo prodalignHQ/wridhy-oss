@@ -16,6 +16,7 @@ export interface NetWorthExportOptions {
     name: string
     color: string
     isDefault: boolean
+    isCurrentUser?: boolean
   }>
   selectedOwnerIds: string[]
   isAllSelected: boolean
@@ -77,10 +78,10 @@ const OWNER_PDF_COLORS: Record<string, [number, number, number]> = {
 function getOwnerName(ownerId: string | null | undefined, owners: NetWorthExportOptions['owners']): string {
   if (!ownerId) {
     const def = owners.find(o => o.isDefault)
-    return def ? `${def.name}${def.isDefault ? ' (Self)' : ''}` : 'Self'
+    return def ? `${def.name}${def.isCurrentUser ? ' (Self)' : ''}` : 'Self'
   }
   const owner = owners.find(o => o.id === ownerId)
-  return owner ? `${owner.name}${owner.isDefault ? ' (Self)' : ''}` : 'Self'
+  return owner ? `${owner.name}${owner.isCurrentUser ? ' (Self)' : ''}` : 'Self'
 }
 
 function getAssetOwnerId(assetOwnerId: string | null | undefined, defaultOwnerId?: string): string {
@@ -95,7 +96,7 @@ function getScopeLabel(options: NetWorthExportOptions): string {
   }
   if (selectedOwnerIds.length === 1) {
     const owner = owners.find(o => o.id === selectedOwnerIds[0])
-    return owner ? `${owner.name}${owner.isDefault ? ' (Self)' : ''}` : 'Individual'
+    return owner ? `${owner.name}${owner.isCurrentUser ? ' (Self)' : ''}` : 'Individual'
   }
   const names = owners
     .filter(o => selectedOwnerIds.includes(o.id))
@@ -139,7 +140,7 @@ function computeMemberMetrics(options: NetWorthExportOptions): {
     selectedMembers = owners.filter(o => selectedOwnerIds.includes(o.id))
   }
   if (selectedMembers.length === 0) {
-    selectedMembers = owners.length > 0 ? owners : [{ id: 'default', name: 'Self', color: 'indigo', isDefault: true }]
+    selectedMembers = owners.length > 0 ? owners : [{ id: 'default', name: 'Self', color: 'indigo', isDefault: true, isCurrentUser: true }]
   }
 
   const isMultiMember = selectedMembers.length > 1
@@ -880,7 +881,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     doc.setFont(PDF_SANS, 'bold')
 
     const memberOverviewRows = memberMetrics.map(m => [
-      `${m.member.name}${m.member.isDefault ? ' (Self)' : ''}`,
+      `${m.member.name}${m.member.isCurrentUser ? ' (Self)' : ''}`,
       formatPdfCurrency(m.totalAssets),
       formatPdfCurrency(m.totalLiabilities),
       formatPdfCurrency(m.netWorth),
@@ -1033,7 +1034,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
         doc.setFont(PDF_SANS, 'bold')
         doc.setFontSize(8)
         doc.setTextColor(100, 116, 139)
-        doc.text(`WRIDHY NET WORTH STATEMENT — ${m.member.name.toUpperCase()}${m.member.isDefault ? ' (SELF)' : ''}`, margin, 24)
+        doc.text(`WRIDHY NET WORTH STATEMENT — ${m.member.name.toUpperCase()}${m.member.isCurrentUser ? ' (SELF)' : ''}`, margin, 24)
 
         doc.setFont(PDF_SANS, 'normal')
         doc.setFontSize(7.5)
@@ -1061,7 +1062,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       doc.setFont(PDF_SERIF, 'bold')
       doc.setFontSize(13)
       doc.setTextColor(255, 255, 255)
-      doc.text(`${m.member.name.toUpperCase()}${m.member.isDefault ? ' (SELF)' : ''}`, margin + 26, bannerY + 26)
+      doc.text(`${m.member.name.toUpperCase()}${m.member.isCurrentUser ? ' (SELF)' : ''}`, margin + 26, bannerY + 26)
       doc.setFont(PDF_SANS, 'bold')
 
       doc.setFont(PDF_SANS, 'normal')
@@ -1209,7 +1210,7 @@ export function exportNetWorthCsv(options: NetWorthExportOptions) {
     rows.push(['Member', 'Total Assets (INR)', 'Total Liabilities (INR)', 'Net Worth (INR)', 'Share of Net Worth (%)', 'Asset Allocation'])
     for (const m of memberMetrics) {
       rows.push([
-        m.member.name + (m.member.isDefault ? ' (Self)' : ''),
+        m.member.name + (m.member.isCurrentUser ? ' (Self)' : ''),
         String(m.totalAssets),
         String(m.totalLiabilities),
         String(m.netWorth),

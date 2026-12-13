@@ -1,17 +1,14 @@
 import { Hono } from 'hono'
-import { db } from '@wridhy/db'
-import { financialAccounts } from '@wridhy/db'
+import { db, financialAccounts, owners } from '@wridhy/db'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and } from 'drizzle-orm'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { encryptSecret } from '../lib/crypto.js'
 import { getHouseholdAccessibleAccounts, type AccessibleAccountMeta } from '../lib/household-accounts.js'
 
 export const accountsRoute = new Hono<{
-  Variables: {
-    userId: string
-  }
+  Variables: AuthVariables
 }>()
 
 accountsRoute.use('*', authMiddleware)
@@ -27,9 +24,22 @@ const insertAccountSchema = z.object({
   accountNumber: z.string().regex(/^\d{8,32}$/, 'Must be 8 to 32 digits').optional().nullable(),
   pdfPassword: z.string().min(1).optional().nullable(),
   currency: z.string().default('INR'),
+  // The person who holds it, or null for a joint account
+  ownerId: z.string().uuid().nullable().optional(),
 })
 
 const updateAccountSchema = insertAccountSchema.partial()
+
+async function isHouseholdPerson(householdId: string, ownerId: string) {
+  return Boolean(
+    await db.query.owners.findFirst({ where: and(eq(owners.id, ownerId), eq(owners.householdId, householdId)) })
+  )
+}
+
+const PERSON_NOT_FOUND = {
+  success: false as const,
+  error: { code: 'BAD_REQUEST', message: 'Household member not found' },
+}
 
 function sanitizeAccount(
   account: typeof financialAccounts.$inferSelect & Partial<AccessibleAccountMeta>
@@ -38,7 +48,6 @@ function sanitizeAccount(
   return {
     ...rest,
     isFamilyAccount: account.isFamilyAccount ?? false,
-    isReadOnly: account.isReadOnly ?? false,
     ownerId: account.ownerId ?? null,
     ownerName: account.ownerName ?? null,
     ownerColor: account.ownerColor ?? null,
@@ -49,14 +58,18 @@ function sanitizeAccount(
 
 accountsRoute.get('/', async (c) => {
   const userId = c.get('userId')
-  const accounts = await getHouseholdAccessibleAccounts(userId)
+  const householdId = c.get('householdId')
+  const accounts = await getHouseholdAccessibleAccounts(householdId, userId)
   return c.json({ success: true, data: accounts.map(sanitizeAccount) })
 })
 
 accountsRoute.post('/', zValidator('json', insertAccountSchema), async (c) => {
   try {
     const userId = c.get('userId')
-    const { pdfPassword, accountNumber, ...rest } = c.req.valid('json')
+    const householdId = c.get('householdId')
+    const { pdfPassword, accountNumber, ownerId = c.get('memberOwnerId'), ...rest } = c.req.valid('json')
+
+    if (ownerId && !(await isHouseholdPerson(householdId, ownerId))) return c.json(PERSON_NOT_FOUND, 400)
 
     const derivedFirst4 = rest.cardFirst4 ?? (accountNumber ? accountNumber.slice(0, 4) : null)
     const derivedLast4 = rest.cardLast4 ?? (accountNumber ? accountNumber.slice(-4) : null)
@@ -69,7 +82,9 @@ accountsRoute.post('/', zValidator('json', insertAccountSchema), async (c) => {
         cardLast4: derivedLast4,
         ...(accountNumber ? { accountNumber: encryptSecret(accountNumber) } : {}),
         ...(pdfPassword ? { pdfPassword: encryptSecret(pdfPassword) } : {}),
-        userId,
+        userId, householdId,
+        ownerId,
+        isJoint: ownerId === null,
       })
       .returning()
 
@@ -90,9 +105,11 @@ accountsRoute.post('/', zValidator('json', insertAccountSchema), async (c) => {
 })
 
 accountsRoute.patch('/:id', zValidator('json', updateAccountSchema), async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const accountId = c.req.param('id')
-  const { pdfPassword, accountNumber, ...rest } = c.req.valid('json')
+  const { pdfPassword, accountNumber, ownerId, ...rest } = c.req.valid('json')
+
+  if (ownerId && !(await isHouseholdPerson(householdId, ownerId))) return c.json(PERSON_NOT_FOUND, 400)
 
   const updateValues: Record<string, unknown> = {
     ...rest,
@@ -105,6 +122,10 @@ accountsRoute.patch('/:id', zValidator('json', updateAccountSchema), async (c) =
       updateValues['cardLast4'] = rest.cardLast4 ?? accountNumber.slice(-4)
     }
   }
+  if (ownerId !== undefined) {
+    updateValues['ownerId'] = ownerId
+    updateValues['isJoint'] = ownerId === null
+  }
   if (pdfPassword !== undefined) {
     updateValues['pdfPassword'] = pdfPassword ? encryptSecret(pdfPassword) : null
   }
@@ -112,7 +133,7 @@ accountsRoute.patch('/:id', zValidator('json', updateAccountSchema), async (c) =
   const [account] = await db
     .update(financialAccounts)
     .set(updateValues)
-    .where(and(eq(financialAccounts.id, accountId), eq(financialAccounts.userId, userId)))
+    .where(and(eq(financialAccounts.id, accountId), eq(financialAccounts.householdId, householdId)))
     .returning()
 
   if (!account) {
@@ -123,13 +144,13 @@ accountsRoute.patch('/:id', zValidator('json', updateAccountSchema), async (c) =
 })
 
 accountsRoute.delete('/:id', async (c) => {
-  const userId = c.get('userId')
+  const householdId = c.get('householdId')
   const accountId = c.req.param('id')
 
   const [account] = await db
     .update(financialAccounts)
     .set({ isDeleted: true, updatedAt: new Date() })
-    .where(and(eq(financialAccounts.id, accountId), eq(financialAccounts.userId, userId)))
+    .where(and(eq(financialAccounts.id, accountId), eq(financialAccounts.householdId, householdId)))
     .returning()
 
   if (!account) {

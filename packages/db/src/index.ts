@@ -4,6 +4,7 @@ import * as pgSchema from './schema.js'
 import * as sqliteSchema from './schema.sqlite.js'
 import { initSqliteDatabase } from './sqlite-init.js'
 import { getDefaultSqlitePath } from './compat.js'
+import { useAsyncSqliteTransactions } from './sqlite-transaction.js'
 import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
@@ -76,12 +77,15 @@ function getPgDb() {
 }
 
 export const db = (isSqlite ? getSqliteDb() : getPgDb()) as unknown as ReturnType<typeof drizzlePg<typeof pgSchema>>
+if (isSqlite) useAsyncSqliteTransactions(db)
 
 // Active schema exports (typed as pgSchema for seamless TS checks, mapped to SQLite at runtime)
 export const users = (isSqlite ? sqliteSchema.users : pgSchema.users) as typeof pgSchema.users
 export const accounts = (isSqlite ? sqliteSchema.accounts : pgSchema.accounts) as typeof pgSchema.accounts
 export const sessions = (isSqlite ? sqliteSchema.sessions : pgSchema.sessions) as typeof pgSchema.sessions
 export const verifications = (isSqlite ? sqliteSchema.verifications : pgSchema.verifications) as typeof pgSchema.verifications
+export const households = (isSqlite ? sqliteSchema.households : pgSchema.households) as typeof pgSchema.households
+export const householdMembers = (isSqlite ? sqliteSchema.householdMembers : pgSchema.householdMembers) as typeof pgSchema.householdMembers
 export const owners = (isSqlite ? sqliteSchema.owners : pgSchema.owners) as typeof pgSchema.owners
 export const ownerLinkInvites = (isSqlite ? sqliteSchema.ownerLinkInvites : pgSchema.ownerLinkInvites) as typeof pgSchema.ownerLinkInvites
 export const gmailConnections = (isSqlite ? sqliteSchema.gmailConnections : pgSchema.gmailConnections) as typeof pgSchema.gmailConnections

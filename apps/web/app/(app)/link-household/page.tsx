@@ -56,8 +56,8 @@ function LinkHouseholdContent() {
         body: JSON.stringify({ token, shareGmailSync }),
       })
       clearPendingHouseholdInvite()
-      toast.success('Household profile linked!')
-      router.push('/dashboard?profile=connectors')
+      // Every page now shows the shared household, so start from a fresh load
+      window.location.assign('/dashboard?profile=connectors')
     } catch (err: any) {
       toast.error(err?.message || 'Failed to accept invite')
     } finally {
@@ -88,12 +88,17 @@ function LinkHouseholdContent() {
           <Link2 className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="font-bold tracking-tight text-xl text-foreground">Link Your Profile</h1>
+          <h1 className="font-bold tracking-tight text-xl text-foreground">Join {invite.inviterName}&apos;s Household</h1>
           <p className="text-xs text-muted-foreground">
-            {invite.inviterName} ({invite.inviterEmail}) invited you to link as <strong>{invite.ownerName}</strong>.
+            {invite.inviterName} ({invite.inviterEmail}) invited you to join as <strong>{invite.ownerName}</strong>.
           </p>
         </div>
       </div>
+
+      <p className="text-sm text-muted-foreground">
+        Members share one household. You and {invite.inviterName} will both see and be able to edit all of its accounts,
+        statements, transactions, invoices, net worth, salary and income, including anything you add later.
+      </p>
 
       <label className="flex items-start gap-3 p-3.5 rounded-xl border border-border bg-muted/30 cursor-pointer">
         <input

@@ -27,9 +27,6 @@ docker-compose up -d
 # Note: interactive — use arrow keys + Enter to confirm, or pipe: yes | <cmd>
 pnpm --filter @wridhy/db exec drizzle-kit push
 
-# Run basic database seed (categories, rules, merchants)
-pnpm --filter @wridhy/db run db:seed
-
 # Run demo database seed (verified user, Rori & Pran, transactions, statements, net worth, salary, taxes)
 pnpm --filter @wridhy/db run db:seed-demo
 ```
@@ -76,14 +73,16 @@ Turborepo + pnpm workspaces. Three apps and five packages:
 - **`packages/db`** — Drizzle ORM schema + PostgreSQL client. The single source of truth for all table definitions and relations. Exported as `@wridhy/db`.
 - **`packages/types`** — Shared Zod schemas and inferred TypeScript types used across `api` and `web`.
 - **`packages/parsers`** — Bank statement parsers. Each bank implements `BankParser` (see `base.parser.ts`) and is registered via `parser-registry.ts`. Currently supports ICICI savings (CSV/XLS/PDF) and ICICI credit card.
-- **`packages/rules-engine`** — Pure isomorphic categorization logic. The `categorize()` function applies user rules → system rules → merchant dictionary → default, in that priority order.
+- **`packages/rules-engine`** — Pure isomorphic categorization logic. The `categorize()` function applies the household's own rules → default rules → merchant dictionary → default, in that priority order.
 - **`packages/utils`** — Shared utilities: `cn()` for Tailwind class merging, currency formatters, color assignment, string hashers.
 
 ### API (`apps/api`)
 
 All routes live in `src/routes/` and are versioned under `/v1/`. Every route file exports a single `Hono` app instance that is mounted in `src/index.ts`.
 
-**Auth pattern:** All protected routes apply `authMiddleware` from `src/middleware/auth.ts`. This middleware calls Better Auth's `auth.api.getSession()`, verifies email is confirmed, and sets `c.get('userId')` for downstream handlers. Routes always scope queries with `eq(table.userId, userId)` to enforce data isolation.
+**Auth pattern:** All protected routes apply `authMiddleware` from `src/middleware/auth.ts`. This middleware calls Better Auth's `auth.api.getSession()`, verifies email is confirmed, and sets `c.get('userId')`, `c.get('householdId')`, `c.get('memberOwnerId')` and `c.get('householdRole')` for downstream handlers.
+
+**Data isolation:** shared financial data belongs to a household. Routes scope queries with `eq(table.householdId, householdId)` and set both `householdId` and `userId` on insert (`userId` only records who entered the row). There are no rows shared between households: each gets its own copy of the default categories and rules when it is created (`packages/db/src/defaults.ts`), so validate any client-supplied `categoryId` against the household (`apps/api/src/lib/categories.ts`). Only logins, sessions and Gmail connections are scoped by `userId`. Provisioning, joining, leaving and account deletion live in `packages/db/src/household.ts`; a new household-scoped table must be listed there and in `household-tables.ts`.
 
 **Response envelope:** All routes return `{ success: true, data: ... }` on success and `{ success: false, error: { code, message } }` on error. The `apiClient` in the frontend (`apps/web/lib/api.ts`) relies on this shape.
 
@@ -121,9 +120,10 @@ Schema files in `packages/db/src/`:
 
 Key relationships:
 
+- **`households` / `household_members`** — The tenant, and the logins in it. Each member is bound to one `owners` row (the person they are).
 - **`owners`** — People who share finances (e.g., "Self", "Partner"). Transactions can be split between multiple owners via the `transaction_owners` junction table, which tracks each owner's `amount` and `percentage` share.
-- **`categories`** — `userId = NULL` means system-level (shared); user-created categories have a `userId`. Supports parent/child hierarchy via `parentId`.
-- **`categorizationRules`** — Same NULL-userId pattern for system vs user rules. Priority 1–999 = user, 1000–4999 = system.
+- **`categories`** — One set per household. `isSystem` marks a default; core ones (income, investments, transfers) cannot be deleted. Supports parent/child hierarchy via `parentId`.
+- **`categorizationRules`** — One set per household. `source = 'system'` marks a default rule (priority 1100+), which is editable and runs after the household's own (`source = 'user'`, priority 1–999).
 - **`invoices`** — A snapshot/report grouping statements and their transactions. Contains `invoiceStatements` (which statements are included) and `invoiceItems` (denormalized transaction snapshots with owner data stored as JSONB).
 - **`dedupHash`** on `transactions` — unique constraint preventing duplicate imports.
 
