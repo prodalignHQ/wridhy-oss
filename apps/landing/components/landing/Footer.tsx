@@ -1,73 +1,82 @@
 import Link from "next/link"
-import { Github, ArrowUpRight } from "lucide-react"
+import { ArrowUpRight, Github } from "lucide-react"
 import { GITHUB_URL } from "@/lib/utils"
 
+const developerLinks = [
+  {
+    title: "Configuration Reference",
+    description:
+      "Complete reference of all environment variables, database options, authentication settings, and email drivers.",
+    href: `${GITHUB_URL}/blob/main/docs/configuration.md`,
+  },
+  {
+    title: "Customization & Developer Guides",
+    description:
+      "Architecture guides, writing custom bank parsers, categorization rules, and essential guidelines for AI agents & contributors.",
+    href: `${GITHUB_URL}/blob/main/docs/customization/index.md`,
+  },
+]
+
 export default function Footer() {
-  const currentYear = new Date().getFullYear()
-
-  const links = [
-    { label: "Features", href: "#features" },
-    { label: "Philosophy", href: "#philosophy" },
-    { label: "How it works", href: "#how" },
-    { label: "Households", href: "#households" },
-    { label: "Privacy", href: "#privacy" },
-  ]
-
   return (
-    <footer className="border-t border-border/80 bg-surface/50 text-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          {/* Brand info */}
-          <div className="max-w-sm">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground shadow-xs">
-                ₹
-              </span>
-              <span className="text-lg font-bold tracking-tight text-foreground">
-                Wridhy
-              </span>
-              <span className="rounded-md bg-muted px-1.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
-                beta
-              </span>
-            </Link>
+    <footer
+      id="developers"
+      className="scroll-mt-16 border-t border-border/70 bg-surface/30"
+    >
+      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          For Developers
+        </h2>
 
-            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-              Self-hosted personal and household finance. Made for people who have better things to do than check their bank balance every hour.
-            </p>
-          </div>
-
-          {/* Navigation Links */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
-            {links.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="transition-colors hover:text-foreground"
-              >
-                {link.label}
-              </a>
-            ))}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {developerLinks.map((item) => (
             <a
-              href={GITHUB_URL}
+              key={item.title}
+              href={item.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 transition-colors hover:text-foreground font-medium text-foreground"
+              className="group flex flex-col justify-between rounded-xl border border-border bg-card p-5 transition-colors hover:border-foreground/30 hover:bg-surface/40"
             >
-              <Github size={14} />
-              <span>GitHub</span>
-              <ArrowUpRight size={12} className="text-muted-foreground" />
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-base font-semibold text-foreground">
+                    {item.title}
+                  </h3>
+                  <ArrowUpRight
+                    size={16}
+                    className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                  />
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {item.description}
+                </p>
+              </div>
             </a>
-          </div>
+          ))}
         </div>
 
-        {/* Bottom bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row">
-          <p>
-            © {currentYear} Wridhy. Released under the MIT License.
-          </p>
-          <p className="text-center sm:text-right">
-            Your finances deserve attention. Not obsession.
-          </p>
+        <div className="mt-12 flex flex-col gap-4 border-t border-border/60 pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              className="font-semibold text-foreground hover:opacity-80"
+            >
+              Wridhy
+            </Link>
+            <span>•</span>
+            <span>100% offline • Self-hosted • Zero telemetry</span>
+          </div>
+
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-medium text-foreground hover:underline"
+          >
+            <Github size={14} />
+            <span>GitHub</span>
+            <ArrowUpRight size={12} className="text-muted-foreground" />
+          </a>
         </div>
       </div>
     </footer>

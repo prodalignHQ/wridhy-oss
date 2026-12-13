@@ -58,7 +58,8 @@ can affect many clips. If it is visible in most of them, re-record `all`.
 
 Show the user the list, with one line of reason per clip, before recording.
 Carry on without waiting, except to **retire** a clip: ask first, since that
-deletes its files and its README section.
+deletes its files (from `docs/media/` and `apps/landing/public/media/`), its
+README section, and its entry in `apps/landing/components/landing/Features.tsx`.
 
 If no clip is affected, go to step 4.
 
@@ -70,10 +71,17 @@ Follow the guide's steps in order. In particular:
 - Check the hardcoded dates before recording.
 - If port 3000 or 3001 is already taken, ask. Do not kill processes you did not start.
 - New clip: add it to `clips.mjs`, then add it to the root `README.md`, as the
-  guide describes. Seed data it needs goes in the demo seed; tell the user.
+  guide describes, and add the matching entry to
+  `apps/landing/components/landing/Features.tsx`. Seed data it needs goes in
+  the demo seed; tell the user.
 - Broken selector: fix it in `clips.mjs`. Fix captions that no longer match.
 - Make a contact sheet for **every** recorded clip and look at it. A clip that
   ran without errors is not proof it shows the right thing.
+- Sync `.webp` files to the landing site: copy updated `.webp`s from
+  `docs/media/` to `apps/landing/public/media/` (and remove any retired `.webp`
+  files from `apps/landing/public/media/` and
+  `apps/landing/components/landing/Features.tsx`). If `apps/landing` changed,
+  verify with `pnpm --filter @wridhy/landing build`.
 - Finish as the guide says: reset the data and stop the servers you started.
 
 ## 4. Save state

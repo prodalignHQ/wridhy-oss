@@ -24,9 +24,9 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Wridhy — Your money, your rules",
+  title: "Wridhy",
   description:
-    "Privacy-first personal finance. Import statements, auto-categorize, split with family, and grow net worth. Free for everyone.",
+    "Wridhy is a financial command centre that helps you track your long-term spending patterns, net worth and financial health. 100% offline • Self-hosted • Zero telemetry.",
 }
 
 export default function RootLayout({
