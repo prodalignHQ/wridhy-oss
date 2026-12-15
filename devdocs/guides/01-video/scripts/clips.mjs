@@ -389,6 +389,44 @@ clip('gmail-sync', '/statements', async t => {
   await click(btn('7 imported'), 3200)
 })
 
+clip('multi-gmail', '/dashboard', async t => {
+  const { p, say, click, btn, wait, nav } = t
+  let authStep = 0
+  await p.route('https://accounts.google.com/**', route => {
+    authStep += 1
+    const q = new URL(route.request().url()).searchParams
+    const code = authStep >= 2 ? 'demo-code-2' : 'demo-code'
+    const accountLabel = authStep >= 2 ? 'rori@wridhy.io' : 'demo@wridhy.io'
+    const back = `${q.get('redirect_uri')}?code=${code}&state=${encodeURIComponent(q.get('state'))}`
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#eef0f4;font-family:system-ui">
+      <div style="background:#fff;border:2px dashed #9aa3b5;border-radius:18px;padding:44px 52px;width:520px">
+      <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a6100;background:#fff3cd;display:inline-block;padding:5px 10px;border-radius:6px">Demo stand-in</div>
+      <h2 style="margin:18px 0 6px">Google's consent screen appears here</h2>
+      <p style="color:#555;line-height:1.6">Signing in as <strong>${accountLabel}</strong><br>• Read-only access to Gmail<br>• Your email address</p>
+      <a href="${back}" style="display:inline-block;margin-top:14px;background:#0b1533;color:#fff;text-decoration:none;padding:13px 34px;border-radius:10px;font-weight:600">Allow</a></div></body>` })
+  })
+
+  await say('Link multiple Gmail accounts in Connectors', 1000)
+  await click(p.getByText('demo@wridhy.io').first(), 1000)
+  await click(p.getByRole('dialog').getByRole('button', { name: 'Connectors' }), 1200)
+  await click(btn('Connect Gmail').first(), 1000)
+  await say('Connect your primary Gmail inbox', 1600)
+  await click(p.getByRole('link', { name: 'Allow' }), 2200)
+  await p.waitForLoadState('networkidle')
+  await say('Add a second inbox for a family member directly', 1600)
+  await click(btn('Connect Gmail').last(), 1000)
+  await click(p.getByRole('link', { name: 'Allow' }), 2400)
+  await p.waitForLoadState('networkidle')
+  await say('Both accounts appear in Connectors and can be paused or assigned', 2800)
+  await click(p.getByRole('dialog').getByRole('button', { name: 'Household', exact: true }), 1200)
+  await say('Family profiles show their assigned Gmail inbox', 2200)
+  await click(p.getByRole('dialog').getByRole('button', { name: /Close/ }).last(), 900)
+  await nav('/statements')
+  await say('Statements scans all active personal and family inboxes', 2000)
+  await click(btn(/Scan Gmail/), 2800)
+  await wait(1200)
+})
+
 const c = clips[name]
 if (!c) { console.log(Object.keys(clips).join(' ')); process.exit(0) }
 const t = await open(c.path)

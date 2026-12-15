@@ -13,9 +13,16 @@ globalThis.fetch = async (input, init) => {
   if (!/(^|\.)google(apis)?\.com$/.test(url.hostname)) return real(input, init)
   console.log('[mock-google]', url.pathname)
   await new Promise(r => setTimeout(r, 500))
-  if (url.hostname === 'oauth2.googleapis.com') return json({ access_token: 'demo-access', refresh_token: 'demo-refresh', expires_in: 3600 })
-  if (url.pathname === '/oauth2/v2/userinfo') return json({ email: 'demo@wridhy.io' })
+  if (url.hostname === 'oauth2.googleapis.com') {
+    const rawBody = init?.body ? String(init.body) : ''
+    const isSecond = rawBody.includes('demo-code-2')
+    return json({ access_token: isSecond ? 'demo-access-2' : 'demo-access', refresh_token: 'demo-refresh', expires_in: 3600 })
+  }
+  const authHeader = init?.headers && (init.headers instanceof Headers ? init.headers.get('Authorization') : init.headers['Authorization'] || init.headers['authorization']) || ''
+  const isSecondInbox = String(authHeader).includes('demo-access-2')
+  if (url.pathname === '/oauth2/v2/userinfo') return json({ email: isSecondInbox ? 'rori@wridhy.io' : 'demo@wridhy.io' })
   if (url.pathname === '/gmail/v1/users/me/messages') {
+    if (isSecondInbox) return json({ messages: [] })
     const after = url.searchParams.get('q').match(/after:(\d{4}\/\d{2})/)[1]
     return json({ messages: Object.entries(mail).filter(([, m]) => m.month === after).map(([id]) => ({ id })) })
   }

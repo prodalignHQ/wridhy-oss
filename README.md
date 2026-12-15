@@ -65,6 +65,12 @@ An easier way to sync statements is to fetch from Gmail. You can set up Gmail us
 
 [![Gmail Statement Sync](docs/media/gmail-sync.webp)](docs/media/gmail-sync.mp4)
 
+### Multiple Gmail & Family Inboxes
+
+Connect multiple Gmail accounts per user and optionally assign inboxes to family member profiles—so both single-user standalone and multi-user household setups can scan all active inboxes together.
+
+[![Multiple Gmail & Family Inboxes](docs/media/multi-gmail.webp)](docs/media/multi-gmail.mp4)
+
 ### Transactions
 
 All your transactions across statements are visible in the Transaction tab. You can manually categorize transactions individually or in bulk, create and apply rules and filter on date or merchant.

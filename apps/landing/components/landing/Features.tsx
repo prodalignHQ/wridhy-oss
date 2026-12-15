@@ -43,6 +43,12 @@ const features: FeatureItem[] = [
     ],
   },
   {
+    title: "Multiple Gmail & Family Inboxes",
+    description:
+      "Connect multiple Gmail accounts per user and optionally assign inboxes to family member profiles—so both standalone and multi-user households can scan all active inboxes together.",
+    video: "/media/multi-gmail.mp4",
+  },
+  {
     title: "Transactions",
     description:
       "All your transactions across statements are visible in the Transaction tab. You can manually categorize transactions individually or in bulk, create and apply rules and filter on date or merchant.",
