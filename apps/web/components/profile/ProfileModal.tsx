@@ -51,6 +51,7 @@ export function ProfileModal() {
   useEffect(() => {
     const profileParam = searchParams.get('profile')
     const connectedParam = searchParams.get('connected')
+    const emailParam = searchParams.get('email')
     const errorParam = searchParams.get('error')
     const setupParam = searchParams.get('setup')
 
@@ -75,7 +76,11 @@ export function ProfileModal() {
     }
 
     if (connectedParam === '1') {
-      toast.success('Gmail connected (read-only) successfully')
+      toast.success(
+        emailParam
+          ? `Gmail connected (${emailParam}) successfully`
+          : 'Gmail connected (read-only) successfully'
+      )
     } else if (errorParam) {
       if (profileParam === 'profile') {
         const lowerErr = errorParam.toLowerCase()
@@ -96,6 +101,7 @@ export function ProfileModal() {
     const next = new URLSearchParams(searchParams.toString())
     next.delete('profile')
     next.delete('connected')
+    next.delete('email')
     next.delete('error')
     next.delete('setup')
     const qs = next.toString()

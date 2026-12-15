@@ -6,6 +6,7 @@ import {
   householdMembers,
   owners,
   ownerLinkInvites,
+  gmailConnections,
   financialAccounts,
   categories,
   merchants,
@@ -192,6 +193,12 @@ async function moveIntoOwner(userId: string, ownerId: string, shareGmailSync: bo
   // A login belongs to one household, so drop links left anywhere else
   await tx.update(owners).set({ linkedUserId: null, gmailSyncShared: false }).where(eq(owners.linkedUserId, userId))
 
+  // Clear any Gmail connections previously tagged to this unlinked owner profile by another user
+  await tx
+    .update(gmailConnections)
+    .set({ ownerId: null })
+    .where(and(eq(gmailConnections.ownerId, ownerId), ne(gmailConnections.userId, userId)))
+
   await tx
     .insert(householdMembers)
     .values({ householdId: target.householdId, userId, ownerId, role: 'member' })
@@ -284,6 +291,7 @@ async function detachMember(userId: string, tx: Executor): Promise<boolean> {
 
   await tx.delete(ownerLinkInvites).where(eq(ownerLinkInvites.createdByUserId, userId))
   await tx.update(owners).set({ linkedUserId: null, gmailSyncShared: false }).where(eq(owners.linkedUserId, userId))
+  await tx.update(gmailConnections).set({ ownerId: null }).where(eq(gmailConnections.userId, userId))
   await tx.delete(householdMembers).where(eq(householdMembers.id, membership.id))
   return true
 }

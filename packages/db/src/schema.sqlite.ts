@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { relations } from 'drizzle-orm'
 
 // ─── Enums (Typed string constants for SQLite) ────────────────────────────────
@@ -126,7 +126,8 @@ export const ownerLinkInvites = sqliteTable('owner_link_invites', {
 
 export const gmailConnections = sqliteTable('gmail_connections', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: text('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  ownerId: text('owner_id').references(() => owners.id, { onDelete: 'set null' }),
   googleEmail: text('google_email').notNull(),
   accessToken: text('access_token').notNull(),
   refreshToken: text('refresh_token').notNull(),
@@ -137,7 +138,9 @@ export const gmailConnections = sqliteTable('gmail_connections', {
   lastSyncedAt: integer('last_synced_at', { mode: 'timestamp' }),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
-})
+}, (table) => [
+  uniqueIndex('idx_gmail_connections_user_email').on(table.userId, table.googleEmail),
+])
 
 export const gmailProcessedMessages = sqliteTable('gmail_processed_messages', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),

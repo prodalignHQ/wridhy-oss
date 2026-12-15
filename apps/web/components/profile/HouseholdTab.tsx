@@ -55,6 +55,7 @@ interface Owner {
   gmailSyncShared?: boolean
   linkedUser?: { id: string; name: string; email: string } | null
   hasGmailConnected?: boolean
+  gmailEmails?: string[]
 }
 
 function getInitials(name: string): string {
@@ -423,10 +424,25 @@ export function HouseholdTab() {
                     </Badge>
                     {owner.gmailSyncShared && owner.hasGmailConnected && (
                       <span className="inline-flex items-center gap-1 text-2xs text-primary">
-                        <Mail className="h-3 w-3" /> Gmail Sync Shared
+                        <Mail className="h-3 w-3 shrink-0" />
+                        <span>
+                          Gmail Sync Shared
+                          {owner.gmailEmails && owner.gmailEmails.length > 1
+                            ? ` (${owner.gmailEmails.length})`
+                            : ''}
+                        </span>
                       </span>
                     )}
                   </>
+                ) : owner.hasGmailConnected && owner.gmailEmails && owner.gmailEmails.length > 0 ? (
+                  <span className="inline-flex items-center gap-1 text-2xs text-primary max-w-full truncate" title={owner.gmailEmails.join(', ')}>
+                    <Mail className="h-3 w-3 shrink-0" />
+                    <span className="truncate">
+                      {owner.gmailEmails.length === 1
+                        ? owner.gmailEmails[0]
+                        : `${owner.gmailEmails.length} Gmail accounts`}
+                    </span>
+                  </span>
                 ) : null}
 
                 {!owner.isMember && isAdmin && (

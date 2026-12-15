@@ -1,8 +1,9 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, gmailConnections, householdMembers, owners, users } from '@wridhy/db'
-import { and, eq, inArray, ne } from 'drizzle-orm'
+import { db, isSqlite, gmailConnections, householdMembers, owners, users } from '@wridhy/db'
+import { isLocalModeEnv } from '@wridhy/db/compat'
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { verifyOAuthState } from '../lib/crypto.js'
 import {
@@ -32,14 +33,18 @@ gmailRoute.get('/callback', async (c) => {
     return c.redirect(`${webUrl}/dashboard?profile=connectors&error=missing_code`)
   }
 
-  const parsedState = verifyOAuthState<{ userId: string }>(state)
+  const parsedState = verifyOAuthState<{ userId: string; connectionId?: string; ownerId?: string }>(state)
   if (!parsedState?.userId) {
     return c.redirect(`${webUrl}/dashboard?profile=connectors&error=invalid_state`)
   }
 
   try {
-    await exchangeCodeAndSaveConnection(parsedState.userId, code)
-    return c.redirect(`${webUrl}/dashboard?profile=connectors&connected=1`)
+    const result = await exchangeCodeAndSaveConnection(parsedState.userId, code, {
+      ...(parsedState.ownerId ? { ownerId: parsedState.ownerId } : {}),
+    })
+    return c.redirect(
+      `${webUrl}/dashboard?profile=connectors&connected=1&email=${encodeURIComponent(result.googleEmail)}`
+    )
   } catch (err: any) {
     console.error('Gmail OAuth callback error:', err)
     return c.redirect(`${webUrl}/dashboard?profile=connectors&error=${encodeURIComponent(err?.message ?? 'oauth_failed')}`)
@@ -55,13 +60,14 @@ gmailRoute.get('/status', async (c) => {
   const householdId = c.get('householdId')
   const memberOwnerId = c.get('memberOwnerId')
 
-  const [selfConn, householdOwners, members, linkedToMe] = await Promise.all([
-    db.query.gmailConnections.findFirst({
+  const [selfConns, householdOwners, members, linkedToMe] = await Promise.all([
+    db.query.gmailConnections.findMany({
       where: eq(gmailConnections.userId, userId),
+      orderBy: (table, { asc: orderAsc }) => [orderAsc(table.createdAt)],
     }),
     db.query.owners.findMany({
       where: eq(owners.householdId, householdId),
-      orderBy: (table, { asc }) => [asc(table.createdAt)],
+      orderBy: (table, { asc: orderAsc }) => [orderAsc(table.createdAt)],
     }),
     db.query.householdMembers.findMany({
       where: eq(householdMembers.householdId, householdId),
@@ -72,22 +78,52 @@ gmailRoute.get('/status', async (c) => {
     }),
   ])
 
-  const linkedUserIds = householdOwners
-    .map((o) => o.linkedUserId)
-    .filter((id): id is string => Boolean(id))
+  const linkedUserIds = Array.from(
+    new Set(
+      householdOwners
+        .map((o) => o.linkedUserId)
+        .filter((id): id is string => Boolean(id && id !== userId))
+    )
+  )
 
   const linkedConns =
     linkedUserIds.length > 0
       ? await db.query.gmailConnections.findMany({
           where: inArray(gmailConnections.userId, linkedUserIds),
+          orderBy: (table, { asc: orderAsc }) => [orderAsc(table.createdAt)],
         })
       : []
-  const linkedConnMap = new Map(linkedConns.map((conn) => [conn.userId, conn]))
+
+  const linkedConnsByUser = new Map<string, typeof linkedConns>()
+  for (const conn of linkedConns) {
+    const list = linkedConnsByUser.get(conn.userId) ?? []
+    list.push(conn)
+    linkedConnsByUser.set(conn.userId, list)
+  }
+
+  const ownerNameMap = new Map(householdOwners.map((o) => [o.id, o.name]))
+
+  const serializeSelfConn = (conn: typeof selfConns[number]) => ({
+    id: conn.id,
+    googleEmail: conn.googleEmail,
+    ownerId: conn.ownerId ?? null,
+    ownerName: conn.ownerId ? (ownerNameMap.get(conn.ownerId) ?? null) : null,
+    isEnabled: conn.isEnabled,
+    needsReconnect: conn.needsReconnect,
+    lastSyncedAt: conn.lastSyncedAt,
+  })
+
+  const selfConnections = selfConns.map(serializeSelfConn)
+  const primarySelfConn = selfConns.find((c) => c.isEnabled && !c.needsReconnect) ?? selfConns[0] ?? null
 
   // There is something to share with once someone else is on the other side of the link
   const sharing = linkedToMe.filter(
     (o) => o.householdId && (o.householdId !== householdId || members.length > 1)
   )
+  const activeSelfEmails = selfConns
+    .filter((c) => c.isEnabled && !c.needsReconnect)
+    .map((c) => c.googleEmail)
+
   const sharedHouseholds = await Promise.all(
     sharing.map(async (o) => {
       const others = await db
@@ -101,6 +137,7 @@ gmailRoute.get('/status', async (c) => {
         householdOwnerName: others.map((m) => m.name).join(', '),
         householdOwnerEmail: (others.find((m) => m.role === 'admin') ?? others[0])?.email ?? '',
         gmailSyncShared: o.gmailSyncShared,
+        connectedEmails: activeSelfEmails,
       }
     })
   )
@@ -109,27 +146,54 @@ gmailRoute.get('/status', async (c) => {
     success: true,
     data: {
       oauthConfigured: isGoogleOAuthConfigured(),
-      selfConnection: selfConn
+      isLocalMode: isSqlite || isLocalModeEnv(),
+      selfConnections,
+      selfConnection: primarySelfConn
         ? {
-            googleEmail: selfConn.googleEmail,
-            isEnabled: selfConn.isEnabled,
-            needsReconnect: selfConn.needsReconnect,
-            lastSyncedAt: selfConn.lastSyncedAt,
+            id: primarySelfConn.id,
+            googleEmail: primarySelfConn.googleEmail,
+            isEnabled: primarySelfConn.isEnabled,
+            needsReconnect: primarySelfConn.needsReconnect,
+            lastSyncedAt: primarySelfConn.lastSyncedAt,
           }
         : null,
       householdSources: householdOwners.map((o) => {
         const isCurrentUser = o.id === memberOwnerId
-        const conn = isCurrentUser ? selfConn : o.linkedUserId ? linkedConnMap.get(o.linkedUserId) : undefined
+        const isLinked = Boolean(o.linkedUserId)
+        const managedByCurrentUser = !isCurrentUser && !isLinked
+
+        const rawConns = isCurrentUser
+          ? selfConns.filter((c) => !c.ownerId || c.ownerId === memberOwnerId)
+          : o.linkedUserId
+            ? (linkedConnsByUser.get(o.linkedUserId) ?? [])
+            : selfConns.filter((c) => c.ownerId === o.id)
+
+        const canViewEmails = isCurrentUser || managedByCurrentUser || o.gmailSyncShared
+        const visibleConns = canViewEmails ? rawConns : []
+        const latestSyncedAt =
+          visibleConns
+            .map((c) => c.lastSyncedAt)
+            .filter((d): d is Date => Boolean(d))
+            .sort((a, b) => b.getTime() - a.getTime())[0] ?? null
+
         return {
           ownerId: o.id,
           name: o.name,
           isCurrentUser,
-          isLinked: Boolean(o.linkedUserId),
+          isLinked,
           gmailSyncShared: o.gmailSyncShared,
-          googleEmail: isCurrentUser || o.gmailSyncShared ? (conn?.googleEmail ?? null) : null,
-          hasGmailConnected: Boolean(conn?.isEnabled),
-          needsReconnect: Boolean(conn?.needsReconnect),
-          lastSyncedAt: conn?.lastSyncedAt ?? null,
+          connections: visibleConns.map((c) => ({
+            id: c.id,
+            googleEmail: c.googleEmail,
+            isEnabled: c.isEnabled,
+            needsReconnect: c.needsReconnect,
+            lastSyncedAt: c.lastSyncedAt,
+            managedByCurrentUser,
+          })),
+          googleEmail: visibleConns.length > 0 ? visibleConns.map((c) => c.googleEmail).join(', ') : null,
+          hasGmailConnected: rawConns.some((c) => c.isEnabled),
+          needsReconnect: canViewEmails ? rawConns.some((c) => c.needsReconnect) : false,
+          lastSyncedAt: latestSyncedAt,
         }
       }),
       sharedHouseholds,
@@ -139,6 +203,10 @@ gmailRoute.get('/status', async (c) => {
 
 gmailRoute.get('/connect', async (c) => {
   const userId = c.get('userId')
+  const householdId = c.get('householdId')
+  const connectionId = c.req.query('connectionId')
+  const ownerId = c.req.query('ownerId')
+
   if (!isGoogleOAuthConfigured()) {
     return c.json(
       {
@@ -152,13 +220,141 @@ gmailRoute.get('/connect', async (c) => {
     )
   }
 
-  const url = buildGmailAuthUrl(userId)
+  let loginHint: string | undefined
+  if (connectionId) {
+    const conn = await db.query.gmailConnections.findFirst({
+      where: and(eq(gmailConnections.id, connectionId), eq(gmailConnections.userId, userId)),
+    })
+    if (!conn) {
+      return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Gmail connection not found.' } }, 404)
+    }
+    loginHint = conn.googleEmail
+  }
+
+  if (ownerId) {
+    const targetOwner = await db.query.owners.findFirst({
+      where: and(eq(owners.id, ownerId), eq(owners.householdId, householdId)),
+    })
+    if (!targetOwner) {
+      return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Household member not found.' } }, 404)
+    }
+    if (targetOwner.linkedUserId && targetOwner.linkedUserId !== userId) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'BAD_REQUEST',
+            message: 'This household member manages their own account and Gmail connections.',
+          },
+        },
+        400
+      )
+    }
+  }
+
+  const url = buildGmailAuthUrl({ userId, connectionId, ownerId, loginHint })
   return c.json({ success: true, data: { url } })
+})
+
+const updateConnectionSchema = z.object({
+  ownerId: z.string().uuid().nullable().optional(),
+  isEnabled: z.boolean().optional(),
+})
+
+gmailRoute.patch('/connections/:id', zValidator('json', updateConnectionSchema), async (c) => {
+  const userId = c.get('userId')
+  const householdId = c.get('householdId')
+  const id = c.req.param('id')
+  const { ownerId, isEnabled } = c.req.valid('json')
+
+  const existing = await db.query.gmailConnections.findFirst({
+    where: and(eq(gmailConnections.id, id), eq(gmailConnections.userId, userId)),
+  })
+  if (!existing) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Gmail connection not found.' } }, 404)
+  }
+
+  if (ownerId) {
+    const targetOwner = await db.query.owners.findFirst({
+      where: and(eq(owners.id, ownerId), eq(owners.householdId, householdId)),
+    })
+    if (!targetOwner) {
+      return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Household member not found.' } }, 404)
+    }
+    if (targetOwner.linkedUserId && targetOwner.linkedUserId !== userId) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'BAD_REQUEST',
+            message: 'This household member manages their own account and Gmail connections.',
+          },
+        },
+        400
+      )
+    }
+  }
+
+  if (isEnabled === true && existing.needsReconnect) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'NEEDS_RECONNECT',
+          message: 'Authorization expired for this Gmail account. Please reconnect it first.',
+        },
+      },
+      400
+    )
+  }
+
+  const [updated] = await db
+    .update(gmailConnections)
+    .set({
+      ...(ownerId !== undefined ? { ownerId } : {}),
+      ...(isEnabled !== undefined ? { isEnabled } : {}),
+      updatedAt: new Date(),
+    })
+    .where(and(eq(gmailConnections.id, id), eq(gmailConnections.userId, userId)))
+    .returning()
+
+  return c.json({
+    success: true,
+    data: {
+      id: updated!.id,
+      googleEmail: updated!.googleEmail,
+      ownerId: updated!.ownerId ?? null,
+      isEnabled: updated!.isEnabled,
+      needsReconnect: updated!.needsReconnect,
+      lastSyncedAt: updated!.lastSyncedAt,
+    },
+  })
+})
+
+gmailRoute.delete('/connections/:id', async (c) => {
+  const userId = c.get('userId')
+  const id = c.req.param('id')
+  const deleted = await db
+    .delete(gmailConnections)
+    .where(and(eq(gmailConnections.id, id), eq(gmailConnections.userId, userId)))
+    .returning({ id: gmailConnections.id })
+
+  if (deleted.length === 0) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Gmail connection not found.' } }, 404)
+  }
+  return c.json({ success: true, data: null })
 })
 
 gmailRoute.delete('/disconnect', async (c) => {
   const userId = c.get('userId')
-  await db.delete(gmailConnections).where(eq(gmailConnections.userId, userId))
+  const connectionId = c.req.query('connectionId')
+  if (connectionId) {
+    await db
+      .delete(gmailConnections)
+      .where(and(eq(gmailConnections.id, connectionId), eq(gmailConnections.userId, userId)))
+  } else {
+    await db.delete(gmailConnections).where(eq(gmailConnections.userId, userId))
+  }
   return c.json({ success: true, data: null })
 })
 

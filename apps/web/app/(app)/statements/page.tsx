@@ -75,7 +75,15 @@ interface PreviewRow {
 
 interface GmailStatusResponse {
   oauthConfigured: boolean
+  selfConnections?: Array<{
+    id: string
+    googleEmail: string
+    isEnabled: boolean
+    needsReconnect: boolean
+    lastSyncedAt: string | null
+  }>
   selfConnection: {
+    id?: string
     googleEmail: string
     isEnabled: boolean
     needsReconnect: boolean
@@ -85,6 +93,15 @@ interface GmailStatusResponse {
     ownerId: string
     name: string
     isCurrentUser: boolean
+    isLinked?: boolean
+    gmailSyncShared?: boolean
+    connections?: Array<{
+      id: string
+      googleEmail: string
+      isEnabled: boolean
+      needsReconnect: boolean
+      lastSyncedAt: string | null
+    }>
     googleEmail: string | null
     hasGmailConnected: boolean
     needsReconnect: boolean
@@ -662,13 +679,29 @@ export default function StatementsPage() {
     openProfileModal('accounts')
   }
 
-  // Come back to the upload once the settings dialog is closed
+  const refreshGmailStatus = useCallback(() => {
+    apiClient
+      .fetch<GmailStatusResponse>('/v1/gmail/status')
+      .then(setGmailStatus)
+      .catch(console.error)
+  }, [])
+
+  // Come back to the upload once the settings dialog is closed, and refresh Gmail status
+  const wasProfileModalOpen = useRef(false)
   useEffect(() => {
-    if (!isProfileModalOpen && returnToUpload.current) {
+    if (isProfileModalOpen) {
+      wasProfileModalOpen.current = true
+      return
+    }
+    if (wasProfileModalOpen.current) {
+      wasProfileModalOpen.current = false
+      refreshGmailStatus()
+    }
+    if (returnToUpload.current) {
       returnToUpload.current = false
       setIsUploadOpen(true)
     }
-  }, [isProfileModalOpen])
+  }, [isProfileModalOpen, refreshGmailStatus])
 
   useEffect(() => {
     if (accountsVersion === 0) return
@@ -698,12 +731,8 @@ export default function StatementsPage() {
       .catch(console.error)
 
     refreshStatements()
-
-    apiClient
-      .fetch<GmailStatusResponse>('/v1/gmail/status')
-      .then(setGmailStatus)
-      .catch(console.error)
-  }, [refreshStatements])
+    refreshGmailStatus()
+  }, [refreshStatements, refreshGmailStatus])
 
   // Backend preview parsing when file + bankId are selected
   useEffect(() => {
@@ -893,10 +922,25 @@ export default function StatementsPage() {
     }
   }
 
-  const selfConn = gmailStatus?.selfConnection
-  const linkedSource = gmailStatus?.householdSources?.find((s) => s.hasGmailConnected && s.googleEmail)
-  const isGmailLinked = Boolean((selfConn?.isEnabled && !selfConn?.needsReconnect) || linkedSource)
-  const linkedEmail = selfConn?.googleEmail ?? linkedSource?.googleEmail ?? null
+  const selfConns = gmailStatus?.selfConnections
+    ?? (gmailStatus?.selfConnection ? [gmailStatus.selfConnection] : [])
+  const sharedHouseholdEmails = (gmailStatus?.householdSources ?? [])
+    .filter((s) => !s.isCurrentUser && (s.isLinked ? s.gmailSyncShared : true))
+    .flatMap((s) =>
+      s.connections
+        ? s.connections.filter((c) => c.isEnabled && !c.needsReconnect).map((c) => c.googleEmail)
+        : s.hasGmailConnected && !s.needsReconnect && s.googleEmail
+          ? [s.googleEmail]
+          : []
+    )
+  const activeEmails = Array.from(
+    new Set([
+      ...selfConns.filter((c) => c.isEnabled && !c.needsReconnect).map((c) => c.googleEmail),
+      ...sharedHouseholdEmails,
+    ])
+  )
+  const expiredSelfCount = selfConns.filter((c) => c.needsReconnect).length
+  const isGmailLinked = activeEmails.length > 0
   const canImport = !!selectedFile && !!selectedAccountId && totalParsed > 0 && !parseError
 
   return (
@@ -930,21 +974,40 @@ export default function StatementsPage() {
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="text-sm font-semibold text-foreground">Import from your Gmail</span>
-              {isGmailLinked && linkedEmail ? (
+              {isGmailLinked ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  {linkedEmail}
+                  {activeEmails.length === 1
+                    ? activeEmails[0]
+                    : `${activeEmails.length} Gmail accounts linked`}
+                </span>
+              ) : expiredSelfCount > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                  Reconnect needed
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                   Not connected
                 </span>
               )}
+              {(isGmailLinked || selfConns.length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => openProfileModal('connectors')}
+                  className="text-xs text-primary hover:underline cursor-pointer"
+                >
+                  Manage
+                </button>
+              )}
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
               {isGmailLinked
-                ? 'Want to pull this month’s statements straight from your email? Scan your inbox for bank and credit card PDFs.'
-                : 'Connect your Gmail account to automatically find and import monthly bank and credit card statements from your inbox.'}
+                ? activeEmails.length > 1
+                  ? `Scanning ${activeEmails.join(', ')} for monthly bank and credit card PDFs.`
+                  : 'Want to pull this month’s statements straight from your email? Scan your inbox for bank and credit card PDFs.'
+                : expiredSelfCount > 0
+                  ? 'Your Gmail authorization expired. Manage your connections in Connectors to resume scanning.'
+                  : 'Connect your Gmail account(s) to automatically find and import monthly bank and credit card statements.'}
             </p>
           </div>
         </div>
@@ -972,6 +1035,11 @@ export default function StatementsPage() {
                 Scan Gmail
               </Button>
             </>
+          ) : expiredSelfCount > 0 ? (
+            <Button onClick={() => openProfileModal('connectors')} variant="outline" className="gap-2">
+              <Mail className="h-4 w-4" />
+              Reconnect Gmail
+            </Button>
           ) : (
             <Button onClick={handleConnectGmail} className="gap-2">
               <Mail className="h-4 w-4" />
