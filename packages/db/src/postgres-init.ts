@@ -421,6 +421,39 @@ async function ensureHouseholdSchema(sql: Sql) {
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES owners(id) ON DELETE SET NULL;
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS is_joint BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS paid_by JSONB;
+
+    CREATE TABLE IF NOT EXISTS gmail_connections (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      owner_id UUID REFERENCES owners(id) ON DELETE SET NULL,
+      google_email TEXT NOT NULL,
+      access_token TEXT NOT NULL,
+      refresh_token TEXT NOT NULL,
+      token_expires_at TIMESTAMP NOT NULL,
+      scope TEXT NOT NULL,
+      is_enabled BOOLEAN NOT NULL DEFAULT true,
+      needs_reconnect BOOLEAN NOT NULL DEFAULT false,
+      last_synced_at TIMESTAMP,
+      created_at TIMESTAMP DEFAULT now() NOT NULL,
+      updated_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS gmail_processed_messages (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      gmail_connection_id UUID NOT NULL REFERENCES gmail_connections(id) ON DELETE CASCADE,
+      message_id TEXT NOT NULL,
+      subject TEXT,
+      from_email TEXT,
+      received_at TIMESTAMP,
+      status TEXT NOT NULL,
+      statement_id UUID REFERENCES statements(id) ON DELETE SET NULL,
+      error_message TEXT,
+      created_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+    ALTER TABLE gmail_connections DROP CONSTRAINT IF EXISTS gmail_connections_user_id_unique;
+    ALTER TABLE gmail_connections DROP CONSTRAINT IF EXISTS gmail_connections_user_id_key;
+    ALTER TABLE gmail_connections ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES owners(id) ON DELETE SET NULL;
+    ALTER TABLE gmail_connections ADD COLUMN IF NOT EXISTS needs_reconnect BOOLEAN NOT NULL DEFAULT false;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_gmail_connections_user_email ON gmail_connections(user_id, google_email);
   `)
 }
 

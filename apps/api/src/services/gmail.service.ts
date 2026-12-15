@@ -38,9 +38,22 @@ function getGoogleOAuthConfig() {
   return { clientId, clientSecret, redirectUri }
 }
 
-export function buildGmailAuthUrl(userId: string): string {
+export interface GmailAuthUrlOptions {
+  userId: string
+  connectionId?: string | undefined
+  ownerId?: string | undefined
+  loginHint?: string | undefined
+}
+
+export function buildGmailAuthUrl(options: GmailAuthUrlOptions | string): string {
+  const opts: GmailAuthUrlOptions = typeof options === 'string' ? { userId: options } : options
   const { clientId, redirectUri } = getGoogleOAuthConfig()
-  const state = signOAuthState({ userId, iat: Date.now() })
+  const state = signOAuthState({
+    userId: opts.userId,
+    ...(opts.connectionId ? { connectionId: opts.connectionId } : {}),
+    ...(opts.ownerId ? { ownerId: opts.ownerId } : {}),
+    iat: Date.now(),
+  })
 
   const params = new URLSearchParams({
     client_id: clientId,
@@ -48,14 +61,21 @@ export function buildGmailAuthUrl(userId: string): string {
     response_type: 'code',
     scope: GMAIL_SCOPES,
     access_type: 'offline',
-    prompt: 'consent',
+    prompt: opts.loginHint ? 'consent' : 'select_account consent',
     state,
   })
+  if (opts.loginHint) {
+    params.set('login_hint', opts.loginHint)
+  }
 
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
 }
 
-export async function exchangeCodeAndSaveConnection(userId: string, code: string) {
+export async function exchangeCodeAndSaveConnection(
+  userId: string,
+  code: string,
+  opts?: { ownerId?: string | undefined }
+) {
   const { clientId, clientSecret, redirectUri } = getGoogleOAuthConfig()
 
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
@@ -90,9 +110,20 @@ export async function exchangeCodeAndSaveConnection(userId: string, code: string
   }
   const userInfo = (await userInfoRes.json()) as { email: string }
 
-  const existing = await db.query.gmailConnections.findFirst({
+  const userConnections = await db.query.gmailConnections.findMany({
     where: eq(gmailConnections.userId, userId),
   })
+  const existing = userConnections.find(
+    (conn) => conn.googleEmail.toLowerCase() === userInfo.email.toLowerCase()
+  )
+
+  let validOwnerId: string | null | undefined = undefined
+  if (opts?.ownerId) {
+    const targetOwner = await db.query.owners.findFirst({ where: eq(owners.id, opts.ownerId) })
+    if (targetOwner && (!targetOwner.linkedUserId || targetOwner.linkedUserId === userId)) {
+      validOwnerId = targetOwner.id
+    }
+  }
 
   const refreshToken = tokenData.refresh_token
     ? encryptSecret(tokenData.refresh_token)
@@ -110,6 +141,7 @@ export async function exchangeCodeAndSaveConnection(userId: string, code: string
       .update(gmailConnections)
       .set({
         googleEmail: userInfo.email,
+        ...(validOwnerId !== undefined ? { ownerId: validOwnerId } : {}),
         accessToken: encryptedAccess,
         refreshToken,
         tokenExpiresAt,
@@ -122,6 +154,7 @@ export async function exchangeCodeAndSaveConnection(userId: string, code: string
   } else {
     await db.insert(gmailConnections).values({
       userId,
+      ownerId: validOwnerId ?? null,
       googleEmail: userInfo.email,
       accessToken: encryptedAccess,
       refreshToken,
@@ -242,6 +275,7 @@ async function getEligibleConnections({ userId, householdId }: Requester, includ
           inArray(gmailConnections.userId, Array.from(eligibleUserIds)),
           eq(gmailConnections.isEnabled, true)
         ),
+    orderBy: (table, { asc }) => [asc(table.createdAt)],
   })
 }
 
@@ -332,7 +366,12 @@ export interface GmailScanCandidate {
 export async function scanHouseholdGmailForMonth(params: Requester & {
   month: string // YYYY-MM
   accountId?: string
-}): Promise<{ candidates: GmailScanCandidate[]; sourcesScanned: number; needsReconnectEmails: string[] }> {
+}): Promise<{
+  candidates: GmailScanCandidate[]
+  sourcesScanned: number
+  scannedEmails: string[]
+  needsReconnectEmails: string[]
+}> {
   const { userId, householdId, month, accountId } = params
   const [yearStr, monthStr] = month.split('-')
   const year = Number(yearStr)
@@ -353,13 +392,14 @@ export async function scanHouseholdGmailForMonth(params: Requester & {
   })
 
   if (connections.length === 0) {
-    return { candidates: [], sourcesScanned: 0, needsReconnectEmails }
+    return { candidates: [], sourcesScanned: 0, scannedEmails: [], needsReconnectEmails }
   }
 
   const allAccounts = await getHouseholdAccessibleAccounts(householdId, userId)
   const targetAccounts = accountId ? allAccounts.filter((a) => a.id === accountId) : allAccounts
 
   const candidates: GmailScanCandidate[] = []
+  const scannedEmails: string[] = []
   let sourcesScanned = 0
 
   for (const conn of connections) {
@@ -367,6 +407,7 @@ export async function scanHouseholdGmailForMonth(params: Requester & {
     try {
       accessToken = await getValidAccessToken(conn)
       sourcesScanned++
+      scannedEmails.push(conn.googleEmail)
     } catch (err) {
       if (err instanceof GmailReconnectError) {
         needsReconnectEmails.push(err.googleEmail)
@@ -461,7 +502,7 @@ export async function scanHouseholdGmailForMonth(params: Requester & {
     return new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime()
   })
 
-  return { candidates, sourcesScanned, needsReconnectEmails }
+  return { candidates, sourcesScanned, scannedEmails, needsReconnectEmails }
 }
 
 export interface GmailImportItem {
@@ -478,6 +519,7 @@ export interface GmailImportItem {
 }
 
 export interface GmailImportItemResult {
+  connectionId: string
   messageId: string
   filename: string
   status: 'imported' | 'locked' | 'failed'
@@ -513,6 +555,7 @@ export async function importSelectedGmailAttachments(
     const account = accountMap.get(item.accountId)
     if (!conn || !account) {
       results.push({
+        connectionId: item.connectionId,
         messageId: item.messageId,
         filename: item.filename,
         status: 'failed',
@@ -524,6 +567,7 @@ export async function importSelectedGmailAttachments(
     const parser = getParser(account.bankId)
     if (!parser) {
       results.push({
+        connectionId: item.connectionId,
         messageId: item.messageId,
         filename: item.filename,
         status: 'failed',
@@ -562,6 +606,7 @@ export async function importSelectedGmailAttachments(
 
       if (parsedTxns.length === 0) {
         results.push({
+          connectionId: item.connectionId,
           messageId: item.messageId,
           filename: item.filename,
           status: 'failed',
@@ -590,6 +635,7 @@ export async function importSelectedGmailAttachments(
       await db.update(gmailConnections).set({ lastSyncedAt: new Date() }).where(eq(gmailConnections.id, conn.id))
 
       results.push({
+        connectionId: item.connectionId,
         messageId: item.messageId,
         filename: item.filename,
         status: 'imported',
@@ -602,6 +648,7 @@ export async function importSelectedGmailAttachments(
     } catch (err: any) {
       if (err instanceof StatementPasswordError) {
         results.push({
+          connectionId: item.connectionId,
           messageId: item.messageId,
           filename: item.filename,
           status: 'locked',
@@ -610,6 +657,7 @@ export async function importSelectedGmailAttachments(
         })
       } else {
         results.push({
+          connectionId: item.connectionId,
           messageId: item.messageId,
           filename: item.filename,
           status: 'failed',

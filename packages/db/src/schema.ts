@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, integer, numeric, boolean, jsonb, pgEnum, date, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, uuid, integer, numeric, boolean, jsonb, pgEnum, date, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
@@ -126,7 +126,8 @@ export const ownerLinkInvites = pgTable('owner_link_invites', {
 
 export const gmailConnections = pgTable('gmail_connections', {
   id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  ownerId: uuid('owner_id').references(() => owners.id, { onDelete: 'set null' }),
   googleEmail: text('google_email').notNull(),
   accessToken: text('access_token').notNull(), // encrypted
   refreshToken: text('refresh_token').notNull(), // encrypted
@@ -137,7 +138,9 @@ export const gmailConnections = pgTable('gmail_connections', {
   lastSyncedAt: timestamp('last_synced_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
-})
+}, (table) => [
+  uniqueIndex('idx_gmail_connections_user_email').on(table.userId, table.googleEmail),
+])
 
 export const gmailProcessedMessages = pgTable('gmail_processed_messages', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -494,6 +497,7 @@ export const ownersRelations = relations(owners, ({ one, many }) => ({
 
 export const gmailConnectionsRelations = relations(gmailConnections, ({ one, many }) => ({
   user: one(users, { fields: [gmailConnections.userId], references: [users.id] }),
+  owner: one(owners, { fields: [gmailConnections.ownerId], references: [owners.id] }),
   processedMessages: many(gmailProcessedMessages),
 }))
 

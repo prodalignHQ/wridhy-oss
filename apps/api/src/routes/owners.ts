@@ -5,7 +5,7 @@ import { owners, ownerLinkInvites, transactionOwners, users, gmailConnections, h
 import { acceptInvite, removeMember, HouseholdError } from '@wridhy/db/household'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { eq, and, inArray, isNull } from 'drizzle-orm'
+import { eq, and, inArray, isNull, or } from 'drizzle-orm'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 
 export const ownersRoute = new Hono<{
@@ -45,6 +45,7 @@ function householdErrorResponse(c: any, err: unknown) {
 }
 
 ownersRoute.get('/', async (c) => {
+  const userId = c.get('userId')
   const householdId = c.get('householdId')
   const memberOwnerId = c.get('memberOwnerId')
 
@@ -57,9 +58,13 @@ ownersRoute.get('/', async (c) => {
   ])
   const memberByOwnerId = new Map(members.map((m) => [m.ownerId, m]))
 
-  const linkedUserIds = data.map((o) => o.linkedUserId).filter((id): id is string => Boolean(id))
+  const linkedUserIds = Array.from(
+    new Set(data.map((o) => o.linkedUserId).filter((id): id is string => Boolean(id)))
+  )
+  const ownerIds = data.map((o) => o.id)
   const linkedUsersMap = new Map<string, { id: string; name: string; email: string }>()
-  const gmailConnectedSet = new Set<string>()
+  const connsByUser = new Map<string, Array<{ googleEmail: string; ownerId: string | null }>>()
+  const connsByManagedOwner = new Map<string, string[]>()
 
   if (linkedUserIds.length > 0) {
     const linkedUsers = await db.query.users.findMany({
@@ -69,25 +74,61 @@ ownersRoute.get('/', async (c) => {
     for (const u of linkedUsers) {
       linkedUsersMap.set(u.id, u)
     }
+  }
 
-    const conns = await db.query.gmailConnections.findMany({
-      where: and(inArray(gmailConnections.userId, linkedUserIds), eq(gmailConnections.isEnabled, true)),
-      columns: { userId: true },
-    })
-    for (const conn of conns) {
-      gmailConnectedSet.add(conn.userId)
+  const connFilters = [eq(gmailConnections.userId, userId)]
+  if (linkedUserIds.length > 0) {
+    connFilters.push(inArray(gmailConnections.userId, linkedUserIds))
+  }
+  if (ownerIds.length > 0) {
+    connFilters.push(inArray(gmailConnections.ownerId, ownerIds))
+  }
+
+  const conns = await db.query.gmailConnections.findMany({
+    where: and(or(...connFilters), eq(gmailConnections.isEnabled, true)),
+    columns: { userId: true, ownerId: true, googleEmail: true },
+  })
+  for (const conn of conns) {
+    const userList = connsByUser.get(conn.userId) ?? []
+    userList.push({ googleEmail: conn.googleEmail, ownerId: conn.ownerId })
+    connsByUser.set(conn.userId, userList)
+    if (conn.userId === userId && conn.ownerId) {
+      const ownerList = connsByManagedOwner.get(conn.ownerId) ?? []
+      ownerList.push(conn.googleEmail)
+      connsByManagedOwner.set(conn.ownerId, ownerList)
     }
   }
 
-  const enriched = data.map((o) => ({
-    ...o,
-    isCurrentUser: o.id === memberOwnerId,
-    /** Has their own login in this household */
-    isMember: memberByOwnerId.has(o.id),
-    role: memberByOwnerId.get(o.id)?.role ?? null,
-    linkedUser: o.linkedUserId ? (linkedUsersMap.get(o.linkedUserId) ?? null) : null,
-    hasGmailConnected: o.linkedUserId ? gmailConnectedSet.has(o.linkedUserId) : false,
-  }))
+  const enriched = data.map((o) => {
+    const isCurrentUser = o.id === memberOwnerId
+    let gmailEmails: string[] = []
+    let hasGmailConnected = false
+
+    if (isCurrentUser) {
+      gmailEmails = (connsByUser.get(userId) ?? [])
+        .filter((c) => !c.ownerId || c.ownerId === memberOwnerId)
+        .map((c) => c.googleEmail)
+      hasGmailConnected = gmailEmails.length > 0
+    } else if (o.linkedUserId) {
+      const userConns = connsByUser.get(o.linkedUserId) ?? []
+      hasGmailConnected = userConns.length > 0
+      gmailEmails = o.gmailSyncShared ? userConns.map((c) => c.googleEmail) : []
+    } else {
+      gmailEmails = connsByManagedOwner.get(o.id) ?? []
+      hasGmailConnected = gmailEmails.length > 0
+    }
+
+    return {
+      ...o,
+      isCurrentUser,
+      /** Has their own login in this household */
+      isMember: memberByOwnerId.has(o.id),
+      role: memberByOwnerId.get(o.id)?.role ?? null,
+      linkedUser: o.linkedUserId ? (linkedUsersMap.get(o.linkedUserId) ?? null) : null,
+      hasGmailConnected,
+      gmailEmails,
+    }
+  })
 
   return c.json({ success: true, data: enriched })
 })

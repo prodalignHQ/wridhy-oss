@@ -51,6 +51,7 @@ interface ScanCandidate {
 }
 
 interface ImportResultItem {
+  connectionId?: string
   messageId: string
   filename: string
   status: 'imported' | 'locked' | 'failed'
@@ -91,6 +92,7 @@ export function GmailSyncModal({
   const [importing, setImporting] = useState(false)
   const [hasScanned, setHasScanned] = useState(false)
   const [candidates, setCandidates] = useState<ScanCandidate[]>([])
+  const [scannedEmails, setScannedEmails] = useState<string[]>([])
   const [needsReconnectEmails, setNeedsReconnectEmails] = useState<string[]>([])
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
   const [accountByKey, setAccountByKey] = useState<Record<string, string>>({})
@@ -110,6 +112,7 @@ export function GmailSyncModal({
       const data = await apiClient.fetch<{
         candidates: ScanCandidate[]
         sourcesScanned: number
+        scannedEmails?: string[]
         needsReconnectEmails?: string[]
       }>('/v1/gmail/scan', {
         method: 'POST',
@@ -119,6 +122,7 @@ export function GmailSyncModal({
         }),
       })
       setCandidates(data.candidates)
+      setScannedEmails(data.scannedEmails ?? [])
       setNeedsReconnectEmails(data.needsReconnectEmails ?? [])
       setHasScanned(true)
 
@@ -134,9 +138,9 @@ export function GmailSyncModal({
       setSelectedKeys(nextSelected)
       setAccountByKey(nextAccounts)
 
-      if (data.sourcesScanned === 0) {
+      if (data.sourcesScanned === 0 && (data.needsReconnectEmails?.length ?? 0) === 0) {
         toast.info('No Gmail accounts connected. Connect Gmail in Profile → Connectors first.')
-      } else if (data.candidates.length === 0) {
+      } else if (data.sourcesScanned > 0 && data.candidates.length === 0) {
         toast.info(`No "Statement" emails with PDF attachments found for ${targetMonth}.`)
       }
     } catch (err: any) {
@@ -207,7 +211,12 @@ export function GmailSyncModal({
       let importedCount = 0
       let lockedCount = 0
       for (const r of data.results) {
-        const match = candidates.find((c) => c.messageId === r.messageId && c.filename === r.filename)
+        const match = candidates.find(
+          (c) =>
+            (!r.connectionId || c.connectionId === r.connectionId) &&
+            c.messageId === r.messageId &&
+            c.filename === r.filename
+        )
         if (match) {
           nextResults[itemKey(match)] = r
         }
@@ -279,6 +288,16 @@ export function GmailSyncModal({
         </div>
 
         {/* Step 2: Candidate Emails */}
+        {hasScanned && scannedEmails.length > 0 && (
+          <div className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+            <span>Scanned {scannedEmails.length === 1 ? 'inbox' : `${scannedEmails.length} inboxes`}:</span>
+            {scannedEmails.map((email) => (
+              <Badge key={email} variant="outline" className="text-2xs bg-muted/40">
+                {email}
+              </Badge>
+            ))}
+          </div>
+        )}
         {needsReconnectEmails.length > 0 && (
           <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />

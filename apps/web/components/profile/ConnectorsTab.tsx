@@ -1,12 +1,32 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Mail, RefreshCw, Unplug, Link2, AlertCircle, Users, Loader2 } from 'lucide-react'
+import { Mail, RefreshCw, Unplug, Link2, AlertCircle, Users, Loader2, Plus, Pause, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+
+interface SelfGmailConnection {
+  id: string
+  googleEmail: string
+  ownerId: string | null
+  ownerName: string | null
+  isEnabled: boolean
+  needsReconnect: boolean
+  lastSyncedAt: string | null
+}
+
+interface HouseholdSourceConnection {
+  id: string
+  googleEmail: string
+  isEnabled: boolean
+  needsReconnect: boolean
+  lastSyncedAt: string | null
+  managedByCurrentUser?: boolean
+}
 
 interface HouseholdSource {
   ownerId: string
@@ -14,6 +34,7 @@ interface HouseholdSource {
   isCurrentUser: boolean
   isLinked: boolean
   gmailSyncShared: boolean
+  connections: HouseholdSourceConnection[]
   googleEmail: string | null
   hasGmailConnected: boolean
   needsReconnect?: boolean
@@ -26,11 +47,15 @@ interface SharedHousehold {
   householdOwnerName: string
   householdOwnerEmail: string
   gmailSyncShared: boolean
+  connectedEmails?: string[]
 }
 
 interface GmailStatusData {
   oauthConfigured: boolean
+  isLocalMode?: boolean
+  selfConnections: SelfGmailConnection[]
   selfConnection: {
+    id: string
     googleEmail: string
     isEnabled: boolean
     needsReconnect?: boolean
@@ -40,9 +65,12 @@ interface GmailStatusData {
   sharedHouseholds: SharedHousehold[]
 }
 
+const UNASSIGNED_OWNER = '__unassigned__'
+
 export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: () => void }) {
   const [status, setStatus] = useState<GmailStatusData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   const loadStatus = async () => {
     try {
@@ -59,22 +87,62 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
     loadStatus()
   }, [])
 
-  const handleConnect = async () => {
+  const handleConnect = async (opts?: { connectionId?: string; ownerId?: string }) => {
     try {
-      const data = await apiClient.fetch<{ url: string }>('/v1/gmail/connect')
+      const params = new URLSearchParams()
+      if (opts?.connectionId) params.set('connectionId', opts.connectionId)
+      if (opts?.ownerId) params.set('ownerId', opts.ownerId)
+      const qs = params.toString()
+      const data = await apiClient.fetch<{ url: string }>(`/v1/gmail/connect${qs ? `?${qs}` : ''}`)
       window.location.href = data.url
     } catch (err: any) {
       toast.error(err?.message || 'Failed to initiate Gmail connection')
     }
   }
 
-  const handleDisconnect = async () => {
+  const handleDisconnect = async (connectionId: string, email: string) => {
+    setBusyId(connectionId)
     try {
-      await apiClient.fetch('/v1/gmail/disconnect', { method: 'DELETE' })
-      toast.success('Gmail disconnected')
-      loadStatus()
-    } catch {
-      toast.error('Failed to disconnect Gmail')
+      await apiClient.fetch(`/v1/gmail/connections/${connectionId}`, { method: 'DELETE' })
+      toast.success(`Disconnected ${email}`)
+      await loadStatus()
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to disconnect Gmail')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleToggleEnabled = async (conn: SelfGmailConnection) => {
+    setBusyId(conn.id)
+    try {
+      await apiClient.fetch(`/v1/gmail/connections/${conn.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isEnabled: !conn.isEnabled }),
+      })
+      toast.success(!conn.isEnabled ? `Resumed sync for ${conn.googleEmail}` : `Paused sync for ${conn.googleEmail}`)
+      await loadStatus()
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update Gmail connection')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleAssignOwner = async (connectionId: string, value: string | null) => {
+    const nextOwnerId = !value || value === UNASSIGNED_OWNER ? null : value
+    setBusyId(connectionId)
+    try {
+      await apiClient.fetch(`/v1/gmail/connections/${connectionId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ ownerId: nextOwnerId }),
+      })
+      toast.success('Updated Gmail member assignment')
+      await loadStatus()
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to assign Gmail connection')
+    } finally {
+      setBusyId(null)
     }
   }
 
@@ -85,7 +153,7 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
         body: JSON.stringify({ gmailSyncShared: nextValue }),
       })
       toast.success(nextValue ? 'Household Gmail sync enabled' : 'Household Gmail sync paused')
-      loadStatus()
+      await loadStatus()
     } catch (err: any) {
       toast.error(err?.message || 'Failed to update sharing preference')
     }
@@ -100,12 +168,18 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
     )
   }
 
+  const selfConnections = status?.selfConnections ?? []
+  const activeCount = selfConnections.filter((c) => c.isEnabled && !c.needsReconnect).length
+  const reconnectCount = selfConnections.filter((c) => c.needsReconnect).length
+  const assignableOwners = (status?.householdSources ?? []).filter((s) => s.isCurrentUser || !s.isLinked)
+  const showOwnerAssignment = assignableOwners.length > 1
+
   return (
     <div className="space-y-5">
       <div>
         <h2 className="font-bold text-xl text-foreground">Connectors</h2>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Connect external accounts to automatically fetch bank &amp; credit card statements.
+          Connect one or more Gmail accounts to automatically fetch bank &amp; credit card statements.
         </p>
       </div>
 
@@ -129,40 +203,142 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
               <Mail className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-semibold text-sm text-foreground">Gmail Statement Sync</h3>
                 <Badge variant="outline" className="text-2xs">Read-only</Badge>
+                {selfConnections.length > 0 && (
+                  <Badge
+                    variant="outline"
+                    className={
+                      reconnectCount > 0 && activeCount === 0
+                        ? 'text-2xs text-amber-600 dark:text-amber-400 border-amber-500/40 bg-amber-500/10'
+                        : 'text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                    }
+                  >
+                    {selfConnections.length} {selfConnections.length === 1 ? 'account' : 'accounts'} linked
+                  </Badge>
+                )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {status?.selfConnection
-                  ? status.selfConnection.needsReconnect
-                    ? `Authorization expired for ${status.selfConnection.googleEmail}. Please reconnect.`
-                    : `Connected as ${status.selfConnection.googleEmail}`
-                  : 'Optional. Connect Gmail to auto-fetch PDF statements.'}
+                {selfConnections.length === 0
+                  ? 'Optional. Connect personal or family Gmail accounts to auto-fetch PDF statements.'
+                  : `${activeCount} active of ${selfConnections.length} connected ${selfConnections.length === 1 ? 'inbox' : 'inboxes'}. You can link additional Gmail accounts anytime.`}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {status?.selfConnection?.needsReconnect && (
-              <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white">
-                <RefreshCw className="h-3.5 w-3.5" />
-                Reconnect
-              </Button>
-            )}
-            {status?.selfConnection ? (
-              <Button variant="outline" size="sm" onClick={handleDisconnect} className="gap-1.5 text-rose-500 hover:text-rose-600">
-                <Unplug className="h-3.5 w-3.5" />
-                Disconnect
-              </Button>
-            ) : (
-              <Button size="sm" onClick={handleConnect} disabled={!status?.oauthConfigured} className="gap-1.5">
-                <Mail className="h-3.5 w-3.5" />
-                Connect Gmail
-              </Button>
-            )}
-          </div>
+          <Button
+            size="sm"
+            onClick={() => handleConnect()}
+            disabled={!status?.oauthConfigured}
+            className="gap-1.5 shrink-0"
+          >
+            {selfConnections.length > 0 ? <Plus className="h-3.5 w-3.5" /> : <Mail className="h-3.5 w-3.5" />}
+            {selfConnections.length > 0 ? 'Add Gmail Account' : 'Connect Gmail'}
+          </Button>
         </div>
+
+        {selfConnections.length > 0 && (
+          <div className="divide-y divide-border border-t border-border pt-1">
+            {selfConnections.map((conn) => {
+              const isBusy = busyId === conn.id
+              return (
+                <div key={conn.id} className="py-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-medium text-sm text-foreground truncate">{conn.googleEmail}</span>
+                      {conn.needsReconnect ? (
+                        <Badge variant="outline" className="text-2xs text-amber-600 dark:text-amber-400 border-amber-500/40 bg-amber-500/10">
+                          Needs Reconnect
+                        </Badge>
+                      ) : conn.isEnabled ? (
+                        <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                          Active
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-2xs text-muted-foreground">
+                          Paused
+                        </Badge>
+                      )}
+                      {conn.ownerName && (
+                        <Badge variant="outline" className="text-2xs bg-primary/10 text-primary border-primary/30">
+                          {conn.ownerName}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {conn.needsReconnect
+                        ? 'Authorization expired or was revoked. Reconnect to resume scanning.'
+                        : !conn.isEnabled
+                          ? 'Paused — excluded from statement scans.'
+                          : conn.lastSyncedAt
+                            ? `Last synced: ${new Date(conn.lastSyncedAt).toLocaleDateString()}`
+                            : 'Ready to scan for statement PDFs'}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    {showOwnerAssignment && (
+                      <Select
+                        value={conn.ownerId ?? UNASSIGNED_OWNER}
+                        onValueChange={(val) => handleAssignOwner(conn.id, val)}
+                        disabled={isBusy}
+                      >
+                        <SelectTrigger className="h-8 text-xs bg-background border-border w-[150px]" aria-label={`Assign ${conn.googleEmail} to household member`}>
+                          <SelectValue placeholder="For member..." />
+                        </SelectTrigger>
+                        <SelectContent className="bg-card border-border">
+                          <SelectItem value={UNASSIGNED_OWNER} className="text-xs">
+                            Personal / Shared
+                          </SelectItem>
+                          {assignableOwners.map((owner) => (
+                            <SelectItem key={owner.ownerId} value={owner.ownerId} className="text-xs">
+                              {owner.name}{owner.isCurrentUser ? ' (You)' : ''}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+
+                    {conn.needsReconnect ? (
+                      <Button
+                        size="sm"
+                        onClick={() => handleConnect({ connectionId: conn.id })}
+                        disabled={!status?.oauthConfigured || isBusy}
+                        className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Reconnect
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleToggleEnabled(conn)}
+                        disabled={isBusy}
+                        className="gap-1.5"
+                      >
+                        {conn.isEnabled ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        {conn.isEnabled ? 'Pause' : 'Enable'}
+                      </Button>
+                    )}
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDisconnect(conn.id, conn.googleEmail)}
+                      disabled={isBusy}
+                      className="gap-1.5 text-rose-500 hover:text-rose-600"
+                    >
+                      <Unplug className="h-3.5 w-3.5" />
+                      Disconnect
+                    </Button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </Card>
 
       {/* Household Gmail Sources */}
@@ -174,7 +350,9 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
               Household Gmail Sources
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Linked household members can opt in to share statement PDFs.
+              {status?.isLocalMode
+                ? 'Assign connected Gmail accounts to family profiles or connect another inbox for them directly.'
+                : 'Linked household members can opt in to share their Gmail inboxes, or you can connect an inbox for unlinked members.'}
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={onSwitchToHousehold} className="gap-1.5 text-xs shrink-0">
@@ -184,47 +362,106 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
         </div>
 
         <div className="divide-y divide-border">
-          {status?.householdSources.map((src) => (
-            <div key={src.ownerId} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium text-sm text-foreground">{src.name}</span>
-                  {src.isCurrentUser ? (
-                    <Badge variant="outline" className="text-2xs">You</Badge>
-                  ) : src.isLinked ? (
-                    <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
-                      Linked Profile
-                    </Badge>
+          {status?.householdSources.map((src) => {
+            const visibleConns = src.connections ?? []
+            const canConnectForMember = !src.isCurrentUser && !src.isLinked
+            return (
+              <div key={src.ownerId} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium text-sm text-foreground">{src.name}</span>
+                    {src.isCurrentUser ? (
+                      <Badge variant="outline" className="text-2xs">You</Badge>
+                    ) : src.isLinked ? (
+                      <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                        Linked Profile
+                      </Badge>
+                    ) : visibleConns.length > 0 ? (
+                      <Badge variant="outline" className="text-2xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                        Gmail Linked
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-2xs text-amber-600 dark:text-amber-400 border-amber-500/30">
+                        {status?.isLocalMode ? 'Family Profile' : 'Unlinked'}
+                      </Badge>
+                    )}
+                    {visibleConns.length > 1 && (
+                      <Badge variant="outline" className="text-2xs">
+                        {visibleConns.length} accounts
+                      </Badge>
+                    )}
+                    {src.needsReconnect && (
+                      <Badge variant="outline" className="text-2xs text-amber-600 dark:text-amber-400 border-amber-500/40 bg-amber-500/10">
+                        Needs Reconnect
+                      </Badge>
+                    )}
+                  </div>
+
+                  {visibleConns.length > 0 ? (
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {visibleConns.map((c) => (
+                          <Badge
+                            key={c.id}
+                            variant="outline"
+                            className={
+                              c.needsReconnect
+                                ? 'text-2xs border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                : !c.isEnabled
+                                  ? 'text-2xs text-muted-foreground'
+                                  : 'text-2xs bg-muted/50 text-foreground'
+                            }
+                          >
+                            {c.googleEmail}
+                            {c.needsReconnect ? ' (Reconnect)' : !c.isEnabled ? ' (Paused)' : ''}
+                          </Badge>
+                        ))}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {src.isCurrentUser
+                          ? `Syncing ${visibleConns.length} ${visibleConns.length === 1 ? 'account' : 'accounts'}`
+                          : src.isLinked
+                            ? `Sharing ${visibleConns.length} ${visibleConns.length === 1 ? 'inbox' : 'inboxes'}`
+                            : 'Managed via your connected Gmail accounts'}
+                      </p>
+                    </div>
                   ) : (
-                    <Badge variant="outline" className="text-2xs text-amber-600 dark:text-amber-400 border-amber-500/30">
-                      Unlinked
-                    </Badge>
-                  )}
-                  {src.needsReconnect && (
-                    <Badge variant="outline" className="text-2xs text-amber-600 dark:text-amber-400 border-amber-500/40 bg-amber-500/10">
-                      Needs Reconnect
-                    </Badge>
+                    <p className="text-xs text-muted-foreground">
+                      {src.isCurrentUser
+                        ? 'Gmail not connected'
+                        : !src.isLinked
+                          ? status?.isLocalMode
+                            ? 'No Gmail linked yet. Connect a Gmail account for this family member.'
+                            : 'No Gmail linked yet. Connect one for them directly, or link their profile in Household.'
+                          : !src.gmailSyncShared
+                            ? 'Linked, but household Gmail sharing is not opted in.'
+                            : 'Opted in, waiting for them to connect their Gmail.'}
+                    </p>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {src.isCurrentUser
-                    ? (src.hasGmailConnected ? `Syncing ${src.googleEmail}` : 'Gmail not connected')
-                    : !src.isLinked
-                      ? 'Link this member in Household to enable Gmail sync.'
-                      : !src.gmailSyncShared
-                        ? 'Linked, but household Gmail sharing is not opted in.'
-                        : src.hasGmailConnected
-                          ? `Sharing statements from ${src.googleEmail}`
-                          : 'Opted in, waiting for them to connect their Gmail.'}
-                </p>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {src.lastSyncedAt && (
+                    <span className="text-2xs text-muted-foreground">
+                      Last synced: {new Date(src.lastSyncedAt).toLocaleDateString()}
+                    </span>
+                  )}
+                  {canConnectForMember && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleConnect({ ownerId: src.ownerId })}
+                      disabled={!status?.oauthConfigured}
+                      className="gap-1.5 text-xs"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      {visibleConns.length > 0 ? 'Add Gmail' : 'Connect Gmail'}
+                    </Button>
+                  )}
+                </div>
               </div>
-              {src.lastSyncedAt && (
-                <span className="text-2xs text-muted-foreground shrink-0">
-                  Last synced: {new Date(src.lastSyncedAt).toLocaleDateString()}
-                </span>
-              )}
-            </div>
-          ))}
+            )
+          })}
         </div>
       </Card>
 
@@ -239,7 +476,12 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
                   <p className="text-sm font-medium text-foreground">
                     Household with {sh.householdOwnerName} <span className="text-muted-foreground">({sh.memberName})</span>
                   </p>
-                  <p className="text-xs text-muted-foreground">{sh.householdOwnerEmail}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {sh.householdOwnerEmail}
+                    {sh.connectedEmails && sh.connectedEmails.length > 0
+                      ? ` · Sharing: ${sh.connectedEmails.join(', ')}`
+                      : ''}
+                  </p>
                 </div>
                 <Button
                   size="sm"

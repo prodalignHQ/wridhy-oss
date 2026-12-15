@@ -3,6 +3,8 @@ import { HOUSEHOLD_TABLES } from './household-tables.js'
 export type SqliteDatabaseLike = {
   run?: (sql: string) => any
   exec?: (sql: string) => any
+  prepare?: (sql: string) => { get: (...args: any[]) => any }
+  query?: (sql: string) => { get: (...args: any[]) => any }
 }
 
 export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
@@ -12,6 +14,15 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
     } else if (typeof sqlite.run === 'function') {
       sqlite.run(sql)
     }
+  }
+  const getOne = (sql: string): Record<string, any> | null | undefined => {
+    if (typeof sqlite.prepare === 'function') {
+      return sqlite.prepare(sql).get()
+    }
+    if (typeof sqlite.query === 'function') {
+      return sqlite.query(sql).get()
+    }
+    return null
   }
 
   execute(`PRAGMA journal_mode = WAL;`)
@@ -106,7 +117,8 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
 
     CREATE TABLE IF NOT EXISTS gmail_connections (
       id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      owner_id TEXT REFERENCES owners(id) ON DELETE SET NULL,
       google_email TEXT NOT NULL,
       access_token TEXT NOT NULL,
       refresh_token TEXT NOT NULL,
@@ -398,6 +410,57 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('financial_accounts', 'account_number', 'TEXT')
   ensureColumn('financial_accounts', 'pdf_password', 'TEXT')
   ensureColumn('gmail_connections', 'needs_reconnect', 'INTEGER NOT NULL DEFAULT 0')
+  ensureColumn('gmail_connections', 'owner_id', 'TEXT REFERENCES owners(id) ON DELETE SET NULL')
+
+  // Migrate legacy single-connection gmail_connections (user_id UNIQUE) to allow multiple Gmail accounts per user
+  const gmailTableMeta = getOne(
+    `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'gmail_connections'`
+  )
+  const gmailTableSql = typeof gmailTableMeta?.['sql'] === 'string' ? gmailTableMeta['sql'] : ''
+  if (/user_id\s+TEXT\s+NOT\s+NULL\s+UNIQUE/i.test(gmailTableSql)) {
+    execute(`PRAGMA foreign_keys = OFF;`)
+    try {
+      execute(`
+        BEGIN IMMEDIATE;
+        CREATE TABLE gmail_connections_new (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          owner_id TEXT REFERENCES owners(id) ON DELETE SET NULL,
+          google_email TEXT NOT NULL,
+          access_token TEXT NOT NULL,
+          refresh_token TEXT NOT NULL,
+          token_expires_at INTEGER NOT NULL,
+          scope TEXT NOT NULL,
+          is_enabled INTEGER NOT NULL DEFAULT 1,
+          needs_reconnect INTEGER NOT NULL DEFAULT 0,
+          last_synced_at INTEGER,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+        INSERT INTO gmail_connections_new (
+          id, user_id, owner_id, google_email, access_token, refresh_token,
+          token_expires_at, scope, is_enabled, needs_reconnect, last_synced_at, created_at, updated_at
+        )
+        SELECT
+          id, user_id, owner_id, google_email, access_token, refresh_token,
+          token_expires_at, scope, is_enabled, COALESCE(needs_reconnect, 0), last_synced_at, created_at, updated_at
+        FROM gmail_connections;
+        DROP TABLE gmail_connections;
+        ALTER TABLE gmail_connections_new RENAME TO gmail_connections;
+        COMMIT;
+      `)
+    } catch (err) {
+      try {
+        execute(`ROLLBACK;`)
+      } catch {
+        // Ignore rollback failure
+      }
+      throw err
+    } finally {
+      execute(`PRAGMA foreign_keys = ON;`)
+    }
+  }
+  execute(`CREATE UNIQUE INDEX IF NOT EXISTS idx_gmail_connections_user_email ON gmail_connections(user_id, google_email);`)
   ensureColumn('statements', 'skipped_transactions', 'TEXT')
   ensureColumn('statements', 'source', 'TEXT')
   ensureColumn('statements', 'file_name', 'TEXT')
