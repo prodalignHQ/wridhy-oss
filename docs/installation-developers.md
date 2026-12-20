@@ -10,6 +10,7 @@ Ensure the following tools are installed on your machine:
 
 - **Node.js**: `v20.x` or later (tested on Node v22+)
 - **pnpm**: `v9.x` or later (`npm install -g pnpm`)
+- **node-gyp**:  `v13.2.0` or later (` npm install -g node-gyp`) (on Linux distros this may not come pre-installed with npm)
 - **Bun**: `v1.2.x` or later (required for compiling the zero-dependency standalone binary)
 - **Docker & Docker Compose**: (Optional, only needed if developing with PostgreSQL)
 
