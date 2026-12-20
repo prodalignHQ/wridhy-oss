@@ -80,6 +80,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       created_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      enrichment_providers TEXT NOT NULL DEFAULT '[]',
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     );
@@ -229,6 +230,27 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       dedup_hash TEXT NOT NULL UNIQUE,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS transaction_enrichments (
+      id TEXT PRIMARY KEY,
+      household_id TEXT REFERENCES households(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      transaction_id TEXT REFERENCES transactions(id) ON DELETE SET NULL,
+      provider TEXT NOT NULL,
+      category TEXT NOT NULL,
+      external_order_id TEXT NOT NULL,
+      vendor_name TEXT,
+      vendor_address TEXT,
+      ordered_at INTEGER NOT NULL,
+      total_amount TEXT NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'INR',
+      payment_method TEXT,
+      items TEXT NOT NULL DEFAULT '[]',
+      charges TEXT NOT NULL DEFAULT '[]',
+      match_confidence TEXT,
+      gmail_message_id TEXT,
+      created_at INTEGER NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS transaction_owners (
@@ -389,6 +411,8 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
     CREATE INDEX IF NOT EXISTS idx_salary_sources_userId ON salary_sources(user_id);
     CREATE INDEX IF NOT EXISTS idx_salary_revisions_sourceId ON salary_revisions(salary_source_id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_gmail_processed_conn_msg ON gmail_processed_messages(gmail_connection_id, message_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_txn_enrichments_order ON transaction_enrichments(household_id, provider, external_order_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_txn_enrichments_txn ON transaction_enrichments(transaction_id);
   `)
 
   // Safe additive column migrations for existing SQLite databases
@@ -465,6 +489,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('statements', 'source', 'TEXT')
   ensureColumn('statements', 'file_name', 'TEXT')
   ensureColumn('invoice_items', 'paid_by', 'TEXT')
+  ensureColumn('households', 'enrichment_providers', "TEXT NOT NULL DEFAULT '[]'")
 
   for (const table of HOUSEHOLD_TABLES) {
     ensureColumn(table, 'household_id', 'TEXT REFERENCES households(id) ON DELETE CASCADE')

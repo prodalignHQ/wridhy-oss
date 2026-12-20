@@ -15,6 +15,7 @@
     "@hono/node-server": "^1.13.7",
     "@hono/zod-validator": "^0.7.6",
     "@wridhy/db": "workspace:*",
+    "@wridhy/enrichers": "workspace:*",
     "@wridhy/parsers": "workspace:*",
     "@wridhy/rules-engine": "workspace:*",
     "@wridhy/types": "workspace:*",

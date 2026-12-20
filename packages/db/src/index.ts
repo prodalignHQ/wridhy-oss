@@ -96,6 +96,7 @@ export const merchants = (isSqlite ? sqliteSchema.merchants : pgSchema.merchants
 export const categorizationRules = (isSqlite ? sqliteSchema.categorizationRules : pgSchema.categorizationRules) as typeof pgSchema.categorizationRules
 export const statements = (isSqlite ? sqliteSchema.statements : pgSchema.statements) as typeof pgSchema.statements
 export const transactions = (isSqlite ? sqliteSchema.transactions : pgSchema.transactions) as typeof pgSchema.transactions
+export const transactionEnrichments = (isSqlite ? sqliteSchema.transactionEnrichments : pgSchema.transactionEnrichments) as typeof pgSchema.transactionEnrichments
 export const transactionOwners = (isSqlite ? sqliteSchema.transactionOwners : pgSchema.transactionOwners) as typeof pgSchema.transactionOwners
 export const invoices = (isSqlite ? sqliteSchema.invoices : pgSchema.invoices) as typeof pgSchema.invoices
 export const invoiceStatements = (isSqlite ? sqliteSchema.invoiceStatements : pgSchema.invoiceStatements) as typeof pgSchema.invoiceStatements

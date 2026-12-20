@@ -13,6 +13,7 @@ import {
   isGoogleOAuthConfigured,
   scanHouseholdGmailForMonth,
 } from '../services/gmail.service.js'
+import { enrichAfterImport } from '../services/enrichment.service.js'
 
 export const gmailRoute = new Hono<{
   Variables: AuthVariables
@@ -400,5 +401,8 @@ gmailRoute.post('/import', zValidator('json', importSchema), async (c) => {
   const householdId = c.get('householdId')
   const { items } = c.req.valid('json')
   const results = await importSelectedGmailAttachments({ userId, householdId }, items)
-  return c.json({ success: true, data: { results } })
+  // One enrichment run covers everything this batch imported
+  const ranges = results.flatMap((r) => (r.status === 'imported' && r.importedCount && r.dateRange ? [r.dateRange] : []))
+  const enrichment = await enrichAfterImport({ userId, householdId, ranges })
+  return c.json({ success: true, data: { results, enrichment } })
 })

@@ -34,6 +34,22 @@ export interface FinancialAccount {
   bankName: string
 }
 
+export interface TransactionEnrichment {
+  id: string
+  provider: string
+  category: string
+  externalOrderId: string
+  vendorName: string | null
+  vendorAddress: string | null
+  orderedAt: string
+  totalAmount: string
+  currency: string
+  paymentMethod: string | null
+  items: Array<{ name: string; quantity: number; amount: number | null }>
+  charges: Array<{ label: string; amount: number; kind: 'fee' | 'tax' | 'discount' | 'other' }>
+  matchConfidence: 'high' | 'low' | null
+}
+
 export interface Transaction {
   id: string
   userId: string
@@ -53,6 +69,7 @@ export interface Transaction {
   category: Category | null
   account?: FinancialAccount | null
   transactionOwners: TransactionOwner[]
+  enrichment?: TransactionEnrichment | null
 }
 
 export interface TransactionFilters {

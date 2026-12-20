@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { EnrichmentProviderList } from '@/components/enrichment/EnrichmentProviderList'
+import { useEnrichmentProviders } from '@/components/enrichment/useEnrichmentProviders'
 
 interface SelfGmailConnection {
   id: string
@@ -71,6 +73,7 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
   const [status, setStatus] = useState<GmailStatusData | null>(null)
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const orderProviders = useEnrichmentProviders()
 
   const loadStatus = async () => {
     try {
@@ -463,6 +466,23 @@ export function ConnectorsTab({ onSwitchToHousehold }: { onSwitchToHousehold: ()
             )
           })}
         </div>
+      </Card>
+
+      {/* Order details from vendor emails */}
+      <Card className="p-4 bg-card border-border space-y-2">
+        <div>
+          <h3 className="font-semibold text-foreground text-sm">Order Details</h3>
+          <p className="text-xs text-muted-foreground">
+            Opt in to read order emails from these vendors in your connected Gmail accounts. Nothing else in your inbox
+            is searched, and only the parsed order is saved.
+          </p>
+        </div>
+        <EnrichmentProviderList
+          providers={orderProviders.providers}
+          loading={orderProviders.loading}
+          savingId={orderProviders.savingId}
+          onToggle={orderProviders.setEnabled}
+        />
       </Card>
 
       {/* Households you are sharing with */}

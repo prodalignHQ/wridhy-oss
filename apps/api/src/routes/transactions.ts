@@ -13,6 +13,7 @@ import { eq, and, or, ilike, like, gte, lte, inArray, notInArray, desc, asc, sql
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { splitEqually } from '../lib/split.js'
 import { findCategory, CATEGORY_NOT_FOUND } from '../lib/categories.js'
+import { enrichmentColumns } from '../lib/enrichment-columns.js'
 
 export const transactionsRoute = new Hono<{
   Variables: AuthVariables
@@ -28,6 +29,8 @@ const rowRelations = {
       owner: { columns: { id: true, name: true, color: true, isDefault: true } },
     },
   },
+  // Order details from the vendor's email, when the household fetched them
+  enrichment: { columns: enrichmentColumns },
 } as const
 
 transactionsRoute.use('*', authMiddleware)

@@ -46,6 +46,7 @@ import { CategoryBadge } from '@/components/ui/custom/CategoryBadge'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { OwnerPicker } from '@/components/transactions/owner-picker'
 import { CategoryPicker } from '@/components/transactions/category-picker'
+import { OrderDetailsPopover } from '@/components/transactions/order-details-popover'
 import { useRulePrompt } from '@/components/rules/use-rule-prompt'
 import { InvoicePaperAnalysis } from '@/components/invoices/InvoicePaperAnalysis'
 import { InvoiceExportMenu } from '@/components/invoices/InvoiceExportMenu'
@@ -1031,11 +1032,17 @@ export function InvoiceDetailView({
                       )}
                       <td className="px-4 py-3.5 align-middle">
                         <div className="max-w-xs">
-                          <p className="truncate font-medium text-foreground">
-                            {transaction.description}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate font-medium text-foreground">
+                              {transaction.description}
+                            </p>
+                            {transaction.enrichment && (
+                              <OrderDetailsPopover enrichment={transaction.enrichment} />
+                            )}
+                          </div>
                           <p className="mt-0.5 text-xs text-muted-foreground">
                             {formatLongDate(transaction.date)}
+                            {transaction.enrichment?.vendorName ? ` · ${transaction.enrichment.vendorName}` : ''}
                           </p>
                         </div>
                       </td>

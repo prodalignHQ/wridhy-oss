@@ -5,6 +5,7 @@ import {
   invoiceStatements,
   invoices,
   statements,
+  transactionEnrichments,
   transactionOwners,
   transactions,
 } from '@wridhy/db'
@@ -13,6 +14,7 @@ import { zValidator } from '@hono/zod-validator'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { getAccountPayers } from '../lib/household-accounts.js'
+import { enrichmentColumns } from '../lib/enrichment-columns.js'
 import { buildSettlement, type SettlementTransaction } from '../lib/settlement.js'
 
 type InvoiceOwnerSnapshot = {
@@ -35,6 +37,8 @@ type InvoiceTransactionPayload = {
   category: { id: string | null; name: string; color: string | null; type?: string | null } | null
   owners: InvoiceOwnerSnapshot[]
   paidBy: { ownerId: string | null; name: string; color: string | null } | null
+  /** Order details from the vendor's email, when fetched */
+  enrichment?: unknown
 }
 
 type InvoiceWithStatements = NonNullable<Awaited<ReturnType<typeof loadInvoice>>>
@@ -446,6 +450,7 @@ async function loadLiveTransactions(householdId: string, statementIds: string[])
           },
         },
       },
+      enrichment: { columns: enrichmentColumns },
     },
   })
 
@@ -474,6 +479,7 @@ async function loadLiveTransactions(householdId: string, statementIds: string[])
       percentage: amountString(item.percentage),
     })),
     paidBy: payers.get(row.accountId) ?? null,
+    enrichment: row.enrichment ?? null,
   }))
 }
 
@@ -960,6 +966,19 @@ invoicesRoute.get('/:id', async (c) => {
     orderBy: [asc(invoiceItems.date), asc(invoiceItems.createdAt), asc(invoiceItems.id)],
   })
 
+  // The snapshot keeps the bill as it was; order details are looked up live by transaction
+  const linkedIds = items.map((item) => item.transactionId).filter((id): id is string => Boolean(id))
+  const enrichmentRows = linkedIds.length
+    ? await db.query.transactionEnrichments.findMany({
+        where: and(
+          eq(transactionEnrichments.householdId, householdId),
+          inArray(transactionEnrichments.transactionId, linkedIds)
+        ),
+        columns: { ...enrichmentColumns, transactionId: true },
+      })
+    : []
+  const enrichmentByTransaction = new Map(enrichmentRows.map((row) => [row.transactionId, row]))
+
   const snapshotTransactions: InvoiceTransactionPayload[] = items.map((item) => ({
     id: item.id,
     statementId: item.statementId,
@@ -980,6 +999,7 @@ invoicesRoute.get('/:id', async (c) => {
       amount: amountString(Math.abs(parseFloat(o.amount))),
     })),
     paidBy: item.paidBy,
+    enrichment: item.transactionId ? (enrichmentByTransaction.get(item.transactionId) ?? null) : null,
   }))
 
   return c.json({
