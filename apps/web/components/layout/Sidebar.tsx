@@ -22,6 +22,7 @@ import { useAuthStore } from "@/lib/store/auth.store"
 import { useUIStore } from "@/lib/store/ui.store"
 import { Button } from "@/components/ui/button"
 import { PrivacyToggle } from "@/components/privacy/PrivacyToggle"
+import { WridhyLogo } from "@/components/layout/WridhyLogo"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const financeNavItems = [
@@ -151,9 +152,7 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
           isSidebarCollapsed ? "justify-center px-2" : "gap-2.5"
         )}
       >
-        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary">
-          <span className="text-white font-bold text-sm">₹</span>
-        </div>
+        <WridhyLogo size="sm" />
         <div
           className={cn(
             "overflow-hidden transition-all duration-300 ease-in-out",

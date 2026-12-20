@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowUpRight, Github } from "lucide-react"
+import { WridhyLogo } from "@/components/landing/WridhyLogo"
 import { GITHUB_URL } from "@/lib/utils"
 
 const developerLinks = [
@@ -59,9 +60,10 @@ export default function Footer() {
           <div className="flex items-center gap-2">
             <Link
               href="/"
-              className="font-semibold text-foreground hover:opacity-80"
+              className="inline-flex items-center gap-2 font-semibold text-foreground hover:opacity-80"
             >
-              Wridhy
+              <WridhyLogo size="xs" />
+              <span>Wridhy</span>
             </Link>
             <span>•</span>
             <span>100% offline • Self-hosted • Zero telemetry</span>

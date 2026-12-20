@@ -1,13 +1,17 @@
 import { Github, ArrowRight } from "lucide-react"
+import { WridhyLogo } from "@/components/landing/WridhyLogo"
 import { GITHUB_URL } from "@/lib/utils"
 
 export default function Hero() {
   return (
     <section className="py-12 sm:py-16">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
-          Wridhy
-        </h1>
+        <div className="flex items-center gap-3 sm:gap-4">
+          <WridhyLogo size="lg" />
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
+            Wridhy
+          </h1>
+        </div>
 
         <div className="mt-5 space-y-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
           <p className="text-foreground">
