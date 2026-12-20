@@ -55,6 +55,12 @@ const features: FeatureItem[] = [
     video: "/media/transactions.mp4",
   },
   {
+    title: "Order Details",
+    description:
+      "Opt in per vendor under Connectors to read Swiggy and Zomato order emails from your connected Gmail accounts and attach the restaurant, items ordered and bill breakdown to your transactions and invoices.",
+    video: "/media/order-details.mp4",
+  },
+  {
     title: "Household & Expense Splitting",
     description:
       "You can add members to your household from the Profile tab and split transactions between multiple household members.",

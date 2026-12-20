@@ -2,7 +2,7 @@
 
 ## food
 
-`1a3c706..8ae0a9c` · compared with origin/main · 2 commits
+`1a3c706..0fa5cbc` · compared with origin/main · 5 commits
 
 Food-order transactions from Swiggy and Zomato can now show the restaurant, the items ordered and the bill. The details are read from each vendor's order email in your connected Gmail accounts, once you opt in.
 

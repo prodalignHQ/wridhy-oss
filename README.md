@@ -77,6 +77,12 @@ All your transactions across statements are visible in the Transaction tab. You 
 
 [![Transactions](docs/media/transactions.webp)](docs/media/transactions.mp4)
 
+### Order Details
+
+Opt in under Connectors to read Swiggy and Zomato order emails from your connected Gmail accounts and attach the restaurant, items ordered and bill breakdown to your transactions and invoices.
+
+[![Order Details](docs/media/order-details.webp)](docs/media/order-details.mp4)
+
 ### Household & Expense Splitting
 
 You can add members to your household from the Profile tab and split transactions between multiple household members.
