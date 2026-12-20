@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { User, Landmark, Plug, Users, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,6 +18,8 @@ import { ProfileDetailsTab } from './ProfileDetailsTab'
 import { ConnectorsTab } from './ConnectorsTab'
 import { HouseholdTab } from './HouseholdTab'
 import { PreferencesTab } from './PreferencesTab'
+import { useEnrichmentProviders } from '@/components/enrichment/useEnrichmentProviders'
+import { GMAIL_SECTION, connectorCategory } from '@/components/enrichment/connector-categories'
 
 const categories: Array<{
   id: ProfileModalTab
@@ -42,7 +44,22 @@ export function ProfileModal() {
     openProfileModal,
     closeProfileModal,
     setProfileModalTab,
+    connectorsSection,
+    setConnectorsSection,
   } = useUIStore()
+  // Loaded only while the modal is open; its vendors decide which connectors are listed
+  const orderProviders = useEnrichmentProviders(isProfileModalOpen)
+  const connectorItems = [
+    { id: GMAIL_SECTION.id, label: GMAIL_SECTION.label, icon: GMAIL_SECTION.icon },
+    ...Array.from(new Set(orderProviders.providers.map((p) => p.category))).map((id) => ({
+      id,
+      label: connectorCategory(id).label,
+      icon: connectorCategory(id).icon,
+    })),
+  ]
+  const activeConnector = connectorItems.some((i) => i.id === connectorsSection)
+    ? connectorsSection
+    : GMAIL_SECTION.id
   const [isProfileSetup, setIsProfileSetup] = useState(false)
   // Accounts stay locked until the email is verified, as the rest of the app is
   const isEmailVerified = useAuthStore((state) => Boolean(state.user?.emailVerified))
@@ -70,6 +87,7 @@ export function ProfileModal() {
     ) {
       openProfileModal(profileParam)
     } else if (connectedParam || errorParam) {
+      // Coming back from Google: show the email connector
       openProfileModal('connectors')
     } else if (setupParam === '1') {
       openProfileModal('profile')
@@ -133,26 +151,51 @@ export function ProfileModal() {
               const Icon = cat.icon
               const active = profileModalTab === cat.id
               return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setProfileModalTab(cat.id)}
-                  className={cn(
-                    'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap text-left cursor-pointer',
-                    active
-                      ? 'bg-primary/12 text-foreground'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  )}
-                >
-                  <Icon
-                    size={16}
+                <Fragment key={cat.id}>
+                  <button
+                    type="button"
+                    onClick={() => setProfileModalTab(cat.id)}
                     className={cn(
-                      'shrink-0',
-                      active ? 'text-primary' : 'text-muted-foreground'
+                      'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap text-left cursor-pointer',
+                      active
+                        ? 'bg-primary/12 text-foreground'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                     )}
-                  />
-                  <span>{cat.label}</span>
-                </button>
+                  >
+                    <Icon
+                      size={16}
+                      className={cn(
+                        'shrink-0',
+                        active ? 'text-primary' : 'text-muted-foreground'
+                      )}
+                    />
+                    <span>{cat.label}</span>
+                  </button>
+
+                  {/* The connectors, listed under Connectors while it is open */}
+                  {cat.id === 'connectors' &&
+                    active &&
+                    connectorItems.map(({ id, label, icon: ItemIcon }) => {
+                      const itemActive = activeConnector === id
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-current={itemActive ? 'page' : undefined}
+                          onClick={() => setConnectorsSection(id)}
+                          className={cn(
+                            'flex items-center gap-2 rounded-lg py-1.5 pl-9 pr-3 text-xs font-medium transition-colors whitespace-nowrap text-left cursor-pointer',
+                            itemActive
+                              ? 'text-foreground bg-muted'
+                              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                          )}
+                        >
+                          <ItemIcon size={13} className="shrink-0" />
+                          <span>{label}</span>
+                        </button>
+                      )
+                    })}
+                </Fragment>
               )
             })}
           </nav>
@@ -171,7 +214,12 @@ export function ProfileModal() {
           )}
           {profileModalTab === 'accounts' && isEmailVerified && <AccountsTab />}
           {profileModalTab === 'connectors' && (
-            <ConnectorsTab onSwitchToHousehold={() => setProfileModalTab('household')} />
+            <ConnectorsTab
+              section={activeConnector}
+              onSectionChange={setConnectorsSection}
+              orderProviders={orderProviders}
+              onSwitchToHousehold={() => setProfileModalTab('household')}
+            />
           )}
           {profileModalTab === 'household' && <HouseholdTab />}
           {profileModalTab === 'preferences' && <PreferencesTab />}

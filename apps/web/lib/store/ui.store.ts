@@ -15,6 +15,9 @@ interface UIState {
   openProfileModal: (tab?: ProfileModalTab) => void
   closeProfileModal: () => void
   setProfileModalTab: (tab: ProfileModalTab) => void
+  /** Which connector is open under Connectors: 'gmail', or a vendor category such as 'food' */
+  connectorsSection: string
+  setConnectorsSection: (section: string) => void
   /** Bumped whenever an account is added, edited or deleted, so open pages refetch */
   accountsVersion: number
   notifyAccountsChanged: () => void
@@ -32,9 +35,11 @@ export const useUIStore = create<UIState>()(
       isProfileModalOpen: false,
       profileModalTab: 'profile',
       openProfileModal: (tab = 'profile') =>
-        set({ isProfileModalOpen: true, profileModalTab: tab }),
+        set({ isProfileModalOpen: true, profileModalTab: tab, connectorsSection: 'gmail' }),
       closeProfileModal: () => set({ isProfileModalOpen: false }),
       setProfileModalTab: (tab) => set({ profileModalTab: tab }),
+      connectorsSection: 'gmail',
+      setConnectorsSection: (section) => set({ connectorsSection: section }),
       accountsVersion: 0,
       notifyAccountsChanged: () => set((state) => ({ accountsVersion: state.accountsVersion + 1 })),
     }),

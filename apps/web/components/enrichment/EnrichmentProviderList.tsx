@@ -10,11 +10,14 @@ export function EnrichmentProviderList({
   loading,
   savingId,
   onToggle,
+  disabled = false,
 }: {
   providers: EnrichmentProviderInfo[]
   loading: boolean
   savingId: string | null
   onToggle: (id: string, enabled: boolean) => void
+  /** Greys the switches out, e.g. while there is no email to read */
+  disabled?: boolean
 }) {
   if (loading) {
     return (
@@ -35,7 +38,7 @@ export function EnrichmentProviderList({
           </div>
           <Switch
             checked={p.enabled}
-            disabled={savingId === p.id}
+            disabled={disabled || savingId === p.id}
             onCheckedChange={(checked) => onToggle(p.id, checked)}
             aria-label={`Fetch ${p.displayName} order details from email`}
           />

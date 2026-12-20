@@ -13,7 +13,7 @@ export interface EnrichmentProviderInfo {
 }
 
 /** The vendors that can add order details, with the household's opt-in state. */
-export function useEnrichmentProviders() {
+export function useEnrichmentProviders(enabled = true) {
   const [providers, setProviders] = useState<EnrichmentProviderInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState<string | null>(null)
@@ -29,8 +29,8 @@ export function useEnrichmentProviders() {
   }, [])
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (enabled) load()
+  }, [enabled, load])
 
   const setEnabled = async (id: string, enabled: boolean) => {
     const next = providers.filter((p) => (p.id === id ? enabled : p.enabled)).map((p) => p.id)
