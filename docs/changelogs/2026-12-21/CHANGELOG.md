@@ -15,8 +15,10 @@ Food-order transactions from Swiggy and Zomato can now show the restaurant, the 
 - **Automatic on import:** after a statement upload or a Gmail statement import, households that opted in get order details for the imported period. It never fails or blocks an import, waits at most 25 seconds, and shows a "Added order details to N transactions" message.
 - **Matching:** an order is paired with the bank debit that names the vendor, has the same amount (within ₹1, or the card part of a split payment) and is dated from 1 day before to 4 days after the order. Weaker matches are marked and the popover asks you to check them.
 - **Zomato prices:** item prices come from the restaurant invoice PDF attached to the email. Delivery, platform fees and other charges are shown as one remaining line.
-- **Extensible vendors:** a new `@wridhy/enrichers` package holds the vendor parsers and the matcher. Adding a vendor is one provider file and one line in its registry.
-- **API:** `GET` and `PUT /v1/enrichment/providers`, `POST /v1/enrichment/run` and `GET /v1/enrichment/transactions/:id`. Transaction and invoice responses now include an `enrichment` field, and statement upload and Gmail import responses include an `enrichment` summary.
+- **Extensible vendors and categories:** a new `@wridhy/enrichers` package holds the vendor parsers and the matcher. Adding a vendor is one provider file and one line in its registry. Adding a kind of vendor (shopping, vehicles…) is one entry in its categories list; the Connectors menu, icon and switches appear without any web change.
+- **Extra order facts:** an order can carry label/value details beyond items and charges (a vehicle number, litres of fuel). They show in the popover.
+- **Developer guide:** `devdocs/guides/02-enrichers/README.md` explains how to write an enricher, with a worked example, a `try` command that runs a provider on a saved `.eml`, and a ready prompt for AI agents.
+- **API:** `GET` and `PUT /v1/enrichment/providers` (the `GET` also returns the categories), `POST /v1/enrichment/run` and `GET /v1/enrichment/transactions/:id`. Transaction and invoice responses now include an `enrichment` field, and statement upload and Gmail import responses include an `enrichment` summary.
 
 ### Changed
 

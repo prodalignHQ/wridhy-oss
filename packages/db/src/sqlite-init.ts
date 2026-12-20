@@ -248,6 +248,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       payment_method TEXT,
       items TEXT NOT NULL DEFAULT '[]',
       charges TEXT NOT NULL DEFAULT '[]',
+      details TEXT NOT NULL DEFAULT '[]',
       match_confidence TEXT,
       gmail_message_id TEXT,
       created_at INTEGER NOT NULL
@@ -489,6 +490,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('statements', 'source', 'TEXT')
   ensureColumn('statements', 'file_name', 'TEXT')
   ensureColumn('invoice_items', 'paid_by', 'TEXT')
+  ensureColumn('transaction_enrichments', 'details', "TEXT NOT NULL DEFAULT '[]'")
   ensureColumn('households', 'enrichment_providers', "TEXT NOT NULL DEFAULT '[]'")
 
   for (const table of HOUSEHOLD_TABLES) {

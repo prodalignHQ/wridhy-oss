@@ -361,6 +361,7 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
       paymentMethod: order.payments.map((p) => p.method).join(', ') || null,
       items: order.items satisfies EnrichmentItem[],
       charges: order.charges satisfies EnrichmentCharge[],
+      details: order.details ?? [],
       matchConfidence: match?.confidence ?? null,
       gmailMessageId: order.sourceMessageId,
     }

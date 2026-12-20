@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EnrichmentProviderList } from '@/components/enrichment/EnrichmentProviderList'
-import { GMAIL_SECTION, connectorCategory } from '@/components/enrichment/connector-categories'
+import { GMAIL_SECTION } from '@/components/enrichment/connector-sections'
 import { useEnrichmentProviders } from '@/components/enrichment/useEnrichmentProviders'
 
 interface SelfGmailConnection {
@@ -189,7 +189,8 @@ export function ConnectorsTab({
   const showOwnerAssignment = assignableOwners.length > 1
 
   const activeSection = section
-  const activeCategory = activeSection === GMAIL_SECTION.id ? null : connectorCategory(activeSection)
+  const activeCategory =
+    activeSection === GMAIL_SECTION.id ? null : (orderProviders.categories.find((c) => c.id === activeSection) ?? null)
 
   // Everything beyond statements is read from email, so without a working inbox nothing else can run
   const isUsable = (c: { isEnabled: boolean; needsReconnect?: boolean }) => c.isEnabled && !c.needsReconnect

@@ -1,6 +1,6 @@
 import { sqliteTable, text, integer, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { relations } from 'drizzle-orm'
-import type { EnrichmentItem, EnrichmentCharge } from './schema.js'
+import type { EnrichmentItem, EnrichmentCharge, EnrichmentDetail } from './schema.js'
 
 // ─── Enums (Typed string constants for SQLite) ────────────────────────────────
 
@@ -301,6 +301,7 @@ export const transactionEnrichments = sqliteTable('transaction_enrichments', {
   paymentMethod: text('payment_method'),
   items: text('items', { mode: 'json' }).notNull().$type<EnrichmentItem[]>().$defaultFn(() => []),
   charges: text('charges', { mode: 'json' }).notNull().$type<EnrichmentCharge[]>().$defaultFn(() => []),
+  details: text('details', { mode: 'json' }).notNull().$type<EnrichmentDetail[]>().$defaultFn(() => []),
   matchConfidence: text('match_confidence'),
   gmailMessageId: text('gmail_message_id'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),

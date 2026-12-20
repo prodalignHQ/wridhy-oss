@@ -19,7 +19,7 @@ import { ConnectorsTab } from './ConnectorsTab'
 import { HouseholdTab } from './HouseholdTab'
 import { PreferencesTab } from './PreferencesTab'
 import { useEnrichmentProviders } from '@/components/enrichment/useEnrichmentProviders'
-import { GMAIL_SECTION, connectorCategory } from '@/components/enrichment/connector-categories'
+import { ConnectorIcon, GMAIL_SECTION } from '@/components/enrichment/connector-sections'
 
 const categories: Array<{
   id: ProfileModalTab
@@ -49,13 +49,9 @@ export function ProfileModal() {
   } = useUIStore()
   // Loaded only while the modal is open; its vendors decide which connectors are listed
   const orderProviders = useEnrichmentProviders(isProfileModalOpen)
-  const connectorItems = [
-    { id: GMAIL_SECTION.id, label: GMAIL_SECTION.label, icon: GMAIL_SECTION.icon },
-    ...Array.from(new Set(orderProviders.providers.map((p) => p.category))).map((id) => ({
-      id,
-      label: connectorCategory(id).label,
-      icon: connectorCategory(id).icon,
-    })),
+  const connectorItems: Array<{ id: string; label: string; icon: string }> = [
+    { ...GMAIL_SECTION },
+    ...orderProviders.categories.map(({ id, label, icon }) => ({ id, label, icon })),
   ]
   const activeConnector = connectorItems.some((i) => i.id === connectorsSection)
     ? connectorsSection
@@ -175,7 +171,7 @@ export function ProfileModal() {
                   {/* The connectors, listed under Connectors while it is open */}
                   {cat.id === 'connectors' &&
                     active &&
-                    connectorItems.map(({ id, label, icon: ItemIcon }) => {
+                    connectorItems.map(({ id, label, icon }) => {
                       const itemActive = activeConnector === id
                       return (
                         <button
@@ -190,7 +186,7 @@ export function ProfileModal() {
                               : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                           )}
                         >
-                          <ItemIcon size={13} className="shrink-0" />
+                          <ConnectorIcon name={icon} size={13} className="shrink-0" />
                           <span>{label}</span>
                         </button>
                       )

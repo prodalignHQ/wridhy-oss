@@ -302,6 +302,11 @@ export interface EnrichmentCharge {
   kind: 'fee' | 'tax' | 'discount' | 'other'
 }
 
+export interface EnrichmentDetail {
+  label: string
+  value: string
+}
+
 export const transactionEnrichments = pgTable('transaction_enrichments', {
   id: uuid('id').defaultRandom().primaryKey(),
   householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
@@ -318,6 +323,7 @@ export const transactionEnrichments = pgTable('transaction_enrichments', {
   paymentMethod: text('payment_method'),
   items: jsonb('items').$type<EnrichmentItem[]>().notNull().default([]),
   charges: jsonb('charges').$type<EnrichmentCharge[]>().notNull().default([]),
+  details: jsonb('details').$type<EnrichmentDetail[]>().notNull().default([]), // extra label/value facts
   matchConfidence: text('match_confidence'), // 'high' | 'low' | NULL when unmatched
   gmailMessageId: text('gmail_message_id'),
   createdAt: timestamp('created_at').defaultNow().notNull(),

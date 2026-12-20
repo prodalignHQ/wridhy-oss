@@ -1,11 +1,27 @@
-import type { EnrichmentProvider } from './types.js'
+import type { EnrichmentCategoryDef, EnrichmentProvider } from './types.js'
+import { ENRICHMENT_CATEGORIES } from './categories.js'
 import { swiggyProvider } from './providers/swiggy.provider.js'
 import { zomatoProvider } from './providers/zomato.provider.js'
 
 // Add a new vendor by writing a provider and listing it here
 const providers: EnrichmentProvider[] = [swiggyProvider, zomatoProvider]
 
-const registry = new Map(providers.map((p) => [p.id, p]))
+const registry = new Map<string, EnrichmentProvider>()
+const categoryIds = new Set(ENRICHMENT_CATEGORIES.map((c) => c.id))
+
+// Fail at start-up, with a message that says what to fix, rather than later in a menu
+for (const provider of providers) {
+  if (registry.has(provider.id)) {
+    throw new Error(`Enrichment provider id "${provider.id}" is used twice. Ids must be unique.`)
+  }
+  if (!categoryIds.has(provider.category)) {
+    throw new Error(
+      `Enrichment provider "${provider.id}" uses category "${provider.category}", which is not in ` +
+        `packages/enrichers/src/categories.ts. Add it there, or use one of: ${[...categoryIds].join(', ')}.`
+    )
+  }
+  registry.set(provider.id, provider)
+}
 
 export function getEnrichmentProvider(id: string): EnrichmentProvider | undefined {
   return registry.get(id)
@@ -13,6 +29,12 @@ export function getEnrichmentProvider(id: string): EnrichmentProvider | undefine
 
 export function listEnrichmentProviders(): Array<{ id: string; displayName: string; category: string; senders: readonly string[] }> {
   return providers.map(({ id, displayName, category, senders }) => ({ id, displayName, category, senders }))
+}
+
+/** The categories that have at least one provider, in the order they are declared. */
+export function listEnrichmentCategories(): EnrichmentCategoryDef[] {
+  const used = new Set(providers.map((p) => p.category))
+  return ENRICHMENT_CATEGORIES.filter((c) => used.has(c.id)).map((c) => ({ ...c }))
 }
 
 /** Resolves ids to providers, dropping unknown ones. */

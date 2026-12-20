@@ -12,5 +12,6 @@ export const enrichmentColumns = {
   paymentMethod: true,
   items: true,
   charges: true,
+  details: true,
   matchConfidence: true,
 } as const

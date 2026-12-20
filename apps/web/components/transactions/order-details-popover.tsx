@@ -3,15 +3,14 @@
 import { Info } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { TransactionEnrichment } from '@/lib/store/transactions.store'
+import { useProviderName } from '@/components/enrichment/useProviderName'
 
 const inr = (value: number | string) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value))
 
-const PROVIDER_LABELS: Record<string, string> = { swiggy: 'Swiggy', zomato: 'Zomato' }
-
 /** The (i) beside a transaction: where the order was placed, what was in it, and the bill. */
 export function OrderDetailsPopover({ enrichment }: { enrichment: TransactionEnrichment }) {
-  const provider = PROVIDER_LABELS[enrichment.provider] ?? enrichment.provider
+  const provider = useProviderName(enrichment.provider)
   return (
     <Popover>
       <PopoverTrigger
@@ -47,6 +46,17 @@ export function OrderDetailsPopover({ enrichment }: { enrichment: TransactionEnr
             </li>
           ))}
         </ul>
+
+        {enrichment.details && enrichment.details.length > 0 && (
+          <dl className="space-y-1 border-t border-border pt-2">
+            {enrichment.details.map((d, i) => (
+              <div key={i} className="flex items-baseline justify-between gap-3 text-2xs">
+                <dt className="text-muted-foreground">{d.label}</dt>
+                <dd className="text-right text-foreground/90">{d.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         {enrichment.charges.length > 0 && (
           <ul className="space-y-1 border-t border-border pt-2">

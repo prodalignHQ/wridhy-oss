@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { and, eq } from 'drizzle-orm'
 import { db, transactions, transactionEnrichments } from '@wridhy/db'
-import { listEnrichmentProviders } from '@wridhy/enrichers'
+import { listEnrichmentCategories, listEnrichmentProviders } from '@wridhy/enrichers'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import {
   EnrichmentError,
@@ -19,11 +19,14 @@ enrichmentRoute.use('*', authMiddleware)
 
 const fail = (code: string, message: string) => ({ success: false as const, error: { code, message } })
 
-/** The vendors that can add order details, and which ones this household turned on. */
+/**
+ * The vendors that can add order details, which ones this household turned on, and the
+ * categories they fall under. The app builds its Connectors menus from this alone.
+ */
 enrichmentRoute.get('/providers', async (c) => {
   const enabled = new Set(await getEnabledProviderIds(c.get('householdId')))
-  const data = listEnrichmentProviders().map((p) => ({ ...p, enabled: enabled.has(p.id) }))
-  return c.json({ success: true, data })
+  const providers = listEnrichmentProviders().map((p) => ({ ...p, enabled: enabled.has(p.id) }))
+  return c.json({ success: true, data: { categories: listEnrichmentCategories(), providers } })
 })
 
 const setProvidersSchema = z.object({ enabled: z.array(z.string().min(1)).max(50) })

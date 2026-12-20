@@ -73,6 +73,7 @@ Turborepo + pnpm workspaces. Three apps and five packages:
 - **`packages/db`** — Drizzle ORM schema + PostgreSQL client. The single source of truth for all table definitions and relations. Exported as `@wridhy/db`.
 - **`packages/types`** — Shared Zod schemas and inferred TypeScript types used across `api` and `web`.
 - **`packages/parsers`** — Bank statement parsers. Each bank implements `BankParser` (see `base.parser.ts`) and is registered via `parser-registry.ts`. Currently supports ICICI savings (CSV/XLS/PDF) and ICICI credit card.
+- **`packages/enrichers`** — Vendor order enrichment. Each provider (Swiggy, Zomato…) reads the vendor's order email and adds items and bill details to the matching bank transaction. Providers are listed in `registry.ts` and grouped into categories in `categories.ts`, which become menus in Settings → Connectors. See `devdocs/guides/02-enrichers/README.md`.
 - **`packages/rules-engine`** — Pure isomorphic categorization logic. The `categorize()` function applies the household's own rules → default rules → merchant dictionary → default, in that priority order.
 - **`packages/utils`** — Shared utilities: `cn()` for Tailwind class merging, currency formatters, color assignment, string hashers.
 
@@ -126,6 +127,17 @@ Key relationships:
 - **`categorizationRules`** — One set per household. `source = 'system'` marks a default rule (priority 1100+), which is editable and runs after the household's own (`source = 'user'`, priority 1–999).
 - **`invoices`** — A snapshot/report grouping statements and their transactions. Contains `invoiceStatements` (which statements are included) and `invoiceItems` (denormalized transaction snapshots with owner data stored as JSONB).
 - **`dedupHash`** on `transactions` — unique constraint preventing duplicate imports.
+
+### Adding a New Enricher (vendor or category)
+
+Full guide, with a worked example and an AI-agent prompt: `devdocs/guides/02-enrichers/README.md`.
+
+1. Create `packages/enrichers/src/providers/<vendor>.provider.ts` implementing `EnrichmentProvider` (copy `examples/fuel-station.provider.ts`).
+2. Register it in `packages/enrichers/src/registry.ts`.
+3. New kind of vendor? Add an entry to `packages/enrichers/src/categories.ts`. The Connectors menu, icon and switches follow with no web change.
+4. Try it on saved emails: `pnpm --filter @wridhy/enrichers try <provider> <file.eml> --lines`. Test with `pnpm --filter @wridhy/enrichers test`.
+
+Never commit real emails or invoices (keep them in `.for_agents/`).
 
 ### Adding a New Bank Parser
 

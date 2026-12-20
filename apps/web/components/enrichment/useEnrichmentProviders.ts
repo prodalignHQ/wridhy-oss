@@ -4,6 +4,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
 
+export interface EnrichmentCategoryInfo {
+  id: string
+  label: string
+  description: string
+  /** lucide icon name, kebab-case */
+  icon: string
+}
+
 export interface EnrichmentProviderInfo {
   id: string
   displayName: string
@@ -15,12 +23,18 @@ export interface EnrichmentProviderInfo {
 /** The vendors that can add order details, with the household's opt-in state. */
 export function useEnrichmentProviders(enabled = true) {
   const [providers, setProviders] = useState<EnrichmentProviderInfo[]>([])
+  const [categories, setCategories] = useState<EnrichmentCategoryInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
-      setProviders(await apiClient.fetch<EnrichmentProviderInfo[]>('/v1/enrichment/providers'))
+      const data = await apiClient.fetch<{
+        categories: EnrichmentCategoryInfo[]
+        providers: EnrichmentProviderInfo[]
+      }>('/v1/enrichment/providers')
+      setCategories(data.categories)
+      setProviders(data.providers)
     } catch {
       toast.error('Failed to load order providers')
     } finally {
@@ -48,5 +62,5 @@ export function useEnrichmentProviders(enabled = true) {
     }
   }
 
-  return { providers, loading, savingId, setEnabled, enabledIds: providers.filter((p) => p.enabled).map((p) => p.id) }
+  return { providers, categories, loading, savingId, setEnabled, enabledIds: providers.filter((p) => p.enabled).map((p) => p.id) }
 }

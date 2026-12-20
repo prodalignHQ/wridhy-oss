@@ -227,6 +227,7 @@ export async function initPostgresDatabase(sql: Sql) {
       payment_method TEXT,
       items JSONB NOT NULL DEFAULT '[]'::jsonb,
       charges JSONB NOT NULL DEFAULT '[]'::jsonb,
+      details JSONB NOT NULL DEFAULT '[]'::jsonb,
       match_confidence TEXT,
       gmail_message_id TEXT,
       created_at TIMESTAMP DEFAULT now() NOT NULL
@@ -432,6 +433,7 @@ async function ensureHouseholdSchema(sql: Sql) {
       updated_at TIMESTAMP DEFAULT now() NOT NULL
     );
     ALTER TABLE households ADD COLUMN IF NOT EXISTS enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE transaction_enrichments ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '[]'::jsonb;
 
     CREATE TABLE IF NOT EXISTS household_members (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

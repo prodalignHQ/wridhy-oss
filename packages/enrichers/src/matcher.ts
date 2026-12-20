@@ -1,4 +1,4 @@
-import type { EnrichmentProvider, ParsedOrder } from './types.js'
+import type { EnrichmentProvider, MatchOptions, ParsedOrder } from './types.js'
 
 /** The slice of a stored transaction the matcher needs. */
 export interface MatchableTransaction {
@@ -9,15 +9,6 @@ export interface MatchableTransaction {
   type: 'debit' | 'credit'
   description: string
   merchant?: string | null
-}
-
-export interface MatchOptions {
-  /** Amounts this close (in rupees) count as equal, to absorb rounding. Default 1 */
-  amountTolerance?: number
-  /** How many days before the order a transaction may be dated. Default 1 */
-  daysBefore?: number
-  /** How many days after the order a transaction may be dated. Default 4 (card postings lag) */
-  daysAfter?: number
 }
 
 export interface OrderMatch {
@@ -70,15 +61,16 @@ export function matchOrders(
   providers: readonly EnrichmentProvider[],
   options: MatchOptions = {}
 ): MatchResult {
-  const tolerance = options.amountTolerance ?? 1
-  const daysBefore = options.daysBefore ?? 1
-  const daysAfter = options.daysAfter ?? 4
   const providerById = new Map(providers.map((p) => [p.id, p]))
 
   const candidates: Candidate[] = []
   for (const order of orders) {
     const provider = providerById.get(order.provider)
     if (!provider) continue
+    // A provider can widen or narrow the window for its own orders
+    const tolerance = provider.matchOptions?.amountTolerance ?? options.amountTolerance ?? 1
+    const daysBefore = provider.matchOptions?.daysBefore ?? options.daysBefore ?? 1
+    const daysAfter = provider.matchOptions?.daysAfter ?? options.daysAfter ?? 4
     const placed = orderDay(order.orderedAt)
     for (const txn of transactions) {
       if (txn.type !== 'debit') continue

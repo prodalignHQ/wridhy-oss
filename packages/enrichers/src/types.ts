@@ -21,7 +21,17 @@ export interface RawEmail {
 
 // ─── Output: a normalized order, whichever vendor it came from ───────────────
 
-export type EnrichmentCategory = 'food'
+/** A kind of vendor, such as food delivery. It becomes a menu under Settings → Connectors. */
+export interface EnrichmentCategoryDef {
+  /** Stable id a provider points to with `category`, e.g. `food` */
+  id: string
+  /** Menu name, e.g. "Food Delivery Orders" */
+  label: string
+  /** One or two sentences shown at the top of the menu */
+  description: string
+  /** Name of a lucide icon, in kebab-case, e.g. `utensils-crossed`. Browse https://lucide.dev/icons */
+  icon: string
+}
 
 export interface OrderItem {
   name: string
@@ -42,9 +52,16 @@ export interface OrderPayment {
   amount: number
 }
 
+/** A labelled fact that has no place in the items and charges, e.g. `Vehicle: KA01AB1234`. */
+export interface OrderDetail {
+  label: string
+  value: string
+}
+
 export interface ParsedOrder {
   provider: string
-  category: EnrichmentCategory
+  /** Id of one of the registered categories */
+  category: string
   externalOrderId: string
   /** Restaurant / store the order was placed with */
   vendorName: string
@@ -57,8 +74,23 @@ export interface ParsedOrder {
   /** Split by payment method, when the email states it */
   payments: OrderPayment[]
   currency: 'INR'
+  /**
+   * Anything else worth showing that is not an item or a charge: a vehicle number,
+   * litres of fuel, a delivery status. Shown as label/value rows. Optional.
+   */
+  details?: OrderDetail[]
   /** Id of the email this was read from */
   sourceMessageId: string
+}
+
+/** How close an order and a bank transaction must be to count as the same purchase. */
+export interface MatchOptions {
+  /** Amounts this close (in rupees) count as equal, to absorb rounding. Default 1 */
+  amountTolerance?: number
+  /** How many days before the order a transaction may be dated. Default 1 */
+  daysBefore?: number
+  /** How many days after the order a transaction may be dated. Default 4 (card postings lag) */
+  daysAfter?: number
 }
 
 // ─── A vendor integration ────────────────────────────────────────────────────
@@ -67,11 +99,14 @@ export interface EnrichmentProvider {
   /** Stable id stored in the database and in the household's opt-in list */
   readonly id: string
   readonly displayName: string
-  readonly category: EnrichmentCategory
+  /** Id of a category in `categories.ts`. An unknown id is refused when the app starts */
+  readonly category: string
   /** Sender domains or addresses to search for, e.g. `swiggy.in` */
   readonly senders: readonly string[]
   /** Extra Gmail search terms that keep marketing mail out, e.g. `subject:(order)` */
   readonly searchHint?: string
+  /** Override the default matching window, e.g. when a vendor's charges post late */
+  readonly matchOptions?: MatchOptions
   /** Tells whether a bank narration / merchant looks like a payment to this vendor */
   matchesTransaction(text: string): boolean
   /**

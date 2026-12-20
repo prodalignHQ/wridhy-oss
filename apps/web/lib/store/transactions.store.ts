@@ -47,6 +47,7 @@ export interface TransactionEnrichment {
   paymentMethod: string | null
   items: Array<{ name: string; quantity: number; amount: number | null }>
   charges: Array<{ label: string; amount: number; kind: 'fee' | 'tax' | 'discount' | 'other' }>
+  details?: Array<{ label: string; value: string }>
   matchConfidence: 'high' | 'low' | null
 }
 
