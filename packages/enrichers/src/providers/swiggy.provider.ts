@@ -1,5 +1,5 @@
 import { htmlToLines, parseMoney } from '../html.js'
-import type { EnrichmentProvider, OrderCharge, OrderItem, OrderPayment, ParsedOrder, RawEmail } from '../types.js'
+import type { EmailEnrichmentProvider, OrderCharge, OrderItem, OrderPayment, ParsedOrder, RawEmail } from '../types.js'
 
 const FREE = /^free$/i
 
@@ -26,12 +26,11 @@ function chargeKind(label: string, amount: number): OrderCharge['kind'] {
  * Only restaurant orders are read. Instamart and other templates have no
  * "BILL DETAILS" block in this shape and are skipped.
  */
-export const swiggyProvider: EnrichmentProvider = {
+export const swiggyProvider: EmailEnrichmentProvider = {
   id: 'swiggy',
   displayName: 'Swiggy',
   category: 'food',
-  senders: ['swiggy.in'],
-  searchHint: 'subject:(order)',
+  source: { type: 'gmail', senders: ['swiggy.in'], searchHint: 'subject:(order)' },
 
   matchesTransaction(text) {
     return /swiggy|bundl\s*tech/i.test(text)

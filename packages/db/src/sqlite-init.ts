@@ -250,8 +250,21 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       charges TEXT NOT NULL DEFAULT '[]',
       details TEXT NOT NULL DEFAULT '[]',
       match_confidence TEXT,
-      gmail_message_id TEXT,
+      source_type TEXT NOT NULL DEFAULT 'gmail',
+      source_record_id TEXT,
       created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS integration_credentials (
+      id TEXT PRIMARY KEY,
+      household_id TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL,
+      secrets TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      last_synced_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS transaction_owners (
@@ -414,6 +427,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_gmail_processed_conn_msg ON gmail_processed_messages(gmail_connection_id, message_id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_txn_enrichments_order ON transaction_enrichments(household_id, provider, external_order_id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_txn_enrichments_txn ON transaction_enrichments(transaction_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_integration_credentials_provider ON integration_credentials(household_id, provider);
   `)
 
   // Safe additive column migrations for existing SQLite databases
@@ -491,6 +505,9 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('statements', 'file_name', 'TEXT')
   ensureColumn('invoice_items', 'paid_by', 'TEXT')
   ensureColumn('transaction_enrichments', 'details', "TEXT NOT NULL DEFAULT '[]'")
+  // Replace gmail_message_id, which stays in older databases unused
+  ensureColumn('transaction_enrichments', 'source_type', "TEXT NOT NULL DEFAULT 'gmail'")
+  ensureColumn('transaction_enrichments', 'source_record_id', 'TEXT')
   ensureColumn('households', 'enrichment_providers', "TEXT NOT NULL DEFAULT '[]'")
 
   for (const table of HOUSEHOLD_TABLES) {

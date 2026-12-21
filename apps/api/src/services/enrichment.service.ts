@@ -8,35 +8,29 @@ import {
 } from '@wridhy/db'
 import { and, eq, gte, inArray, lt, isNotNull } from 'drizzle-orm'
 import {
-  buildEnrichmentSearchQuery,
   getEnrichmentProvider,
+  isApiProvider,
+  isEmailProvider,
   listEnrichmentProviders,
   matchOrders,
   resolveEnrichmentProviders,
-  type EmailAttachment,
+  type ApiEnrichmentProvider,
+  type EmailEnrichmentProvider,
   type EnrichmentProvider,
   type MatchableTransaction,
   type ParsedOrder,
-  type RawEmail,
 } from '@wridhy/enrichers'
 import { getHouseholdAccessibleAccounts } from '../lib/household-accounts.js'
-import {
-  GmailReconnectError,
-  MESSAGE_FETCH_CONCURRENCY,
-  getEligibleConnections,
-  getValidAccessToken,
-  mapWithConcurrency,
-  type GmailMessagePart,
-  type Requester,
-} from './gmail.service.js'
+import { GmailReconnectError, type Requester } from './gmail.service.js'
+import { runApiSource } from './enrichment-sources/api.source.js'
+import { runGmailSource } from './enrichment-sources/gmail.source.js'
+import type { SourceProblem } from './enrichment-sources/types.js'
 
 const DAY_MS = 86_400_000
-/** Emails kept per mailbox per run; vendors send a handful a month, so this is generous */
-const MAX_MESSAGES_PER_MAILBOX = 500
 export const MAX_ENRICH_RANGE_DAYS = 120
 
 export class EnrichmentError extends Error {
-  readonly code: 'NO_PROVIDERS' | 'NO_MAILBOX' | 'BAD_RANGE' | 'UNKNOWN_PROVIDER'
+  readonly code: 'NO_PROVIDERS' | 'NO_MAILBOX' | 'NO_CREDENTIALS' | 'BAD_RANGE' | 'UNKNOWN_PROVIDER'
   constructor(code: EnrichmentError['code'], message: string) {
     super(message)
     this.name = 'EnrichmentError'
@@ -68,90 +62,7 @@ export async function setEnabledProviderIds(householdId: string, ids: string[]):
   return unique
 }
 
-// ─── Gmail → RawEmail ────────────────────────────────────────────────────────
-
-interface GmailFullMessage {
-  id: string
-  internalDate?: string
-  payload?: GmailMessagePart & { headers?: Array<{ name: string; value: string }> }
-}
-
-function decodeBody(data: string | undefined): string | null {
-  return data ? Buffer.from(data, 'base64url').toString('utf8') : null
-}
-
-function findBody(part: GmailMessagePart | undefined, mimeType: string): string | null {
-  if (!part) return null
-  if (part.mimeType === mimeType && part.body?.data) return decodeBody(part.body.data)
-  for (const child of part.parts ?? []) {
-    const found = findBody(child, mimeType)
-    if (found) return found
-  }
-  return null
-}
-
-function collectAttachments(
-  part: GmailMessagePart | undefined,
-  load: (attachmentId: string) => Promise<Uint8Array>,
-  acc: EmailAttachment[] = []
-): EmailAttachment[] {
-  if (!part) return acc
-  if (part.filename && part.body?.attachmentId) {
-    const attachmentId = part.body.attachmentId
-    acc.push({
-      filename: part.filename,
-      mimeType: part.mimeType ?? 'application/octet-stream',
-      getData: () => load(attachmentId),
-    })
-  }
-  for (const child of part.parts ?? []) collectAttachments(child, load, acc)
-  return acc
-}
-
-function toRawEmail(msg: GmailFullMessage, accessToken: string): RawEmail {
-  const headers = msg.payload?.headers ?? []
-  const header = (name: string) => headers.find((h) => h.name.toLowerCase() === name)?.value ?? ''
-  const load = async (attachmentId: string) => {
-    const res = await fetch(
-      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${msg.id}/attachments/${attachmentId}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
-    )
-    if (!res.ok) throw new Error(`Failed to download attachment (${res.status})`)
-    const json = (await res.json()) as { data?: string }
-    return new Uint8Array(Buffer.from(json.data ?? '', 'base64url'))
-  }
-  return {
-    id: msg.id,
-    from: header('from'),
-    subject: header('subject'),
-    receivedAt: msg.internalDate ? new Date(Number(msg.internalDate)) : new Date(),
-    html: findBody(msg.payload, 'text/html'),
-    text: findBody(msg.payload, 'text/plain'),
-    attachments: collectAttachments(msg.payload, load),
-  }
-}
-
-async function listMessageIds(accessToken: string, query: string): Promise<string[]> {
-  const ids: string[] = []
-  let pageToken: string | undefined
-  do {
-    const url = new URL('https://gmail.googleapis.com/gmail/v1/users/me/messages')
-    url.searchParams.set('q', query)
-    url.searchParams.set('maxResults', '100')
-    if (pageToken) url.searchParams.set('pageToken', pageToken)
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } })
-    if (!res.ok) break
-    const json = (await res.json()) as { messages?: Array<{ id: string }>; nextPageToken?: string }
-    ids.push(...(json.messages ?? []).map((m) => m.id))
-    pageToken = json.nextPageToken
-  } while (pageToken && ids.length < MAX_MESSAGES_PER_MAILBOX)
-  return ids.slice(0, MAX_MESSAGES_PER_MAILBOX)
-}
-
 // ─── Dates ───────────────────────────────────────────────────────────────────
-
-const gmailDate = (d: Date) =>
-  `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`
 
 /** `YYYY-MM-DD` as a local-midnight Date, which is how statement dates are stored. */
 function localDate(day: string): Date {
@@ -172,11 +83,18 @@ export interface EnrichRangeParams extends Requester {
 
 export interface EnrichRangeResult {
   providers: string[]
+  /** Gmail only: the mailboxes that were read */
   mailboxesScanned: string[]
+  /** Gmail only: the mailboxes whose authorisation expired */
   needsReconnectEmails: string[]
+  /** Gmail only: emails read, and the ones that were not an order the integration understands */
   emailsRead: number
-  /** Emails that were not an order this integration understands */
   emailsSkipped: number
+  /** Every source together: records read, and the ones that were not an order */
+  recordsRead: number
+  recordsSkipped: number
+  /** Providers that could not be read this time, and why. Empty when all went well */
+  problems: SourceProblem[]
   ordersFound: number
   /** Orders attached to a transaction in this run */
   enriched: number
@@ -189,10 +107,13 @@ export interface EnrichRangeResult {
 }
 
 /**
- * Reads the vendors' order emails for a date range from the household's Gmail
- * inboxes, and attaches each order to the bank transaction that paid for it.
- * Safe to repeat: an order is stored once, and a matched transaction is never
- * overwritten.
+ * Reads the vendors' orders for a date range, from whichever source each vendor uses
+ * (the household's Gmail inboxes, a vendor's API), and attaches each order to the
+ * bank transaction that paid for it. Safe to repeat: an order is stored once, and a
+ * matched transaction is never overwritten.
+ *
+ * This function knows nothing about any one source. A source is run by a module in
+ * `enrichment-sources/` that returns parsed orders; everything after that is shared.
  */
 export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<EnrichRangeResult> {
   const { userId, householdId, from, to } = params
@@ -215,15 +136,9 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
     throw new EnrichmentError('NO_PROVIDERS', 'No order providers are enabled. Turn one on in Connectors first.')
   }
 
-  const connections = (await getEligibleConnections({ userId, householdId })).filter((c) => !c.needsReconnect)
-  if (connections.length === 0) {
-    throw new EnrichmentError('NO_MAILBOX', 'Connect a Gmail account first.')
-  }
-
   // A payment posts up to a few days after the order, so look further back than the range
   const searchAfter = new Date(Date.UTC(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate() - 5))
   const searchBefore = new Date(Date.UTC(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() + 3))
-  const query = buildEnrichmentSearchQuery(selected, gmailDate(searchAfter), gmailDate(searchBefore))
 
   const result: EnrichRangeResult = {
     providers: selected.map((p) => p.id),
@@ -231,6 +146,9 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
     needsReconnectEmails: [],
     emailsRead: 0,
     emailsSkipped: 0,
+    recordsRead: 0,
+    recordsSkipped: 0,
+    problems: [],
     ordersFound: 0,
     enriched: 0,
     lowConfidence: 0,
@@ -238,42 +156,44 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
     unmatched: 0,
   }
 
-  // 1. Fetch and parse the emails of every mailbox
-  const orders = new Map<string, ParsedOrder>()
-  for (const conn of connections) {
-    let accessToken: string
-    try {
-      accessToken = await getValidAccessToken(conn)
-    } catch (err) {
-      if (err instanceof GmailReconnectError) result.needsReconnectEmails.push(err.googleEmail)
-      continue
+  // 1. Run each kind of source for the providers that use it
+  const emailProviders: EmailEnrichmentProvider[] = []
+  const apiProviders: ApiEnrichmentProvider[] = []
+  for (const provider of selected) {
+    if (isEmailProvider(provider)) emailProviders.push(provider)
+    else if (isApiProvider(provider)) apiProviders.push(provider)
+    else {
+      // A new kind of source was added to the package without a runner here
+      const unhandled: never = provider
+      throw new Error(`No runner for the source of provider ${(unhandled as EnrichmentProvider).id}`)
     }
-    result.mailboxesScanned.push(conn.googleEmail)
+  }
+  const window = { userId, householdId, from: searchAfter, to: searchBefore }
+  const gmail = await runGmailSource(emailProviders, window)
+  const api = await runApiSource(apiProviders, window)
 
-    const messageIds = await listMessageIds(accessToken, query)
-    await mapWithConcurrency(messageIds, MESSAGE_FETCH_CONCURRENCY, async (messageId) => {
-      const res = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}?format=full`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      )
-      if (!res.ok) return
-      result.emailsRead++
-      const email = toRawEmail((await res.json()) as GmailFullMessage, accessToken)
-      const provider = selected.find((p) => p.senders.some((s) => email.from.toLowerCase().includes(s)))
-      let order: ParsedOrder | null = null
-      try {
-        order = provider ? await provider.parse(email) : null
-      } catch (err) {
-        console.warn(`Enrichment: ${provider?.id} could not read message ${messageId}:`, err)
-      }
-      if (!order) {
-        result.emailsSkipped++
-        return
-      }
-      // The same order can reach two inboxes; keep one
-      const key = `${order.provider}:${order.externalOrderId}`
-      if (!orders.has(key)) orders.set(key, order)
-    })
+  result.mailboxesScanned = gmail.scanned
+  result.needsReconnectEmails = gmail.needsReconnect
+  result.emailsRead = gmail.recordsRead
+  result.emailsSkipped = gmail.recordsSkipped
+  for (const outcome of [gmail, api]) {
+    result.recordsRead += outcome.recordsRead
+    result.recordsSkipped += outcome.recordsSkipped
+    result.problems.push(...outcome.problems)
+  }
+
+  // Nothing could be read because nothing is connected: say what to connect
+  const unreachable = new Set(result.problems.filter((p) => p.kind === 'NOT_CONNECTED').map((p) => p.providerId))
+  if (selected.every((p) => unreachable.has(p.id))) {
+    if (emailProviders.length > 0) throw new EnrichmentError('NO_MAILBOX', 'Connect a Gmail account first.')
+    throw new EnrichmentError('NO_CREDENTIALS', result.problems.map((p) => p.message).join(' '))
+  }
+
+  // The same order can reach two inboxes, or be found by two runs; keep one
+  const orders = new Map<string, ParsedOrder>()
+  for (const order of [...gmail.orders, ...api.orders]) {
+    const key = `${order.provider}:${order.externalOrderId}`
+    if (!orders.has(key)) orders.set(key, order)
   }
   result.ordersFound = orders.size
   if (orders.size === 0) return result
@@ -363,7 +283,8 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
       charges: order.charges satisfies EnrichmentCharge[],
       details: order.details ?? [],
       matchConfidence: match?.confidence ?? null,
-      gmailMessageId: order.sourceMessageId,
+      sourceType: getEnrichmentProvider(order.provider)?.source.type ?? 'gmail',
+      sourceRecordId: order.sourceMessageId,
     }
     try {
       if (stored) {

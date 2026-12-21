@@ -1,6 +1,12 @@
 export type {
   EmailAttachment,
   RawEmail,
+  RawApiRecord,
+  GmailSource,
+  ApiSource,
+  ApiFetchContext,
+  CredentialField,
+  EnrichmentSource,
   EnrichmentCategoryDef,
   OrderDetail,
   MatchOptions,
@@ -9,7 +15,11 @@ export type {
   OrderPayment,
   ParsedOrder,
   EnrichmentProvider,
+  EmailEnrichmentProvider,
+  ApiEnrichmentProvider,
 } from './types.js'
+export { CredentialsRejectedError, isEmailProvider, isApiProvider } from './types.js'
+export type { EnrichmentProviderInfo, EnrichmentSourceInfo } from './registry.js'
 export {
   getEnrichmentProvider,
   listEnrichmentProviders,

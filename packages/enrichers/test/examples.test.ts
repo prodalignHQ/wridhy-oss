@@ -5,6 +5,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseEml } from '../src/dev/index.js'
 import { exampleFuelProvider } from '../examples/fuel-station.provider.js'
+import { exampleFuelApiProvider } from '../examples/fuel-api.provider.js'
+import { CredentialsRejectedError, isApiProvider, isEmailProvider } from '../src/index.js'
 import { matchOrders, getEnrichmentProvider, listEnrichmentCategories, ENRICHMENT_CATEGORIES } from '../src/index.js'
 import { listEnrichmentProviders } from '../src/index.js'
 
@@ -50,6 +52,54 @@ test('a provider can narrow the matching window for its own orders', async () =>
   assert.equal(matchOrders([order], [txn('same-day', 5)], [exampleFuelProvider]).matches.length, 1)
 })
 
+// API source: the same vendor, read from its API instead of email
+
+const apiFixture = () => JSON.parse(fixture('example-fuel-api-receipt.json').toString('utf8')) as { receiptId: string }
+
+test('api example provider reads a receipt record', async () => {
+  const body = apiFixture()
+  const order = await exampleFuelApiProvider.parse({ id: body.receiptId, occurredAt: new Date(), body })
+  assert.ok(order)
+  assert.equal(order.externalOrderId, 'EF-20261105-00421')
+  assert.equal(order.totalPaid, 1925)
+  assert.equal(order.orderedAt.toISOString(), '2026-11-05T09:12:44.000Z')
+  assert.deepEqual(order.items, [{ name: 'Petrol (Premium)', quantity: 1, amount: 1924.89 }])
+  assert.deepEqual(order.payments, [{ method: 'UPI', amount: 1925 }])
+  assert.equal(order.sourceMessageId, 'EF-20261105-00421')
+})
+
+test('api example provider skips records that are not receipts', async () => {
+  for (const body of [null, 'oops', {}, { receiptId: 'x' }]) {
+    assert.equal(await exampleFuelApiProvider.parse({ id: 'x', occurredAt: new Date(), body }), null)
+  }
+})
+
+test('api source pages through the API with the stored key and reports a refused key', async () => {
+  const calls: Array<{ url: string; auth: string | undefined }> = []
+  const pages = [
+    { receipts: [{ receiptId: 'A', issuedAt: '2026-11-01T00:00:00Z' }], nextPage: 2 },
+    { receipts: [{ receiptId: 'B', issuedAt: '2026-11-02T00:00:00Z' }, { issuedAt: 'no id' }], nextPage: null },
+  ]
+  const fakeFetch = (async (url: string, init?: RequestInit) => {
+    calls.push({ url, auth: (init?.headers as Record<string, string>)['Authorization'] })
+    return new Response(JSON.stringify(pages[calls.length - 1]), { status: 200 })
+  }) as unknown as typeof fetch
+  const ctx = { credentials: { apiKey: 'k-123' }, from: new Date('2026-11-01'), to: new Date('2026-11-30'), fetch: fakeFetch }
+
+  const records = await exampleFuelApiProvider.source.fetch(ctx)
+  assert.deepEqual(records.map((r) => r.id), ['A', 'B'])
+  assert.deepEqual(calls.map((c) => c.auth), ['Bearer k-123', 'Bearer k-123'])
+  assert.match(calls[1]!.url, /from=2026-11-01&to=2026-11-30&page=2$/)
+
+  const refused = (async () => new Response('no', { status: 401 })) as unknown as typeof fetch
+  await assert.rejects(exampleFuelApiProvider.source.fetch({ ...ctx, fetch: refused }), CredentialsRejectedError)
+})
+
+test('providers tell their source apart', () => {
+  assert.ok(isEmailProvider(exampleFuelProvider) && !isApiProvider(exampleFuelProvider))
+  assert.ok(isApiProvider(exampleFuelApiProvider) && !isEmailProvider(exampleFuelApiProvider))
+})
+
 // Registry rules the guide promises
 
 test('every registered provider points at a registered category', () => {
@@ -62,6 +112,11 @@ test('only categories with a provider are listed for menus', () => {
   assert.ok(listed.includes('food'))
   assert.ok(!listed.includes('vehicles'))
   assert.equal(getEnrichmentProvider('examplefuel'), undefined) // the example is not registered
+})
+
+test('the registry describes a provider\'s source without code', () => {
+  const swiggy = listEnrichmentProviders().find((p) => p.id === 'swiggy')
+  assert.deepEqual(swiggy?.source, { type: 'gmail', senders: ['swiggy.in'] })
 })
 
 test('category icons are lucide names in kebab-case', () => {

@@ -15,6 +15,8 @@ interface EnrichResult {
   providers: string[]
   mailboxesScanned: string[]
   needsReconnectEmails: string[]
+  /** Vendors that could not be read this time, and why (not connected, key rejected, unreachable) */
+  problems?: Array<{ providerId: string; kind: string; message: string }>
   emailsRead: number
   emailsSkipped: number
   ordersFound: number
@@ -141,7 +143,7 @@ export function EnrichmentBackfillCard({
                 {result.enriched > 0
                   ? `Added details to ${result.enriched} transaction${result.enriched === 1 ? '' : 's'}`
                   : result.ordersFound === 0
-                    ? 'No matching emails found for this range'
+                    ? 'No matching orders found for this range'
                     : 'No new transactions to update'}
               </p>
               <p className="text-muted-foreground">
@@ -155,6 +157,14 @@ export function EnrichmentBackfillCard({
                   Reconnect Gmail for {result.needsReconnectEmails.join(', ')} to include it.
                 </p>
               )}
+              {/* Gmail's "not connected" is covered by the line above and the page's own banner */}
+              {(result.problems ?? [])
+                .filter((p) => p.kind !== 'NOT_CONNECTED' || !p.message.startsWith('Connect a Gmail'))
+                .map((p) => (
+                  <p key={`${p.providerId}:${p.kind}`} className="text-amber-600 dark:text-amber-400">
+                    {p.message}
+                  </p>
+                ))}
             </div>
           )}
 

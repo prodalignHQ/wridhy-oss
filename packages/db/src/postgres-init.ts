@@ -229,7 +229,8 @@ export async function initPostgresDatabase(sql: Sql) {
       charges JSONB NOT NULL DEFAULT '[]'::jsonb,
       details JSONB NOT NULL DEFAULT '[]'::jsonb,
       match_confidence TEXT,
-      gmail_message_id TEXT,
+      source_type TEXT NOT NULL DEFAULT 'gmail',
+      source_record_id TEXT,
       created_at TIMESTAMP DEFAULT now() NOT NULL
     );
 
@@ -433,7 +434,24 @@ async function ensureHouseholdSchema(sql: Sql) {
       updated_at TIMESTAMP DEFAULT now() NOT NULL
     );
     ALTER TABLE households ADD COLUMN IF NOT EXISTS enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+    -- Created here, not with the other tables, because it points at households
+    CREATE TABLE IF NOT EXISTS integration_credentials (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      household_id UUID NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL,
+      secrets TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      last_synced_at TIMESTAMP,
+      created_at TIMESTAMP DEFAULT now() NOT NULL,
+      updated_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_integration_credentials_provider ON integration_credentials(household_id, provider);
     ALTER TABLE transaction_enrichments ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '[]'::jsonb;
+    -- Replace gmail_message_id, which stays in older databases unused
+    ALTER TABLE transaction_enrichments ADD COLUMN IF NOT EXISTS source_type TEXT NOT NULL DEFAULT 'gmail';
+    ALTER TABLE transaction_enrichments ADD COLUMN IF NOT EXISTS source_record_id TEXT;
 
     CREATE TABLE IF NOT EXISTS household_members (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

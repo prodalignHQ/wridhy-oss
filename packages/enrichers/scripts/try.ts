@@ -1,8 +1,12 @@
 /**
- * Runs a provider against saved emails and prints what it understood.
+ * Runs a provider against saved records and prints what it understood.
  *
- *   pnpm --filter @wridhy/enrichers try <provider> <file.eml> [more.eml ...]
+ *   pnpm --filter @wridhy/enrichers try <provider> <file.eml> [more.eml ...]    # Gmail providers
+ *   pnpm --filter @wridhy/enrichers try <provider> <file.json> [more.json ...]  # API providers
  *   pnpm --filter @wridhy/enrichers try <provider> <file.eml> --lines   # also show the text lines of the body
+ *
+ * A .json file is one API response body (what the vendor's API returns for one record).
+ * Nothing is fetched: API providers are never called over the network from here.
  *
  * <provider> is a registered id (`swiggy`) or a path to a provider file
  * (`src/providers/mine.provider.ts`), so you can iterate before registering it.
@@ -11,7 +15,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { getEnrichmentProvider, listEnrichmentProviders, type EnrichmentProvider } from '../src/index.js'
+import { getEnrichmentProvider, listEnrichmentProviders, isEmailProvider, type EnrichmentProvider, type ParsedOrder } from '../src/index.js'
 import { htmlToLines } from '../src/html.js'
 import { parseEml } from '../src/dev/index.js'
 
@@ -34,8 +38,8 @@ async function main() {
 
   if (!providerId) {
     console.log('Registered providers:')
-    for (const p of listEnrichmentProviders()) console.log(`  ${p.id}  (${p.displayName}, category ${p.category})`)
-    console.log('\nUsage: try <provider-id> <file.eml> [--lines]')
+    for (const p of listEnrichmentProviders()) console.log(`  ${p.id}  (${p.displayName}, category ${p.category}, source ${p.source.type})`)
+    console.log('\nUsage: try <provider-id> <file.eml|file.json> [--lines]')
     return
   }
   const provider = await loadProvider(providerId)
@@ -51,18 +55,26 @@ async function main() {
   }
 
   for (const file of files) {
-    const email = parseEml(fs.readFileSync(file), file)
     console.log(`\n=== ${file}`)
-    console.log(`from: ${email.from}\nsubject: ${email.subject}\nattachments: ${email.attachments.map((a) => a.filename).join(', ') || '(none)'}`)
-    if (showLines) {
-      console.log('\n--- body as text lines (what a parser sees)')
-      htmlToLines(email.html ?? email.text ?? '').forEach((l, i) => console.log(`${String(i).padStart(3)}  ${l}`))
+    let order: ParsedOrder | null
+    if (isEmailProvider(provider)) {
+      const email = parseEml(fs.readFileSync(file), file)
+      console.log(`from: ${email.from}\nsubject: ${email.subject}\nattachments: ${email.attachments.map((a) => a.filename).join(', ') || '(none)'}`)
+      if (showLines) {
+        console.log('\n--- body as text lines (what a parser sees)')
+        htmlToLines(email.html ?? email.text ?? '').forEach((l, i) => console.log(`${String(i).padStart(3)}  ${l}`))
+      }
+      const { senders } = provider.source
+      if (!senders.some((s) => email.from.toLowerCase().includes(s))) {
+        console.log(`\n! The sender is not in this provider's source \`senders\` (${senders.join(', ')}), so the app would never offer it this email.`)
+      }
+      order = await provider.parse(email)
+    } else {
+      const body: unknown = JSON.parse(fs.readFileSync(file, 'utf8'))
+      order = await provider.parse({ id: path.basename(file), occurredAt: new Date(), body })
     }
-    const senderOk = provider.senders.some((s) => email.from.toLowerCase().includes(s))
-    if (!senderOk) console.log(`\n! The sender is not in this provider's \`senders\` (${provider.senders.join(', ')}), so the app would never offer it this email.`)
-    const order = await provider.parse(email)
     console.log('\n--- parse result')
-    console.log(order ? JSON.stringify(order, null, 2) : 'null  (the provider skipped this email)')
+    console.log(order ? JSON.stringify(order, null, 2) : 'null  (the provider skipped this record)')
   }
 }
 

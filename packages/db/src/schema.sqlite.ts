@@ -303,11 +303,28 @@ export const transactionEnrichments = sqliteTable('transaction_enrichments', {
   charges: text('charges', { mode: 'json' }).notNull().$type<EnrichmentCharge[]>().$defaultFn(() => []),
   details: text('details', { mode: 'json' }).notNull().$type<EnrichmentDetail[]>().$defaultFn(() => []),
   matchConfidence: text('match_confidence'),
-  gmailMessageId: text('gmail_message_id'),
+  sourceType: text('source_type').notNull().default('gmail'),
+  sourceRecordId: text('source_record_id'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 }, (table) => [
   uniqueIndex('idx_txn_enrichments_order').on(table.householdId, table.provider, table.externalOrderId),
   uniqueIndex('idx_txn_enrichments_txn').on(table.transactionId),
+])
+
+// ─── Integration Credentials ─────────────────────────────────────────────────
+
+export const integrationCredentials = sqliteTable('integration_credentials', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(),
+  secrets: text('secrets').notNull(),
+  status: text('status', { enum: ['active', 'invalid'] }).notNull().default('active'),
+  lastSyncedAt: integer('last_synced_at', { mode: 'timestamp' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+}, (table) => [
+  uniqueIndex('idx_integration_credentials_provider').on(table.householdId, table.provider),
 ])
 
 // ─── Invoices ────────────────────────────────────────────────────────────────

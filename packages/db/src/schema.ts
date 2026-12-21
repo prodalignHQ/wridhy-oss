@@ -325,11 +325,30 @@ export const transactionEnrichments = pgTable('transaction_enrichments', {
   charges: jsonb('charges').$type<EnrichmentCharge[]>().notNull().default([]),
   details: jsonb('details').$type<EnrichmentDetail[]>().notNull().default([]), // extra label/value facts
   matchConfidence: text('match_confidence'), // 'high' | 'low' | NULL when unmatched
-  gmailMessageId: text('gmail_message_id'),
+  sourceType: text('source_type').notNull().default('gmail'), // which kind of source it was read from: 'gmail' | 'api'
+  sourceRecordId: text('source_record_id'), // id of the record at the source (Gmail message id, vendor's receipt id)
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => [
   uniqueIndex('idx_txn_enrichments_order').on(table.householdId, table.provider, table.externalOrderId),
   uniqueIndex('idx_txn_enrichments_txn').on(table.transactionId),
+])
+
+// ─── Integration Credentials ─────────────────────────────────────────────────
+// What a household typed in to connect a non-Gmail source (an API key, a token).
+// Gmail has its own table above because it is an OAuth grant tied to a person.
+
+export const integrationCredentials = pgTable('integration_credentials', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }), // who entered it
+  provider: text('provider').notNull(), // 'examplefuel-api' | ...
+  secrets: text('secrets').notNull(), // encrypted JSON object of the values, by credential field key
+  status: text('status', { enum: ['active', 'invalid'] }).notNull().default('active'), // 'invalid': the vendor refused it
+  lastSyncedAt: timestamp('last_synced_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex('idx_integration_credentials_provider').on(table.householdId, table.provider),
 ])
 
 // ─── Invoices ────────────────────────────────────────────────────────────────

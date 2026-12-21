@@ -33,14 +33,22 @@ export function EnrichmentProviderList({
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground">{p.displayName}</p>
             <p className="text-xs text-muted-foreground">
-              Reads order emails from {p.senders.join(', ')} to add items and bill details to matching transactions.
+              {p.source.type === 'gmail'
+                ? `Reads order emails from ${p.source.senders.join(', ')} to add items and bill details to matching transactions.`
+                : `Fetches orders from ${p.displayName} to add items and bill details to matching transactions.${
+                    p.connection?.status === 'invalid'
+                      ? ' The saved credentials were rejected: connect again.'
+                      : p.connection?.connected
+                        ? ''
+                        : ' Not connected yet.'
+                  }`}
             </p>
           </div>
           <Switch
             checked={p.enabled}
             disabled={disabled || savingId === p.id}
             onCheckedChange={(checked) => onToggle(p.id, checked)}
-            aria-label={`Fetch ${p.displayName} order details from email`}
+            aria-label={`Fetch ${p.displayName} order details`}
           />
         </div>
       ))}

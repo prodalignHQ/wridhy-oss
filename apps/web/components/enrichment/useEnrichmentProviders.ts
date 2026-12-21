@@ -12,12 +12,19 @@ export interface EnrichmentCategoryInfo {
   icon: string
 }
 
+export type EnrichmentSourceInfo =
+  | { type: 'gmail'; senders: string[] }
+  | { type: 'api'; credentials: Array<{ key: string; label: string; secret?: boolean; help?: string; optional?: boolean }> }
+
 export interface EnrichmentProviderInfo {
   id: string
   displayName: string
   category: string
-  senders: string[]
+  /** Where the vendor's orders come from: the connected mailbox, or the vendor's API */
+  source: EnrichmentSourceInfo
   enabled: boolean
+  /** API vendors only: whether the household has stored credentials, and whether they still work */
+  connection?: { connected: boolean; status: 'active' | 'invalid' | null; lastSyncedAt: string | null }
 }
 
 /** The vendors that can add order details, with the household's opt-in state. */

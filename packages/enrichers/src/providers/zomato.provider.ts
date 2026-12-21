@@ -1,6 +1,6 @@
 import { htmlToLines, parseMoney } from '../html.js'
 import { pdfToText } from '../pdf.js'
-import type { EnrichmentProvider, OrderCharge, OrderItem, ParsedOrder, RawEmail } from '../types.js'
+import type { EmailEnrichmentProvider, OrderCharge, OrderItem, ParsedOrder, RawEmail } from '../types.js'
 
 const ITEM_LINE = /^(\d+)\s*x\s+(.+)$/i
 
@@ -28,12 +28,11 @@ export function parseZomatoInvoiceItems(text: string): OrderItem[] {
  *   ... ORDER ID: <id> / Delivered / <restaurant> / <address> /
  *   <qty> X <item> ... / Total paid - ₹576.63
  */
-export const zomatoProvider: EnrichmentProvider = {
+export const zomatoProvider: EmailEnrichmentProvider = {
   id: 'zomato',
   displayName: 'Zomato',
   category: 'food',
-  senders: ['zomato.com'],
-  searchHint: 'subject:(order)',
+  source: { type: 'gmail', senders: ['zomato.com'], searchHint: 'subject:(order)' },
 
   matchesTransaction(text) {
     return /zomato|eternal\s*(ltd|limited)/i.test(text)

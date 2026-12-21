@@ -73,7 +73,7 @@ Turborepo + pnpm workspaces. Three apps and five packages:
 - **`packages/db`** — Drizzle ORM schema + PostgreSQL client. The single source of truth for all table definitions and relations. Exported as `@wridhy/db`.
 - **`packages/types`** — Shared Zod schemas and inferred TypeScript types used across `api` and `web`.
 - **`packages/parsers`** — Bank statement parsers. Each bank implements `BankParser` (see `base.parser.ts`) and is registered via `parser-registry.ts`. Currently supports ICICI savings (CSV/XLS/PDF) and ICICI credit card.
-- **`packages/enrichers`** — Vendor order enrichment. Each provider (Swiggy, Zomato…) reads the vendor's order email and adds items and bill details to the matching bank transaction. Providers are listed in `registry.ts` and grouped into categories in `categories.ts`, which become menus in Settings → Connectors. See `docs/customization/enrichers.md`.
+- **`packages/enrichers`** — Vendor order enrichment. Each provider (Swiggy, Zomato…) has a `source` (where its records come from: `gmail` emails, or an `api` the vendor exposes), a `parse()` (record → order) and a `matchesTransaction()`, and adds items and bill details to the matching bank transaction. Providers are listed in `registry.ts` and grouped into categories in `categories.ts`, which become menus in Settings → Connectors. See `docs/customization/enrichers.md`.
 - **`packages/rules-engine`** — Pure isomorphic categorization logic. The `categorize()` function applies the household's own rules → default rules → merchant dictionary → default, in that priority order.
 - **`packages/utils`** — Shared utilities: `cn()` for Tailwind class merging, currency formatters, color assignment, string hashers.
 
@@ -124,6 +124,8 @@ Key relationships:
 - **`households` / `household_members`** — The tenant, and the logins in it. Each member is bound to one `owners` row (the person they are).
 - **`owners`** — People who share finances (e.g., "Self", "Partner"). Transactions can be split between multiple owners via the `transaction_owners` junction table, which tracks each owner's `amount` and `percentage` share.
 - **`categories`** — One set per household. `isSystem` marks a default; core ones (income, investments, transfers) cannot be deleted. Supports parent/child hierarchy via `parentId`.
+- **`integrationCredentials`** — A household's stored credentials (API key, token) for a non-Gmail enrichment source, encrypted as one JSON blob per `(householdId, provider)`. `status` is `invalid` once the vendor refused them.
+- **`transactionEnrichments`** — Order details (items, charges, details as JSONB) attached to a transaction. `sourceType` / `sourceRecordId` say which kind of source and which record it came from (replacing the old `gmailMessageId`, which older databases keep, unused).
 - **`categorizationRules`** — One set per household. `source = 'system'` marks a default rule (priority 1100+), which is editable and runs after the household's own (`source = 'user'`, priority 1–999).
 - **`invoices`** — A snapshot/report grouping statements and their transactions. Contains `invoiceStatements` (which statements are included) and `invoiceItems` (denormalized transaction snapshots with owner data stored as JSONB).
 - **`dedupHash`** on `transactions` — unique constraint preventing duplicate imports.
@@ -132,10 +134,12 @@ Key relationships:
 
 Full guide, with a worked example and an AI-agent prompt: `docs/customization/enrichers.md`.
 
-1. Create `packages/enrichers/src/providers/<vendor>.provider.ts` implementing `EnrichmentProvider` (copy `examples/fuel-station.provider.ts`).
+1. Create `packages/enrichers/src/providers/<vendor>.provider.ts` implementing `EmailEnrichmentProvider` (`source: { type: 'gmail', senders }`; copy `examples/fuel-station.provider.ts`) or `ApiEnrichmentProvider` (`source: { type: 'api', credentials, fetch }`; copy `examples/fuel-api.provider.ts`).
 2. Register it in `packages/enrichers/src/registry.ts`.
 3. New kind of vendor? Add an entry to `packages/enrichers/src/categories.ts`. The Connectors menu, icon and switches follow with no web change.
-4. Try it on saved emails: `pnpm --filter @wridhy/enrichers try <provider> <file.eml> --lines`. Test with `pnpm --filter @wridhy/enrichers test`.
+4. Try it on saved emails (`.eml`) or API response bodies (`.json`): `pnpm --filter @wridhy/enrichers try <provider> <file> --lines`. Test with `pnpm --filter @wridhy/enrichers test`.
+
+Sources are run by `apps/api/src/services/enrichment-sources/` (one runner per `source.type`); `enrichment.service.ts` only runs them, then matches and stores, and knows no source or vendor by name. API credentials a household types in live encrypted in `integration_credentials` (`integration-credentials.service.ts`) and are never sent to the browser; Gmail's OAuth grants stay in `gmail_connections`. A new *kind* of source is a new `source.type`, a runner and a branch in `enrichment.service.ts`: see "Adding a new kind of source" in the guide.
 
 Never commit real emails or invoices (keep them in `.for_agents/`).
 

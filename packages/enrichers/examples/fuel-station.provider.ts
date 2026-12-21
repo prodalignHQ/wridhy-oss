@@ -15,7 +15,7 @@
  * label and its value are neighbouring lines.
  */
 import { htmlToLines, parseMoney } from '../src/html.js'
-import type { EnrichmentProvider, OrderCharge, ParsedOrder, RawEmail } from '../src/types.js'
+import type { EmailEnrichmentProvider, OrderCharge, ParsedOrder, RawEmail } from '../src/types.js'
 
 /** Value of the line after the one that matches `label`, e.g. "Vehicle:" -> "KA01AB1234". */
 function after(lines: string[], label: RegExp): string | undefined {
@@ -23,17 +23,16 @@ function after(lines: string[], label: RegExp): string | undefined {
   return i >= 0 ? lines[i + 1] : undefined
 }
 
-export const exampleFuelProvider: EnrichmentProvider = {
+export const exampleFuelProvider: EmailEnrichmentProvider = {
   // Stored on every order and in the household's opt-in list. Never change it once released.
   id: 'examplefuel',
   displayName: 'Example Fuel Co',
   // Must exist in src/categories.ts. Add a "vehicles" entry there to use this.
   category: 'vehicles',
 
-  // Gmail only searches these senders, so keep them tight. A domain or a full address.
-  senders: ['examplefuel.test'],
-  // Optional: keeps marketing mail out of the search
-  searchHint: 'subject:(receipt)',
+  // Where the records come from. Gmail only searches these senders, so keep them tight
+  // (a domain or a full address). `searchHint` is optional and keeps marketing mail out.
+  source: { type: 'gmail', senders: ['examplefuel.test'], searchHint: 'subject:(receipt)' },
 
   // Which bank rows are payments to this vendor? Be specific: a false match attaches the wrong order.
   matchesTransaction(text) {

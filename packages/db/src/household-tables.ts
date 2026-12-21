@@ -8,6 +8,7 @@ export const HOUSEHOLD_TABLES = [
   'statements',
   'transactions',
   'transaction_enrichments',
+  'integration_credentials',
   'invoices',
   'assets',
   'liabilities',
