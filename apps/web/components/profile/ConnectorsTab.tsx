@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EnrichmentProviderList } from '@/components/enrichment/EnrichmentProviderList'
+import { EnrichmentBackfillCard } from '@/components/enrichment/EnrichmentBackfillCard'
 import { GMAIL_SECTION } from '@/components/enrichment/connector-sections'
 import { useEnrichmentProviders } from '@/components/enrichment/useEnrichmentProviders'
 
@@ -227,15 +228,24 @@ export function ConnectorsTab({
       )}
 
       {activeCategory && (
-        <Card className="p-4 bg-card border-border">
-          <EnrichmentProviderList
+        <>
+          <Card className="p-4 bg-card border-border">
+            <EnrichmentProviderList
+              providers={orderProviders.providers.filter((p) => p.category === activeSection)}
+              loading={orderProviders.loading}
+              savingId={orderProviders.savingId}
+              onToggle={orderProviders.setEnabled}
+              disabled={!hasEmail}
+            />
+          </Card>
+
+          <EnrichmentBackfillCard
+            key={activeCategory.id}
+            categoryLabel={activeCategory.label}
             providers={orderProviders.providers.filter((p) => p.category === activeSection)}
-            loading={orderProviders.loading}
-            savingId={orderProviders.savingId}
-            onToggle={orderProviders.setEnabled}
             disabled={!hasEmail}
           />
-        </Card>
+        </>
       )}
 
       {activeSection === GMAIL_SECTION.id && (

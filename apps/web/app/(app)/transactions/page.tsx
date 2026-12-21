@@ -16,7 +16,6 @@ import {
   User,
   X,
   Check,
-  UtensilsCrossed,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -41,7 +40,6 @@ import { OwnerAvatars } from '@/components/ui/custom/OwnerAvatars'
 import { SplitOwnerModal } from '@/components/transactions/split-owner-modal'
 import { OwnerPicker } from '@/components/transactions/owner-picker'
 import { OrderDetailsPopover } from '@/components/transactions/order-details-popover'
-import { EnrichOrdersDialog } from '@/components/enrichment/EnrichOrdersDialog'
 import { CategoryPicker, type PickerCategory } from '@/components/transactions/category-picker'
 import { useRulePrompt } from '@/components/rules/use-rule-prompt'
 import {
@@ -158,7 +156,6 @@ export default function TransactionsPage() {
   const [datePopoverOpen, setDatePopoverOpen] = useState(false)
   const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear())
   const [morePopoverOpen, setMorePopoverOpen] = useState(false)
-  const [enrichOpen, setEnrichOpen] = useState(false)
 
   // Selection & Bulk actions
   const [selectedTransactionIds, setSelectedTransactionIds] = useState<Set<string>>(new Set())
@@ -963,16 +960,6 @@ export default function TransactionsPage() {
               </div>
             </PopoverContent>
           </Popover>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setEnrichOpen(true)}
-            className="rounded-xl h-9 px-3 text-xs gap-2 font-medium border-border bg-background/70 text-foreground/85 hover:text-foreground hover:bg-background"
-          >
-            <UtensilsCrossed size={14} />
-            <span>Order details</span>
-          </Button>
         </div>
       </div>
 
@@ -1364,14 +1351,6 @@ export default function TransactionsPage() {
       </Dialog>
 
       {ruleDialog}
-
-      <EnrichOrdersDialog
-        open={enrichOpen}
-        onOpenChange={setEnrichOpen}
-        initialStart={filters.startDate}
-        initialEnd={filters.endDate}
-        onDone={() => void fetchTransactions()}
-      />
     </div>
   )
 }
