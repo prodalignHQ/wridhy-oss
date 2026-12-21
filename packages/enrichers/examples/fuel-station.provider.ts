@@ -1,6 +1,6 @@
 /**
  * A complete, working provider, used as the worked example in
- * devdocs/guides/02-enrichers/README.md. It is NOT registered, so it never appears
+ * docs/customization/enrichers.md. It is NOT registered, so it never appears
  * in the app. To use it as a starting point, copy it to src/providers/, rename it,
  * and register it (see the guide).
  *

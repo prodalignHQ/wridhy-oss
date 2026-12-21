@@ -17,7 +17,7 @@ Food-order transactions from Swiggy and Zomato can now show the restaurant, the 
 - **Zomato prices:** item prices come from the restaurant invoice PDF attached to the email. Delivery, platform fees and other charges are shown as one remaining line.
 - **Extensible vendors and categories:** a new `@wridhy/enrichers` package holds the vendor parsers and the matcher. Adding a vendor is one provider file and one line in its registry. Adding a kind of vendor (shopping, vehicles…) is one entry in its categories list; the Connectors menu, icon and switches appear without any web change.
 - **Extra order facts:** an order can carry label/value details beyond items and charges (a vehicle number, litres of fuel). They show in the popover.
-- **Developer guide:** `devdocs/guides/02-enrichers/README.md` explains how to write an enricher, with a worked example, a `try` command that runs a provider on a saved `.eml`, and a ready prompt for AI agents.
+- **Developer guide:** `docs/customization/enrichers.md` explains how to write an enricher, with a worked example, a `try` command that runs a provider on a saved `.eml`, and a ready prompt for AI agents.
 - **API:** `GET` and `PUT /v1/enrichment/providers` (the `GET` also returns the categories), `POST /v1/enrichment/run` and `GET /v1/enrichment/transactions/:id`. Transaction and invoice responses now include an `enrichment` field, and statement upload and Gmail import responses include an `enrichment` summary.
 
 ### Changed

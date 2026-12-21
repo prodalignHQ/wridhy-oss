@@ -73,7 +73,7 @@ Turborepo + pnpm workspaces. Three apps and five packages:
 - **`packages/db`** — Drizzle ORM schema + PostgreSQL client. The single source of truth for all table definitions and relations. Exported as `@wridhy/db`.
 - **`packages/types`** — Shared Zod schemas and inferred TypeScript types used across `api` and `web`.
 - **`packages/parsers`** — Bank statement parsers. Each bank implements `BankParser` (see `base.parser.ts`) and is registered via `parser-registry.ts`. Currently supports ICICI savings (CSV/XLS/PDF) and ICICI credit card.
-- **`packages/enrichers`** — Vendor order enrichment. Each provider (Swiggy, Zomato…) reads the vendor's order email and adds items and bill details to the matching bank transaction. Providers are listed in `registry.ts` and grouped into categories in `categories.ts`, which become menus in Settings → Connectors. See `devdocs/guides/02-enrichers/README.md`.
+- **`packages/enrichers`** — Vendor order enrichment. Each provider (Swiggy, Zomato…) reads the vendor's order email and adds items and bill details to the matching bank transaction. Providers are listed in `registry.ts` and grouped into categories in `categories.ts`, which become menus in Settings → Connectors. See `docs/customization/enrichers.md`.
 - **`packages/rules-engine`** — Pure isomorphic categorization logic. The `categorize()` function applies the household's own rules → default rules → merchant dictionary → default, in that priority order.
 - **`packages/utils`** — Shared utilities: `cn()` for Tailwind class merging, currency formatters, color assignment, string hashers.
 
@@ -130,7 +130,7 @@ Key relationships:
 
 ### Adding a New Enricher (vendor or category)
 
-Full guide, with a worked example and an AI-agent prompt: `devdocs/guides/02-enrichers/README.md`.
+Full guide, with a worked example and an AI-agent prompt: `docs/customization/enrichers.md`.
 
 1. Create `packages/enrichers/src/providers/<vendor>.provider.ts` implementing `EnrichmentProvider` (copy `examples/fuel-station.provider.ts`).
 2. Register it in `packages/enrichers/src/registry.ts`.
@@ -143,6 +143,8 @@ Never commit real emails or invoices (keep them in `.for_agents/`).
 
 1. Create `packages/parsers/src/banks/<bankid>.parser.ts` implementing the `BankParser` interface from `base.parser.ts`.
 2. Register it in `packages/parsers/src/parser-registry.ts`.
+
+A bank usually has several statement formats (PDF, CSV, XLS), each needing its own parser plus a composite. Full guide, with an AI-agent prompt: `docs/customization/parsers.md`.
 
 ### Adding a New API Route
 

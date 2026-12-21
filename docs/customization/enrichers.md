@@ -299,7 +299,7 @@ Replace the `<…>` parts:
 ````text
 Write a new enrichment provider for the Wridhy app.
 
-Read first, and follow exactly: devdocs/guides/02-enrichers/README.md
+Read first, and follow exactly: docs/customization/enrichers.md
 Use as the pattern: packages/enrichers/examples/fuel-station.provider.ts
 and the Swiggy/Zomato providers in packages/enrichers/src/providers/.
 

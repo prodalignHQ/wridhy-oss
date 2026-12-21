@@ -47,3 +47,6 @@ pnpm-debug.log*
 
 # Testing
 coverage/
+
+# Agent working data: real statements and emails, never commit
+.for_agents/
