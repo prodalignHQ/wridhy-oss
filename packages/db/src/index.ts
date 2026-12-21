@@ -59,8 +59,8 @@ function getSqliteDb() {
     return drizzle(sqlite, { schema: sqliteSchema })
   } else {
     const req = import.meta.url ? createRequire(import.meta.url) : require
-    const { drizzle } = require('drizzle-orm/better-sqlite3')
-    const Database = require('better-sqlite3')
+    const { drizzle } = req('drizzle-orm/better-sqlite3')
+    const Database = req('better-sqlite3')
     const sqlite = new Database(dbPath)
     initSqliteDatabase(sqlite)
     return drizzle(sqlite, { schema: sqliteSchema })
