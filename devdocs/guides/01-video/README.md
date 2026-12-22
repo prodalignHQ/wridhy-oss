@@ -78,6 +78,14 @@ The salary history and financial years in `demo-seed.ts` are fixed too, and stop
 Add a `clip('name', '/start-path', async t => { ... })` block in `clips.mjs`, record it,
 then add it under its heading in the root `README.md`.
 
+## The Blinkit clip
+
+`blinkit-sync` runs the real bookmark script against `blinkit-mock.mjs`, which answers for
+`https://blinkit.com` inside the browser (Playwright routes). The stand-in page is labelled as
+such and does not imitate the vendor's site. Its two orders must equal the two `UPI/BLINKIT/GROCERIES`
+debits in `demo-seed.ts` (610 and 850, since the seed rounds amounts to 10). The clip switches the
+recording between tabs with `t.switchTo(page)`.
+
 ## Rules
 
 - Mock only external services. Everything else on screen must be the real app.

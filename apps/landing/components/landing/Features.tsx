@@ -57,8 +57,14 @@ const features: FeatureItem[] = [
   {
     title: "Order Details",
     description:
-      "Opt in per vendor under Connectors to read Swiggy and Zomato order emails from your connected Gmail accounts and attach the restaurant, items ordered and bill breakdown to your transactions and invoices.",
+      "Opt in per vendor under Connectors to read Swiggy and Zomato order emails from your connected Gmail accounts and attach the restaurant, items ordered and bill breakdown to your transactions and invoices, including past ones with a backfill.",
     video: "/media/order-details.mp4",
+  },
+  {
+    title: "Order Details from Your Browser",
+    description:
+      "For vendors like Blinkit, drag a Sync bookmark to your bookmarks bar and click it on the vendor's site. Your own browser reads your orders with your own login and only the items and bill are sent to Wridhy.",
+    video: "/media/blinkit-sync.mp4",
   },
   {
     title: "Household & Expense Splitting",

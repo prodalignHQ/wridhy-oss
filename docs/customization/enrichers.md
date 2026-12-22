@@ -1,6 +1,6 @@
 # Writing an enricher
 
-An **enricher** teaches the app to add detail to a bank transaction by reading what the vendor recorded for it: the order email, or, for a vendor with an HTTP API, the record the API returns. Swiggy and Zomato are the two that ship (both read email): a transaction paid to them gains the restaurant, the items and the bill.
+An **enricher** teaches the app to add detail to a bank transaction by reading what the vendor recorded for it: the order email, the record a vendor's HTTP API returns, or, for a vendor that only answers a real browser session, what the user's own browser reads from the vendor's site. Swiggy and Zomato (email) and Blinkit (browser) ship: a transaction paid to them gains the restaurant or store, the items and the bill.
 
 This guide is for developers, and for AI agents working on their behalf. It covers:
 
@@ -23,6 +23,8 @@ This guide is for developers, and for AI agents working on their behalf. It cove
    Gmail   search the vendor's senders ──▶ emails          ┐
    API     call the vendor's API with   ──▶ JSON records   ┤
            the household's stored key                      │
+   Browser the user's own browser reads ──▶ JSON records   ┤
+           the vendor's site (a bookmark)                  │
                                                            │  provider.parse(record)
                                                            ▼
  PARSER                                              ParsedOrder   (restaurant, items, charges, total, details)
@@ -42,7 +44,7 @@ Everything a vendor needs lives in **one provider file** in `packages/enrichers`
 
 | Where | What |
 | --- | --- |
-| `packages/enrichers/src/types.ts` | `EnrichmentProvider`, its sources (`GmailSource`, `ApiSource`), `ParsedOrder`, `EnrichmentCategoryDef`: the contract |
+| `packages/enrichers/src/types.ts` | `EnrichmentProvider`, its sources (`GmailSource`, `ApiSource`, `BrowserSource`), `ParsedOrder`, `EnrichmentCategoryDef`: the contract |
 | `packages/enrichers/src/providers/` | One file per vendor |
 | `packages/enrichers/src/registry.ts` | The list of providers. Add a line here |
 | `packages/enrichers/src/categories.ts` | The list of categories (menus). Add an entry here |
@@ -51,7 +53,8 @@ Everything a vendor needs lives in **one provider file** in `packages/enrichers`
 | `packages/enrichers/examples/` | A complete, unregistered example and its sample email |
 | `packages/enrichers/scripts/try.ts` | Runs a provider on a saved `.eml` (or, for an API provider, a saved `.json`) |
 | `apps/api/src/services/enrichment-sources/` | One runner per kind of source: `gmail.source.ts`, `api.source.ts`. Not touched when adding a vendor |
-| `apps/api/src/services/enrichment.service.ts` | Runs the sources, then matches and stores. Knows no source or vendor by name |
+| `apps/api/src/services/enrichment.service.ts` | Runs the sources, then matches and stores. Knows no source or vendor by name. `pushBrowserRecords` takes records a browser sends |
+| `apps/web/lib/bookmarklet.ts`, `apps/web/app/(app)/sync/[providerId]/` | The bookmark a browser source runs, and the Wridhy window it hands records to. Not touched when adding a vendor |
 | `apps/api/src/services/integration-credentials.service.ts` | Stores a household's API credentials, encrypted |
 
 ## Add a vendor to an existing category
@@ -115,7 +118,11 @@ interface ApiEnrichmentProvider extends ProviderBase {
   readonly source: ApiSource          // { type: 'api', credentials, fetch }
   parse(record: RawApiRecord): Promise<ParsedOrder | null>
 }
-type EnrichmentProvider = EmailEnrichmentProvider | ApiEnrichmentProvider
+interface BrowserEnrichmentProvider extends ProviderBase {
+  readonly source: BrowserSource      // { type: 'browser', origin, openUrl, script }
+  parse(record: RawApiRecord): Promise<ParsedOrder | null>
+}
+type EnrichmentProvider = EmailEnrichmentProvider | ApiEnrichmentProvider | BrowserEnrichmentProvider
 ```
 
 | Field | Notes |
@@ -142,10 +149,11 @@ For an email provider, `parse` gets a `RawEmail`: `id`, `from`, `subject`, `rece
 | `payments` | `{ method, amount }` per payment method, for a split bill (wallet + card). The matcher also tries each part. Use `[]` if unknown |
 | `details` | Optional `{ label, value }` rows for anything that is not an item or charge |
 | `sourceMessageId` | `email.id`, or `record.id` for an API record |
+| `paymentGroup` | Optional. Orders of one provider with the same value may have been charged as one payment (Blinkit splits a cart across stores). Each is matched alone first; the ones that match nothing are then matched together as one combined order (`combineOrders`) |
 
 ## Sources and credentials
 
-A **source** is where a provider's records come from. There are two kinds. Pick by how the vendor lets you reach the data.
+A **source** is where a provider's records come from. There are three kinds. Pick by how the vendor lets you reach the data: email if it sends order emails, an API if a server can call it with a key, a browser if only a logged-in browser can (a bot challenge in front of it, or a login with an OTP).
 
 ### Gmail source (email)
 
@@ -188,6 +196,27 @@ source: {
 - **Never put a credential in an error message or a log line.** Errors are written to the server log.
 - **At most 500 records** per provider per run are kept.
 - **Records are `{ id, occurredAt, body }`.** `id` should be the vendor's own stable id; it is stored as the order's source record id. `parse(record)` then reads `body`, exactly like an email provider reads an email.
+
+### Browser source (the user's own browser)
+
+```ts
+source: {
+  type: 'browser',
+  origin: 'https://blinkit.com',            // the bookmark only works on this site
+  openUrl: 'https://blinkit.com/account/orders',
+  script: BLINKIT_BROWSER_SCRIPT,           // source text, run on the vendor's page
+}
+```
+
+The server never calls the vendor. Connectors shows a "Sync <vendor>" **bookmark** to drag to the bookmarks bar (nothing is installed). On the vendor's site, logged in as usual, the user clicks it: it opens a Wridhy window, the user picks dates, and `script` runs **in the vendor's tab with the user's own session**. The records go to the Wridhy window by `postMessage` (each side checks the other's origin), and from there to `POST /v1/enrichment/providers/:id/push`. The server runs `parse()` and the shared match-and-store step, exactly as for any source.
+
+- **`script`** is the body of an async function with one argument `args = { from, to, skip, progress }` (`from`/`to` are `YYYY-MM-DD`, inclusive; `skip` is the list of order ids Wridhy already has, to leave out without fetching their details; `progress(text)` shows a status line). It returns `[{ id, occurredAt, body }]` records, or `{ records, notice, skipped }` to also show the user a note (for example "stopped at the page cap") and a skipped count. Keep it **plain JavaScript in a string** (no backticks or `${`, it is embedded in a bookmark), do all fetching of the vendor in it, and **leave all interpretation to `parse()`**, where it is tested. Read the session from the page (its state, `localStorage`), never ask the user for a token. Be gentle: sequential requests, a short pause, a page cap. Throw an `Error` with a message the user can act on ("log in again").
+- **`parse()`** is the same as for an API provider. `RawApiRecord.body` is whatever the script put there.
+- **No credentials** are stored, so there is nothing to expire. Orders that match no transaction yet are stored and matched on the next sync.
+- The automatic run after an import and the *Order details* backfill skip browser vendors (a browser has to be open): they report "synced from your browser".
+- **Test the script** by running it with `new AsyncFunction('args', script)` against a fake `window`, `localStorage` and `fetch` (see `test/blinkit.test.ts`). Test `parse()` on records built in the vendor's real layout with made-up values.
+- Worked example: `packages/enrichers/src/providers/blinkit.provider.ts`, with the analysis in [BLINKIT.md](./BLINKIT.md).
+- **Writing one for a site that has no email and no API?** See [Enriching from a website](#enriching-from-a-website-no-email-no-api) below.
 
 ### How credentials are stored
 
@@ -398,7 +427,7 @@ Check, against the real email, that:
 - **Narrow `senders` and `matchesTransaction`.** They decide whose mail is read and which transactions get an order attached. An API provider has no `senders`, so `matchesTransaction` and the fetch range are all that limit it.
 - **Templates differ within one vendor.** Swiggy restaurant orders and Instamart are different layouts. Cover what you have samples for and return `null` for the rest, rather than guessing.
 - **One email, one order.** If a vendor bundles several orders in one email, parse the first and note the limit in a comment, or open an issue about supporting several.
-- **Scope today.** Orders come from Gmail or a vendor's HTTP API, in INR. API credentials are static values the household types in (a key, a token): there is no OAuth flow for API vendors, so a vendor whose API needs one (a user signing in and approving) needs that built first. A new kind of source is a [small, separate change](#adding-a-new-kind-of-source); another currency means extending `ParsedOrder`.
+- **Scope today.** Orders come from Gmail, a vendor's HTTP API or the user's browser, in INR. API credentials are static values the household types in (a key, a token): there is no OAuth flow for API vendors, so a vendor whose API needs one (a user signing in and approving) needs that built first. A new kind of source is a [small, separate change](#adding-a-new-kind-of-source); another currency means extending `ParsedOrder`. A browser source is a manual sync (the user clicks the bookmark), it needs pop-ups allowed for the vendor's site, and a changed `script` needs the bookmark dragged again.
 - **Do not leak credentials.** Never put a key in an error message, a log line, or the `body` you return. Keep real keys out of tests and fixtures; use made-up ones.
 - **Behind the scenes** the app stores `items`, `charges` and `details` as JSON, so a provider can add detail without a database change.
 
@@ -460,3 +489,103 @@ When done, tell me: what the provider reads, what it skips, and what I should ch
 - Run `try` on your own emails and compare against the email by eye.
 - Open `git diff` for files in `packages/enrichers` only, and make sure no real names, addresses or order ids ended up in tests.
 - Switch the vendor on in Settings → Connectors, run **Order details** on a range that includes a known order, and open its (i).
+
+## Enriching from a website (no email, no API)
+
+Some vendors send no order email and offer no API, but show your orders when you are logged in on their site (quick-commerce and grocery apps are typical). You can still enrich from them: the vendor's own pages already call a private JSON API with your session, so a **browser source** makes the same calls from your tab. Blinkit is the worked example ([BLINKIT.md](./BLINKIT.md)).
+
+You do not need to read the vendor's code. The method is: **record a HAR, give it to an AI agent, check the result.**
+
+### 1. Record a HAR of one real session
+
+A HAR is a file the browser writes with every network request a page made, and its responses. Use a browser on a computer:
+
+1. Open the vendor's site in a fresh tab. Open DevTools (F12 or ⌥⌘I) → **Network**. Tick **Preserve log**. Filter by **Fetch/XHR**.
+2. Log in as you normally would, go to the page that lists your past orders, and **scroll until two or three pages have loaded** (so the agent can see how paging works).
+3. Open **one order** (and, if you can, a small one and a big one, one with a discount, one cancelled or returned, and one the vendor split into several deliveries). Each is a different response.
+4. Right-click the request list → **Save all as HAR with content**. Put the file in `.for_agents/<vendor>/` (one HAR per case is easier to read than one huge one).
+5. Note from your bank statement: **the narration** of one payment to the vendor, its amount and date, and which order it was.
+
+> **A HAR holds your login.** It contains your access token, phone number, address and card digits, in plain text. Keep it in `.for_agents/` (untracked), never commit, paste or share it, and **log out of the vendor's site afterwards** so the token dies. Anything the agent writes into code, tests or docs must use made-up values.
+
+### 2. Ask the agent to analyse it
+
+Ask the agent to read the HAR and write down, before any code (in `docs/customization/<VENDOR>.md`, like BLINKIT.md):
+
+- **Login and auth:** what identifies the user on each request (a header, a cookie), and where the page keeps it (`window` state, `localStorage`). The script will read it from the page. It must never ask the user for a token.
+- **The order list:** URL, method, body, how the next page is asked for (a cursor or page number), how many per page, newest first or not, and **how dates are written** (does the date have a year? a time zone?).
+- **One order's details:** URL, how it is addressed (order id, cart id), where the items, quantities, prices, charges and the paid total are, and whether items plus charges add up to the total.
+- **Statuses:** which orders are real purchases (delivered) and which are not (cancelled, returned, pending).
+- **Splits:** can one payment cover several orders? Which field ties them together?
+- **What is not in the HAR:** anything it had to guess. Those are the things you check by hand.
+
+Read this analysis yourself before going on. It is much cheaper to correct than code.
+
+### 3. Have it write the three pieces
+
+| Piece | Where | Job |
+| --- | --- | --- |
+| Script | `src/providers/<vendor>.browser-script.ts` | Runs in the vendor's tab. **Fetches only**: pages the list, filters to `from`..`to`, fetches the details, returns raw records |
+| Provider | `src/providers/<vendor>.provider.ts` | `parse(record)` turns a record into items, charges and total. `matchesTransaction` recognises the bank narration. `source: { type: 'browser', origin, openUrl, script }` |
+| Tests | `test/<vendor>.test.ts` | Fake `fetch` and `window` for the script, made-up records for `parse()` |
+
+Rules that keep it safe and testable:
+
+- **Script is plain JavaScript in a string** (no backticks or `${`): it is embedded in a bookmark. Look at `blinkit.browser-script.ts` for the pattern, and comment it well.
+- **The script collects, `parse()` interprets.** Put the vendor's raw responses in `body` and read them in `parse()`, where `try` and tests can reach them.
+- **Be gentle:** one request at a time, a short pause, a page cap, and a `notice` when the cap stops the walk before `from`.
+- **Honour `args.skip`:** do not fetch details for ids in it. It is what makes a second sync fast.
+- **Fail with a message the user can act on** ("log in to <vendor> and try again"). Skip an order whose details fail rather than losing the batch.
+- **Handle dates carefully.** If the list gives dates without a year, work the year out from the list's order. Convert in the vendor's time zone, not the browser's.
+- **Several orders, one payment?** Set `paymentGroup` in `parse()` to the shared id. Wridhy matches each order alone first, then merges the unmatched ones of a group and matches them as one payment.
+- **Register** the provider in `registry.ts` and add a category if needed, as in the other sections.
+
+### 4. Give the agent this prompt
+
+````text
+Write a new browser-source enrichment provider for the Wridhy app.
+
+Read first, and follow exactly: docs/customization/enrichers.md (especially "Browser source"
+and "Enriching from a website"). Pattern to copy: packages/enrichers/src/providers/blinkit.provider.ts,
+blinkit.browser-script.ts, test/blinkit.test.ts, and the analysis in docs/customization/BLINKIT.md.
+
+Vendor: <name>      Site: <https://origin, no path>     Orders page: <URL>
+Category: <existing id, or a NEW one: id, label, description, lucide icon name>
+HAR files are in .for_agents/<vendor>/ (they hold my live login: never copy anything from them
+into code, tests or docs, and never send requests to the vendor yourself):
+  <file> - <what it shows, e.g. "login + 3 pages of order history", "one order with a discount">
+Bank narration of a payment to this vendor: "<narration>", <amount> on <date>, for order <id>.
+
+Do this:
+1. Analyse the HAR and write docs/customization/<VENDOR>.md first: auth, list, details, statuses,
+   splits, and what you could NOT confirm. Stop and show me if something is unclear.
+2. Write the script, the provider, and register them.
+3. Check against the real HAR responses in a scratch script outside the repo: every real order
+   must parse, items plus charges must equal the paid total, dates must come out right.
+4. Write tests from MADE-UP data in the same shape: parse (normal, discounted, list-only,
+   cancelled -> null), the script with a fake fetch (paging, date range, year rollover, logged out,
+   a failing detail call, args.skip), and matchesTransaction on the narration.
+5. Run `pnpm --filter @wridhy/enrichers test`, `pnpm type-check`, and lint. All must pass.
+
+Rules: never throw in parse(), return null. Amounts are numbers in rupees, discounts negative.
+Never add a Cloudflare or bot-check workaround: if the vendor blocks plain requests, that is
+exactly why this runs in the user's own tab. Do not edit anything outside packages/enrichers
+and docs unless the guide says to. Never commit.
+
+When done, tell me what is verified against the HAR and what is NOT (I will test it live).
+````
+
+### 5. Try it live
+
+Tests prove the code, not the site. Then:
+
+1. Switch the vendor on in Settings → Connectors, and **drag the bookmark** to the bookmarks bar (again after any change to the script).
+2. Log in to the vendor's site, click the bookmark, allow the pop-up, choose a short range that includes a payment you can find in your transactions, and start.
+3. Open that transaction's (i): check items, charges and total against the vendor's own order page.
+4. Click again: already-synced orders should be skipped.
+
+If a field is wrong, save a fresh HAR (or the one response) of that case into `.for_agents/<vendor>/`, give it to the agent with what you saw, and ask it to fix `parse()` and add a made-up test for it.
+
+### If you write it by hand
+
+The steps are the same without the agent: read the HAR in the Network tab (or `jq`), find the list and detail requests, then copy the Blinkit script and provider and change the URLs, the header names and `parse()`. Develop `parse()` against saved responses first (`pnpm --filter @wridhy/enrichers try`), and the script last.

@@ -1,4 +1,5 @@
 import { open } from './lib.mjs'
+import { mockBlinkit } from './blinkit-mock.mjs'
 const name = process.argv[2]
 const clips = {}
 const clip = (id, path, fn, pre) => clips[id] = { path, fn, pre }
@@ -452,15 +453,13 @@ clip('order-details', '/dashboard', async t => {
   const switches = d.getByRole('switch')
   await click(switches.nth(0), 900)
   await click(switches.nth(1), 1400)
-  await click(d.getByRole('button', { name: /Close/ }).last(), 900)
+  await say('Backfill past orders for any date range', 600)
+  await click(d.getByRole('button', { name: /Backfill past transactions/ }), 1000)
+  await click(d.getByRole('button', { name: 'Run backfill' }), 2600)
+  await say('Matched orders are attached to your transactions', 1800)
+  await click(d.getByRole('button', { name: /Close/ }).last(), 1000)
 
   await nav('/transactions')
-  await say('Fetch order details for any date range', 1200)
-  await click(btn('Order details'), 1200)
-  await click(p.getByRole('dialog').getByRole('button', { name: 'Fetch details' }), 2400)
-  await say('Matched orders are attached to your transactions', 1800)
-  await click(p.getByRole('dialog').getByRole('button', { name: 'Close' }).last(), 1000)
-
   await say('Open the info icon to see the restaurant, items and bill', 600)
   const search = p.getByPlaceholder('Filter by description...')
   await t.type(search, 'swiggy'); await wait(900)
@@ -472,6 +471,59 @@ clip('order-details', '/dashboard', async t => {
   await esc()
 })
 
+clip('blinkit-sync', '/dashboard', async t => {
+  const { ctx, say, click, btn, wait, nav, esc, type, hover } = t
+  const main = t.p
+  await mockBlinkit(ctx)
+  // The page's own login state, on the stand-in site only
+  await ctx.addInitScript(() => {
+    if (location.origin === 'https://blinkit.com') window.__reduxStore__ = { getState: () => ({ data: { auth: { accessToken: 'demo-token' }, location: { coords: { lat: 12.97, lon: 77.59 } } } }) }
+  })
+
+  await say('Some vendors are read through your own browser', 1400)
+  await click(main.getByText('demo@wridhy.io').first(), 1000)
+  const d = main.getByRole('dialog')
+  await click(d.getByRole('button', { name: 'Connectors' }), 1000)
+  await click(d.getByRole('button', { name: /Grocery/ }), 1200)
+  await click(d.getByRole('switch').first(), 1400)
+  await say('Drag the Sync Blinkit bookmark to your bookmarks bar', 400)
+  const link = d.locator('a[title^="Drag me"]')
+  await hover(link, 700); await wait(1800)
+  const href = await link.getAttribute('href')
+  await click(d.getByRole('button', { name: /Close/ }).last(), 800)
+
+  // The shopper's own tab, on the (stand-in) Blinkit site
+  const site = await ctx.newPage()
+  await site.goto('https://blinkit.com/account/orders')
+  await site.evaluate(h => { document.getElementById('sync-bookmark').href = h }, href)
+  await t.switchTo(site)
+  await say('Open Blinkit and log in as usual', 1600)
+  await say('Click the bookmark while you are on the site', 400)
+  const popup = ctx.waitForEvent('page')
+  await click(site.locator('#sync-bookmark'), 1500)
+  const win = await popup
+  await win.waitForLoadState('networkidle')
+  await win.addStyleTag({ content: 'body{zoom:1.6;background:#fff}' })
+  await t.switchTo(win)
+  await say('A small Wridhy window opens: pick the dates to read', 1800)
+  await click(win.getByRole('button', { name: /Read my Blinkit orders/ }), 600)
+  await say('Your own browser reads the orders, using your login', 1500)
+  await win.getByText('Done').waitFor({ timeout: 30000 })
+  await say('Orders are matched to your transactions. Nothing but order details leaves your browser', 3200)
+  // Closing the window ends its page, so the usual click-then-wait would wait on a page that is gone
+  await hover(win.getByRole('button', { name: 'Close' }), 600); await wait(150)
+  await win.mouse.down().catch(() => {}); await win.mouse.up().catch(() => {})
+  await win.waitForEvent('close').catch(() => {})
+
+  await t.switchTo(main)
+  await nav('/transactions')
+  await say('Items and bill now show on your Blinkit transactions', 800)
+  const search = main.getByPlaceholder('Filter by description...')
+  await type(search, 'blinkit'); await wait(900)
+  await click(btn('Order details from Blinkit').first(), 3400)
+  await esc()
+})
+
 const c = clips[name]
 if (!c) { console.log(Object.keys(clips).join(' ')); process.exit(0) }
 const t = await open(c.path)
@@ -479,7 +531,7 @@ try {
   if (c.pre) { await t.go(c.path); await c.pre(t) }
   await t.start(name); await c.fn(t); await t.finish(name)
 } catch (e) {
-  await t.p.screenshot({ path: `fail-${name}.png` })
   console.log('FAIL', name, e.message.split('\n').slice(0, 5).join(' | '), e.stack.match(/clips\.mjs:\d+/)?.[0])
+  await t.p.screenshot({ path: `fail-${name}.png` }).catch(() => {})
   await t.b.close(); process.exit(1)
 }

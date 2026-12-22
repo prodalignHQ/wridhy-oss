@@ -10,15 +10,19 @@ import { and, eq, gte, inArray, lt, isNotNull } from 'drizzle-orm'
 import {
   getEnrichmentProvider,
   isApiProvider,
+  isBrowserProvider,
   isEmailProvider,
+  combineOrders,
   listEnrichmentProviders,
   matchOrders,
   resolveEnrichmentProviders,
   type ApiEnrichmentProvider,
+  type BrowserEnrichmentProvider,
   type EmailEnrichmentProvider,
   type EnrichmentProvider,
   type MatchableTransaction,
   type ParsedOrder,
+  type RawApiRecord,
 } from '@wridhy/enrichers'
 import { getHouseholdAccessibleAccounts } from '../lib/household-accounts.js'
 import { GmailReconnectError, type Requester } from './gmail.service.js'
@@ -30,7 +34,14 @@ const DAY_MS = 86_400_000
 export const MAX_ENRICH_RANGE_DAYS = 120
 
 export class EnrichmentError extends Error {
-  readonly code: 'NO_PROVIDERS' | 'NO_MAILBOX' | 'NO_CREDENTIALS' | 'BAD_RANGE' | 'UNKNOWN_PROVIDER'
+  readonly code:
+    | 'NO_PROVIDERS'
+    | 'NO_MAILBOX'
+    | 'NO_CREDENTIALS'
+    | 'NEEDS_BROWSER'
+    | 'NOT_ENABLED'
+    | 'BAD_RANGE'
+    | 'UNKNOWN_PROVIDER'
   constructor(code: EnrichmentError['code'], message: string) {
     super(message)
     this.name = 'EnrichmentError'
@@ -159,14 +170,31 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
   // 1. Run each kind of source for the providers that use it
   const emailProviders: EmailEnrichmentProvider[] = []
   const apiProviders: ApiEnrichmentProvider[] = []
+  const browserProviders: BrowserEnrichmentProvider[] = []
   for (const provider of selected) {
     if (isEmailProvider(provider)) emailProviders.push(provider)
     else if (isApiProvider(provider)) apiProviders.push(provider)
+    else if (isBrowserProvider(provider)) browserProviders.push(provider)
     else {
       // A new kind of source was added to the package without a runner here
       const unhandled: never = provider
       throw new Error(`No runner for the source of provider ${(unhandled as EnrichmentProvider).id}`)
     }
+  }
+  // A browser-synced vendor is never fetched by the server: its records arrive from the user's
+  // browser (`pushBrowserRecords`). Say so rather than reporting nothing.
+  if (browserProviders.length > 0 && browserProviders.length === selected.length) {
+    throw new EnrichmentError(
+      'NEEDS_BROWSER',
+      `${browserProviders.map((p) => p.displayName).join(', ')} ${browserProviders.length > 1 ? 'are' : 'is'} synced from your browser: use the Sync bookmark in Settings → Connectors.`
+    )
+  }
+  for (const provider of browserProviders) {
+    result.problems.push({
+      providerId: provider.id,
+      kind: 'NEEDS_BROWSER',
+      message: `${provider.displayName} is synced from your browser: use the Sync bookmark in Settings → Connectors.`,
+    })
   }
   const window = { userId, householdId, from: searchAfter, to: searchBefore }
   const gmail = await runGmailSource(emailProviders, window)
@@ -184,7 +212,7 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
 
   // Nothing could be read because nothing is connected: say what to connect
   const unreachable = new Set(result.problems.filter((p) => p.kind === 'NOT_CONNECTED').map((p) => p.providerId))
-  if (selected.every((p) => unreachable.has(p.id))) {
+  if (selected.filter((p) => !isBrowserProvider(p)).every((p) => unreachable.has(p.id))) {
     if (emailProviders.length > 0) throw new EnrichmentError('NO_MAILBOX', 'Connect a Gmail account first.')
     throw new EnrichmentError('NO_CREDENTIALS', result.problems.map((p) => p.message).join(' '))
   }
@@ -198,17 +226,65 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
   result.ordersFound = orders.size
   if (orders.size === 0) return result
 
-  // 2. Drop orders already attached; keep ones stored earlier without a transaction
-  const found = Array.from(orders.values())
+  await attachOrders({
+    userId,
+    householdId,
+    found: Array.from(orders.values()),
+    transactionsFrom: fromDate,
+    transactionsTo: toDate,
+    selected,
+    result,
+  })
+  return result
+}
+
+interface AttachParams extends Requester {
+  found: ParsedOrder[]
+  /** Inclusive local days: the bank transactions an order may be matched to */
+  transactionsFrom: Date
+  transactionsTo: Date
+  selected: EnrichmentProvider[]
+  /** Counters are added to this */
+  result: EnrichRangeResult
+}
+
+/**
+ * The part every source shares: drop the orders already attached, match the rest to the
+ * household's bank transactions, and store them (matched or not). Safe to repeat.
+ */
+async function attachOrders(params: AttachParams): Promise<void> {
+  const { userId, householdId, found, selected, result } = params
+  const fromDate = params.transactionsFrom
+  const toDate = params.transactionsTo
+
+  // Orders a vendor may charge as one payment (same `paymentGroup`): tried one by one first, then
+  // together as one combined order if the bank shows a single debit for the lot
+  const groupParts = new Map<string, ParsedOrder[]>()
+  for (const o of found) {
+    if (!o.paymentGroup) continue
+    const key = `${o.provider}:${o.paymentGroup}`
+    groupParts.set(key, [...(groupParts.get(key) ?? []), o])
+  }
+  const groups = [...groupParts.values()].filter((parts) => parts.length >= 2).map((parts) => ({ parts, combined: combineOrders(parts) }))
+
+  // Drop orders already attached; keep ones stored earlier without a transaction
   const existing = await db.query.transactionEnrichments.findMany({
     where: and(
       eq(transactionEnrichments.householdId, householdId),
-      inArray(transactionEnrichments.externalOrderId, found.map((o) => o.externalOrderId))
+      inArray(transactionEnrichments.externalOrderId, [...found, ...groups.map((g) => g.combined)].map((o) => o.externalOrderId))
     ),
     columns: { id: true, provider: true, externalOrderId: true, transactionId: true },
   })
   const existingByKey = new Map(existing.map((e) => [`${e.provider}:${e.externalOrderId}`, e]))
+  // Parts of a group that an earlier run already attached as one combined order
+  const inAttachedGroup = new Set(
+    groups.filter((g) => existingByKey.get(`${g.combined.provider}:${g.combined.externalOrderId}`)?.transactionId).flatMap((g) => g.parts)
+  )
   const pending = found.filter((o) => {
+    if (inAttachedGroup.has(o)) {
+      result.alreadyEnriched++
+      return false
+    }
     const row = existingByKey.get(`${o.provider}:${o.externalOrderId}`)
     if (row?.transactionId) {
       result.alreadyEnriched++
@@ -261,31 +337,63 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
 
   // 4. Match and store
   const { matches, unmatched } = matchOrders(pending, candidates, selected)
-  const confidenceByOrder = new Map(matches.map((m) => [m.order, m]))
+  const matchByOrder = new Map(matches.map((m) => [m.order, m]))
+
+  // Orders of a group that matched nothing alone: try them as one payment, on the transactions left
+  const spent = new Set(matches.map((m) => m.transactionId))
+  const pendingSet = new Set(pending)
+  const combinable = groups.filter((g) => g.parts.every((p) => pendingSet.has(p) && !matchByOrder.has(p)))
+  const combinedMatches = combinable.length
+    ? matchOrders(combinable.map((g) => g.combined), candidates.filter((c) => !spent.has(c.id)), selected).matches
+    : []
+  const combinedByOrder = new Map(combinedMatches.map((m) => [m.order, m]))
+  const mergedParts = new Set<ParsedOrder>()
+
+  const rowFor = (order: ParsedOrder, match: { transactionId: string; confidence: string } | undefined) => ({
+    householdId,
+    userId,
+    transactionId: match?.transactionId ?? null,
+    provider: order.provider,
+    category: order.category,
+    externalOrderId: order.externalOrderId,
+    vendorName: order.vendorName,
+    vendorAddress: order.vendorAddress,
+    orderedAt: order.orderedAt,
+    totalAmount: order.totalPaid.toFixed(2),
+    currency: order.currency,
+    paymentMethod: order.payments.map((p) => p.method).join(', ') || null,
+    items: order.items satisfies EnrichmentItem[],
+    charges: order.charges satisfies EnrichmentCharge[],
+    details: order.details ?? [],
+    matchConfidence: match?.confidence ?? null,
+    sourceType: getEnrichmentProvider(order.provider)?.source.type ?? 'gmail',
+    sourceRecordId: order.sourceMessageId,
+  })
+
+  for (const { parts, combined } of combinable) {
+    const match = combinedByOrder.get(combined)
+    if (!match) continue
+    try {
+      // The parts may have been stored unmatched by an earlier run: replace them with the one order
+      const stale = parts.flatMap((p) => {
+        const row = existingByKey.get(`${p.provider}:${p.externalOrderId}`)
+        return row && !row.transactionId ? [row.id] : []
+      })
+      if (stale.length) await db.delete(transactionEnrichments).where(inArray(transactionEnrichments.id, stale))
+      await db.insert(transactionEnrichments).values(rowFor(combined, match)).onConflictDoNothing()
+    } catch (err) {
+      console.warn(`Enrichment: could not store combined order ${combined.externalOrderId}:`, err)
+      continue
+    }
+    parts.forEach((p) => mergedParts.add(p))
+    result.enriched++
+    if (match.confidence === 'low') result.lowConfidence++
+  }
 
   for (const order of pending) {
-    const match = confidenceByOrder.get(order)
+    if (mergedParts.has(order)) continue
+    const match = matchByOrder.get(order)
     const stored = existingByKey.get(`${order.provider}:${order.externalOrderId}`)
-    const values = {
-      householdId,
-      userId,
-      transactionId: match?.transactionId ?? null,
-      provider: order.provider,
-      category: order.category,
-      externalOrderId: order.externalOrderId,
-      vendorName: order.vendorName,
-      vendorAddress: order.vendorAddress,
-      orderedAt: order.orderedAt,
-      totalAmount: order.totalPaid.toFixed(2),
-      currency: order.currency,
-      paymentMethod: order.payments.map((p) => p.method).join(', ') || null,
-      items: order.items satisfies EnrichmentItem[],
-      charges: order.charges satisfies EnrichmentCharge[],
-      details: order.details ?? [],
-      matchConfidence: match?.confidence ?? null,
-      sourceType: getEnrichmentProvider(order.provider)?.source.type ?? 'gmail',
-      sourceRecordId: order.sourceMessageId,
-    }
     try {
       if (stored) {
         // Known from an earlier run but unmatched: only fill in the transaction
@@ -296,7 +404,7 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
             .where(eq(transactionEnrichments.id, stored.id))
         }
       } else {
-        await db.insert(transactionEnrichments).values(values).onConflictDoNothing()
+        await db.insert(transactionEnrichments).values(rowFor(order, match)).onConflictDoNothing()
       }
     } catch (err) {
       console.warn(`Enrichment: could not store order ${order.externalOrderId}:`, err)
@@ -307,7 +415,126 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
       if (match.confidence === 'low') result.lowConfidence++
     }
   }
-  result.unmatched = unmatched.length
+  result.unmatched = unmatched.filter((o) => !mergedParts.has(o)).length
+}
+
+// ─── Pushed from the user's browser ──────────────────────────────────────────
+
+/**
+ * The order ids of a browser-synced vendor that are already attached to a transaction, for a
+ * date range, so the next sync can skip them instead of reading them again. A combined order
+ * (`idA+idB`) counts for each of its parts. Orders stored without a transaction are not listed:
+ * they are worth reading again, since a newly imported statement may now match them.
+ */
+export async function listSyncedOrderIds(params: { householdId: string; providerId: string; from: string; to: string }): Promise<string[]> {
+  const provider = getEnrichmentProvider(params.providerId)
+  if (!provider || !isBrowserProvider(provider)) {
+    throw new EnrichmentError('UNKNOWN_PROVIDER', 'This provider is not synced from the browser.')
+  }
+  const fromDate = localDate(params.from)
+  const toDate = localDate(params.to)
+  // A day of slack each way: the range is in local days, the order time is exact
+  const rows = await db
+    .select({ id: transactionEnrichments.externalOrderId })
+    .from(transactionEnrichments)
+    .where(
+      and(
+        eq(transactionEnrichments.householdId, params.householdId),
+        eq(transactionEnrichments.provider, provider.id),
+        isNotNull(transactionEnrichments.transactionId),
+        gte(transactionEnrichments.orderedAt, new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate() - 1)),
+        lt(transactionEnrichments.orderedAt, new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() + 2))
+      )
+    )
+  return Array.from(new Set(rows.flatMap((r) => r.id.split('+'))))
+}
+
+/** Records accepted in one push */
+export const MAX_PUSHED_RECORDS = 200
+
+export interface PushedRecord {
+  id: string
+  /** ISO time */
+  occurredAt: string
+  body?: unknown
+}
+
+export interface PushBrowserParams extends Requester {
+  providerId: string
+  /** YYYY-MM-DD, inclusive: the range the browser was asked to read */
+  from: string
+  to: string
+  records: PushedRecord[]
+}
+
+/**
+ * Takes the records a household's browser read from a vendor's site (see `BrowserSource`),
+ * turns them into orders with the provider's own `parse`, and attaches them to bank
+ * transactions like any other source. The vendor is never called from here. Orders that match
+ * nothing yet are stored, and matched when the same orders are synced again after the
+ * statement is imported.
+ */
+export async function pushBrowserRecords(params: PushBrowserParams): Promise<EnrichRangeResult> {
+  const { userId, householdId, providerId, records } = params
+  const provider = getEnrichmentProvider(providerId)
+  if (!provider || !isBrowserProvider(provider)) {
+    throw new EnrichmentError('UNKNOWN_PROVIDER', 'This provider is not synced from the browser.')
+  }
+  if (!(await getEnabledProviderIds(householdId)).includes(provider.id)) {
+    throw new EnrichmentError('NOT_ENABLED', `Turn ${provider.displayName} on in Connectors first.`)
+  }
+  const fromDate = localDate(params.from)
+  const toDate = localDate(params.to)
+  const spanDays = (toDate.getTime() - fromDate.getTime()) / DAY_MS
+  if (Number.isNaN(spanDays) || spanDays < 0) {
+    throw new EnrichmentError('BAD_RANGE', 'The end date must not be before the start date.')
+  }
+  if (spanDays > MAX_ENRICH_RANGE_DAYS) {
+    throw new EnrichmentError('BAD_RANGE', `Pick a range of at most ${MAX_ENRICH_RANGE_DAYS} days.`)
+  }
+
+  const result: EnrichRangeResult = {
+    providers: [provider.id],
+    mailboxesScanned: [],
+    needsReconnectEmails: [],
+    emailsRead: 0,
+    emailsSkipped: 0,
+    recordsRead: records.length,
+    recordsSkipped: 0,
+    problems: [],
+    ordersFound: 0,
+    enriched: 0,
+    lowConfidence: 0,
+    alreadyEnriched: 0,
+    unmatched: 0,
+  }
+
+  const orders = new Map<string, ParsedOrder>()
+  for (const raw of records.slice(0, MAX_PUSHED_RECORDS)) {
+    const when = new Date(raw.occurredAt)
+    const record: RawApiRecord = { id: raw.id, occurredAt: Number.isNaN(when.getTime()) ? new Date() : when, body: raw.body ?? null }
+    let order: ParsedOrder | null = null
+    try {
+      order = await provider.parse(record)
+    } catch (err) {
+      console.warn(`Enrichment: ${provider.id} could not read record ${raw.id}:`, err)
+    }
+    if (order) orders.set(`${order.provider}:${order.externalOrderId}`, order)
+    else result.recordsSkipped++
+  }
+  result.ordersFound = orders.size
+  if (orders.size === 0) return result
+
+  // A payment posts a few days after the order, and a statement may start a day early
+  await attachOrders({
+    userId,
+    householdId,
+    found: Array.from(orders.values()),
+    transactionsFrom: new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate() - 1),
+    transactionsTo: new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() + 5),
+    selected: [provider],
+    result,
+  })
   return result
 }
 

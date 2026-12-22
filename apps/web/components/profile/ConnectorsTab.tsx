@@ -195,9 +195,15 @@ export function ConnectorsTab({
 
   // Everything beyond statements is read from email, so without a working inbox nothing else can run
   const isUsable = (c: { isEnabled: boolean; needsReconnect?: boolean }) => c.isEnabled && !c.needsReconnect
-  const hasEmail =
+  const hasMailbox =
     selfConnections.some(isUsable) ||
     (status?.householdSources ?? []).some((s) => s.gmailSyncShared && s.connections.some(isUsable))
+  // Only a category with a vendor read from email needs a mailbox (a browser-synced one does not)
+  const categoryProviders = orderProviders.providers.filter((p) => p.category === activeSection)
+  const needsEmail = categoryProviders.some((p) => p.source.type === 'gmail')
+  const hasEmail = hasMailbox || !needsEmail
+  // Backfill scans email or calls an API; a browser-synced vendor is synced with its bookmark instead
+  const canBackfill = categoryProviders.some((p) => p.source.type !== 'browser')
 
   return (
     <div className="space-y-5">
@@ -239,12 +245,14 @@ export function ConnectorsTab({
             />
           </Card>
 
-          <EnrichmentBackfillCard
-            key={activeCategory.id}
-            categoryLabel={activeCategory.label}
-            providers={orderProviders.providers.filter((p) => p.category === activeSection)}
-            disabled={!hasEmail}
-          />
+          {canBackfill && (
+            <EnrichmentBackfillCard
+              key={activeCategory.id}
+              categoryLabel={activeCategory.label}
+              providers={categoryProviders.filter((p) => p.source.type !== 'browser')}
+              disabled={!hasEmail}
+            />
+          )}
         </>
       )}
 
