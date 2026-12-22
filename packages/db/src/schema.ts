@@ -325,7 +325,7 @@ export const transactionEnrichments = pgTable('transaction_enrichments', {
   charges: jsonb('charges').$type<EnrichmentCharge[]>().notNull().default([]),
   details: jsonb('details').$type<EnrichmentDetail[]>().notNull().default([]), // extra label/value facts
   matchConfidence: text('match_confidence'), // 'high' | 'low' | NULL when unmatched
-  sourceType: text('source_type').notNull().default('gmail'), // which kind of source it was read from: 'gmail' | 'api'
+  sourceType: text('source_type').notNull().default('gmail'), // which kind of source it was read from: 'gmail' | 'api' | 'browser'
   sourceRecordId: text('source_record_id'), // id of the record at the source (Gmail message id, vendor's receipt id)
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => [

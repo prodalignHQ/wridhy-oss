@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
+import { bodyLimit } from 'hono/body-limit'
 import { and, eq } from 'drizzle-orm'
 import { db, transactions, transactionEnrichments } from '@wridhy/db'
 import { getEnrichmentProvider, isApiProvider, listEnrichmentCategories, listEnrichmentProviders } from '@wridhy/enrichers'
@@ -9,6 +10,9 @@ import {
   EnrichmentError,
   enrichHouseholdRange,
   getEnabledProviderIds,
+  listSyncedOrderIds,
+  MAX_PUSHED_RECORDS,
+  pushBrowserRecords,
   setEnabledProviderIds,
 } from '../services/enrichment.service.js'
 import { GmailReconnectError } from '../services/gmail.service.js'
@@ -31,7 +35,8 @@ const fail = (code: string, message: string) => ({ success: false as const, erro
  * categories they fall under. The app builds its Connectors menus from this alone.
  *
  * `source` says where a vendor's orders come from: `gmail` (the connected mailbox, with the
- * senders read) or `api` (the vendor's API, with the credential fields to ask for). For an
+ * senders read), `api` (the vendor's API, with the credential fields to ask for) or `browser`
+ * (read by the household's own browser on the vendor's site, with the script the Sync bookmark runs). For an
  * `api` vendor, `connection` says whether the household has stored credentials and whether
  * they still work. It never contains the stored values.
  */
@@ -141,6 +146,58 @@ enrichmentRoute.post('/run', zValidator('json', runSchema), async (c) => {
     throw err
   }
 })
+
+/** For a browser-synced vendor: the order ids in a range that are already attached, so a sync can skip them. */
+enrichmentRoute.get('/providers/:id/synced', zValidator('query', z.object({ from: day, to: day })), async (c) => {
+  const { from, to } = c.req.valid('query')
+  try {
+    const orderIds = await listSyncedOrderIds({ householdId: c.get('householdId'), providerId: c.req.param('id'), from, to })
+    return c.json({ success: true, data: { orderIds } })
+  } catch (err) {
+    if (err instanceof EnrichmentError) return c.json(fail(err.code, err.message), 400)
+    throw err
+  }
+})
+
+const pushSchema = z.object({
+  from: day,
+  to: day,
+  records: z
+    .array(z.object({ id: z.string().min(1).max(200), occurredAt: z.string().max(40), body: z.unknown() }))
+    .max(MAX_PUSHED_RECORDS),
+})
+
+/**
+ * Orders a household's browser read from a vendor's own site (the Sync bookmark), for a vendor
+ * whose source is `browser`. Parsed and matched exactly like any other source. The records come
+ * from the user's browser, so nothing here is trusted: they only go through the provider's own
+ * `parse`, scoped to the signed-in household.
+ */
+enrichmentRoute.post(
+  '/providers/:id/push',
+  bodyLimit({
+    maxSize: 25 * 1024 * 1024,
+    onError: (c) => c.json(fail('PAYLOAD_TOO_LARGE', 'That is too much to read at once. Pick a shorter range.'), 413),
+  }),
+  zValidator('json', pushSchema),
+  async (c) => {
+    const { from, to, records } = c.req.valid('json')
+    try {
+      const data = await pushBrowserRecords({
+        userId: c.get('userId'),
+        householdId: c.get('householdId'),
+        providerId: c.req.param('id'),
+        from,
+        to,
+        records,
+      })
+      return c.json({ success: true, data })
+    } catch (err) {
+      if (err instanceof EnrichmentError) return c.json(fail(err.code, err.message), 400)
+      throw err
+    }
+  }
+)
 
 /** The order details for one transaction, or null. */
 enrichmentRoute.get('/transactions/:transactionId', async (c) => {

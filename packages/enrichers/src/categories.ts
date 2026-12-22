@@ -13,4 +13,11 @@ export const ENRICHMENT_CATEGORIES: readonly EnrichmentCategoryDef[] = [
       'Add the restaurant, items and bill to transactions paid to these apps. Order emails are read from your connected email.',
     icon: 'utensils-crossed',
   },
+  {
+    id: 'groceries',
+    label: 'Grocery & Quick Commerce',
+    description:
+      'Add the items and bill to transactions paid to these apps. Orders are fetched through your own browser, from the app’s website.',
+    icon: 'shopping-basket',
+  },
 ]

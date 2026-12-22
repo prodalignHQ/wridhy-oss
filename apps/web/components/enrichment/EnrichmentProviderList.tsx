@@ -2,6 +2,7 @@
 
 import { Loader2 } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
+import { BrowserSyncGuide } from './BrowserSyncGuide'
 import type { EnrichmentProviderInfo } from './useEnrichmentProviders'
 
 /** One opt-in switch per vendor. Says plainly which mail is read. */
@@ -29,13 +30,16 @@ export function EnrichmentProviderList({
   return (
     <div className="divide-y divide-border">
       {providers.map((p) => (
-        <div key={p.id} className="py-2.5 flex items-center justify-between gap-4">
+        <div key={p.id} className="py-2.5">
+        <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground">{p.displayName}</p>
             <p className="text-xs text-muted-foreground">
               {p.source.type === 'gmail'
                 ? `Reads order emails from ${p.source.senders.join(', ')} to add items and bill details to matching transactions.`
-                : `Fetches orders from ${p.displayName} to add items and bill details to matching transactions.${
+                : p.source.type === 'browser'
+                  ? `Reads your orders from ${new URL(p.source.origin).host} in your own browser, to add items and bill details to matching transactions.`
+                  : `Fetches orders from ${p.displayName} to add items and bill details to matching transactions.${
                     p.connection?.status === 'invalid'
                       ? ' The saved credentials were rejected: connect again.'
                       : p.connection?.connected
@@ -50,6 +54,8 @@ export function EnrichmentProviderList({
             onCheckedChange={(checked) => onToggle(p.id, checked)}
             aria-label={`Fetch ${p.displayName} order details`}
           />
+        </div>
+        {p.source.type === 'browser' && p.enabled && <BrowserSyncGuide provider={p} />}
         </div>
       ))}
     </div>

@@ -15,6 +15,8 @@ export interface EnrichmentCategoryInfo {
 export type EnrichmentSourceInfo =
   | { type: 'gmail'; senders: string[] }
   | { type: 'api'; credentials: Array<{ key: string; label: string; secret?: boolean; help?: string; optional?: boolean }> }
+  /** Read by the user's own browser on the vendor's site, through the Sync bookmark */
+  | { type: 'browser'; origin: string; openUrl: string; script: string }
 
 export interface EnrichmentProviderInfo {
   id: string

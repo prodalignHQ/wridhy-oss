@@ -93,6 +93,13 @@ export interface ParsedOrder {
   details?: OrderDetail[]
   /** Id of the record this was read from: `email.id` for Gmail, `record.id` for an API */
   sourceMessageId: string
+  /**
+   * Set when the vendor may charge several of its orders as ONE payment (Blinkit splits a cart
+   * across stores but can take a single debit). Orders of one provider with the same value are
+   * first matched one by one; the ones that match nothing are then matched together, as one
+   * order with their items and total added up. Optional.
+   */
+  paymentGroup?: string
 }
 
 /** How close an order and a bank transaction must be to count as the same purchase. */
@@ -155,7 +162,31 @@ export interface ApiSource {
   fetch(ctx: ApiFetchContext): Promise<RawApiRecord[]>
 }
 
-export type EnrichmentSource = GmailSource | ApiSource
+/**
+ * Records the household's own browser fetches. For vendors whose API only answers a real
+ * browser session (a bot challenge in front of it, a login the server cannot do). The
+ * household drags a bookmark from Connectors to their bookmarks bar and clicks it while
+ * on the vendor's site; `script` then runs in that page with the visitor's own session,
+ * and the records go to Wridhy through the user's browser. The server never calls the vendor.
+ */
+export interface BrowserSource {
+  readonly type: 'browser'
+  /** The vendor's site, e.g. `https://blinkit.com`. The bookmark only works on this origin. */
+  readonly origin: string
+  /** Where to send the user to log in or reach their orders, shown as a link next to the bookmark */
+  readonly openUrl: string
+  /**
+   * Source text of an async function body that runs on the vendor's page. It receives one
+   * argument, `{ from, to, progress }` (`from`/`to` are `YYYY-MM-DD`, inclusive; `progress(text)`
+   * shows a status line), and returns an array of `{ id, occurredAt, body }` records. It must
+   * not hold credentials or send anything anywhere itself: the wrapper delivers the result.
+   * It may instead return `{ records, notice, skipped }`, where `notice` is a sentence shown to the user next to the
+   * result (for example that it could not read as far back as asked) and `skipped` how many orders it left out.
+   */
+  readonly script: string
+}
+
+export type EnrichmentSource = GmailSource | ApiSource | BrowserSource
 
 /** Thrown by an API source when the vendor refuses the stored credentials (expired, revoked, wrong). */
 export class CredentialsRejectedError extends Error {
@@ -198,7 +229,15 @@ export interface ApiEnrichmentProvider extends ProviderBase {
   parse(record: RawApiRecord): Promise<ParsedOrder | null>
 }
 
-export type EnrichmentProvider = EmailEnrichmentProvider | ApiEnrichmentProvider
+/** A vendor whose orders are fetched by the household's browser, on the vendor's own page. */
+export interface BrowserEnrichmentProvider extends ProviderBase {
+  readonly source: BrowserSource
+  /** Reads one record `source.script` returned. Returns null to skip it. Must not throw on unfamiliar records. */
+  parse(record: RawApiRecord): Promise<ParsedOrder | null>
+}
+
+export type EnrichmentProvider = EmailEnrichmentProvider | ApiEnrichmentProvider | BrowserEnrichmentProvider
 
 export const isEmailProvider = (p: EnrichmentProvider): p is EmailEnrichmentProvider => p.source.type === 'gmail'
 export const isApiProvider = (p: EnrichmentProvider): p is ApiEnrichmentProvider => p.source.type === 'api'
+export const isBrowserProvider = (p: EnrichmentProvider): p is BrowserEnrichmentProvider => p.source.type === 'browser'

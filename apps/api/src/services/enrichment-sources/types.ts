@@ -4,7 +4,7 @@ import type { Requester } from '../gmail.service.js'
 /** Why a provider could not be read in this run. */
 export interface SourceProblem {
   providerId: string
-  kind: 'NOT_CONNECTED' | 'CREDENTIALS_REJECTED' | 'FETCH_FAILED'
+  kind: 'NOT_CONNECTED' | 'CREDENTIALS_REJECTED' | 'FETCH_FAILED' | 'NEEDS_BROWSER'
   message: string
 }
 

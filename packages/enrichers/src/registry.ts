@@ -7,9 +7,10 @@ import type {
 import { ENRICHMENT_CATEGORIES } from './categories.js'
 import { swiggyProvider } from './providers/swiggy.provider.js'
 import { zomatoProvider } from './providers/zomato.provider.js'
+import { blinkitProvider } from './providers/blinkit.provider.js'
 
 // Add a new vendor by writing a provider and listing it here
-const providers: EnrichmentProvider[] = [swiggyProvider, zomatoProvider]
+const providers: EnrichmentProvider[] = [swiggyProvider, zomatoProvider, blinkitProvider]
 
 const registry = new Map<string, EnrichmentProvider>()
 const categoryIds = new Set(ENRICHMENT_CATEGORIES.map((c) => c.id))
@@ -37,6 +38,17 @@ for (const provider of providers) {
       keys.add(field.key)
     }
   }
+  if (provider.source.type === 'browser') {
+    let origin: URL | null = null
+    try {
+      origin = new URL(provider.source.origin)
+    } catch {
+      // reported below
+    }
+    if (!origin || origin.origin !== provider.source.origin || origin.protocol !== 'https:') {
+      throw new Error(`Enrichment provider "${provider.id}" needs a source.origin like "https://example.com" (https, no path).`)
+    }
+  }
   registry.set(provider.id, provider)
 }
 
@@ -44,10 +56,11 @@ export function getEnrichmentProvider(id: string): EnrichmentProvider | undefine
   return registry.get(id)
 }
 
-/** What the app tells the browser about a provider's source. Never includes code or stored values. */
+/** What the app tells the browser about a provider's source. Never includes stored values. A browser source includes its script, which the bookmark runs. */
 export type EnrichmentSourceInfo =
   | { type: 'gmail'; senders: readonly string[] }
   | { type: 'api'; credentials: readonly CredentialField[] }
+  | { type: 'browser'; origin: string; openUrl: string; script: string }
 
 export interface EnrichmentProviderInfo {
   id: string
@@ -64,7 +77,9 @@ export function listEnrichmentProviders(): EnrichmentProviderInfo[] {
     source:
       source.type === 'gmail'
         ? { type: 'gmail', senders: source.senders }
-        : { type: 'api', credentials: source.credentials },
+        : source.type === 'api'
+          ? { type: 'api', credentials: source.credentials }
+          : { type: 'browser', origin: source.origin, openUrl: source.openUrl, script: source.script },
   }))
 }
 
