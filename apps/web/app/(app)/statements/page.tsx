@@ -871,6 +871,10 @@ export default function StatementsPage() {
           ? ` · ${duplicatesSkipped} duplicate${duplicatesSkipped !== 1 ? 's' : ''} skipped`
           : '')
       )
+      if (result.data.enrichment?.enriched > 0) {
+        const n = result.data.enrichment.enriched
+        toast.success(`Added order details to ${n} transaction${n !== 1 ? 's' : ''}`)
+      }
 
       handleClearFile()
       setIsUploadOpen(false)

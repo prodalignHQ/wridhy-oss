@@ -50,7 +50,12 @@ export interface ImportStatementResult {
   importedCount: number
   duplicatesSkipped: number
   skippedTransactions: SkippedTransactionDetail[]
+  /** First and last transaction dates in the file (YYYY-MM-DD), for follow-up work such as order enrichment */
+  dateRange: { from: string; to: string }
 }
+
+const toLocalDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /**
  * Categorizes, deduplicates, and imports parsed transactions into a statement record.
@@ -228,5 +233,9 @@ export async function importParsedStatement(params: ImportStatementParams): Prom
     importedCount,
     duplicatesSkipped,
     skippedTransactions,
+    dateRange: {
+      from: toLocalDay(new Date(Math.min(...parsedTxns.map((t) => t.date.getTime())))),
+      to: toLocalDay(new Date(Math.max(...parsedTxns.map((t) => t.date.getTime())))),
+    },
   }
 }

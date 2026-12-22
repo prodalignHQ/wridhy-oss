@@ -211,6 +211,29 @@ export async function initPostgresDatabase(sql: Sql) {
       percentage NUMERIC(5, 2) NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS transaction_enrichments (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      household_id UUID REFERENCES households(id) ON DELETE CASCADE,
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
+      provider TEXT NOT NULL,
+      category TEXT NOT NULL,
+      external_order_id TEXT NOT NULL,
+      vendor_name TEXT,
+      vendor_address TEXT,
+      ordered_at TIMESTAMP NOT NULL,
+      total_amount NUMERIC(15, 2) NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'INR',
+      payment_method TEXT,
+      items JSONB NOT NULL DEFAULT '[]'::jsonb,
+      charges JSONB NOT NULL DEFAULT '[]'::jsonb,
+      details JSONB NOT NULL DEFAULT '[]'::jsonb,
+      match_confidence TEXT,
+      source_type TEXT NOT NULL DEFAULT 'gmail',
+      source_record_id TEXT,
+      created_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS invoices (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -351,6 +374,8 @@ export async function initPostgresDatabase(sql: Sql) {
     CREATE INDEX IF NOT EXISTS idx_transactions_userId_date ON transactions(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_transactions_accountId ON transactions(account_id);
     CREATE INDEX IF NOT EXISTS idx_transactions_dedupHash ON transactions(dedup_hash);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_txn_enrichments_order ON transaction_enrichments(household_id, provider, external_order_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_txn_enrichments_txn ON transaction_enrichments(transaction_id);
     CREATE INDEX IF NOT EXISTS idx_statements_userId ON statements(user_id);
     CREATE INDEX IF NOT EXISTS idx_categories_userId ON categories(user_id);
     CREATE INDEX IF NOT EXISTS idx_rules_userId ON categorization_rules(user_id);
@@ -404,9 +429,29 @@ async function ensureHouseholdSchema(sql: Sql) {
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       name TEXT NOT NULL,
       created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+      enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb,
       created_at TIMESTAMP DEFAULT now() NOT NULL,
       updated_at TIMESTAMP DEFAULT now() NOT NULL
     );
+    ALTER TABLE households ADD COLUMN IF NOT EXISTS enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+    -- Created here, not with the other tables, because it points at households
+    CREATE TABLE IF NOT EXISTS integration_credentials (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      household_id UUID NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL,
+      secrets TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      last_synced_at TIMESTAMP,
+      created_at TIMESTAMP DEFAULT now() NOT NULL,
+      updated_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_integration_credentials_provider ON integration_credentials(household_id, provider);
+    ALTER TABLE transaction_enrichments ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '[]'::jsonb;
+    -- Replace gmail_message_id, which stays in older databases unused
+    ALTER TABLE transaction_enrichments ADD COLUMN IF NOT EXISTS source_type TEXT NOT NULL DEFAULT 'gmail';
+    ALTER TABLE transaction_enrichments ADD COLUMN IF NOT EXISTS source_record_id TEXT;
 
     CREATE TABLE IF NOT EXISTS household_members (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

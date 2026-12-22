@@ -1,3 +1,4 @@
+import type { TransactionEnrichment } from '@/lib/store/transactions.store'
 export interface InvoiceStatementOption {
   id: string
   statementMonth: string
@@ -86,6 +87,7 @@ export interface InvoiceTransaction {
     type?: string | null
   } | null
   owners: InvoiceOwnerShare[]
+  enrichment?: TransactionEnrichment | null
 }
 
 export interface InvoiceAnalysisOwnerTotal {

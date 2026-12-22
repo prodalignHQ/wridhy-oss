@@ -18,6 +18,7 @@ import { incomeGrowthRoute } from './routes/income-growth.js'
 import { salaryRoute } from './routes/salary.js'
 import { gmailRoute } from './routes/gmail.js'
 import { profileRoute } from './routes/profile.js'
+import { enrichmentRoute } from './routes/enrichment.js'
 
 export function createApiApp() {
   const app = new Hono()
@@ -47,6 +48,7 @@ export function createApiApp() {
   app.route('/v1/salary', salaryRoute)
   app.route('/v1/gmail', gmailRoute)
   app.route('/v1/profile', profileRoute)
+  app.route('/v1/enrichment', enrichmentRoute)
 
   // ─── Error Handler ────────────────────────────────────────────────────────────
 

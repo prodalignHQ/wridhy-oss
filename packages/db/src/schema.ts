@@ -83,6 +83,8 @@ export const households = pgTable('households', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: text('name').notNull(),
   createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  // Ids of the order-enrichment providers (e.g. "swiggy") this household opted in to read emails from
+  enrichmentProviders: jsonb('enrichment_providers').$type<string[]>().notNull().default([]),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
@@ -281,6 +283,73 @@ export const transactionOwners = pgTable('transaction_owners', {
   amount: numeric('amount', { precision: 15, scale: 2 }).notNull(), // owner's share amount
   percentage: numeric('percentage', { precision: 5, scale: 2 }).notNull(), // always equal split = 100/n
 })
+
+// ─── Transaction Enrichments ─────────────────────────────────────────────────
+// Order details (restaurant, items, bill) fetched from a vendor's email for a transaction.
+// `transactionId` is NULL while an order is known but not yet matched to a bank row.
+
+export interface EnrichmentItem {
+  name: string
+  quantity: number
+  /** Line total as billed, when the source states it */
+  amount: number | null
+}
+
+export interface EnrichmentCharge {
+  label: string
+  /** Negative for discounts */
+  amount: number
+  kind: 'fee' | 'tax' | 'discount' | 'other'
+}
+
+export interface EnrichmentDetail {
+  label: string
+  value: string
+}
+
+export const transactionEnrichments = pgTable('transaction_enrichments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  transactionId: uuid('transaction_id').references(() => transactions.id, { onDelete: 'set null' }),
+  provider: text('provider').notNull(), // 'swiggy' | 'zomato' | ...
+  category: text('category').notNull(), // 'food' | ...
+  externalOrderId: text('external_order_id').notNull(),
+  vendorName: text('vendor_name'), // restaurant / store
+  vendorAddress: text('vendor_address'),
+  orderedAt: timestamp('ordered_at').notNull(),
+  totalAmount: numeric('total_amount', { precision: 15, scale: 2 }).notNull(),
+  currency: text('currency').notNull().default('INR'),
+  paymentMethod: text('payment_method'),
+  items: jsonb('items').$type<EnrichmentItem[]>().notNull().default([]),
+  charges: jsonb('charges').$type<EnrichmentCharge[]>().notNull().default([]),
+  details: jsonb('details').$type<EnrichmentDetail[]>().notNull().default([]), // extra label/value facts
+  matchConfidence: text('match_confidence'), // 'high' | 'low' | NULL when unmatched
+  sourceType: text('source_type').notNull().default('gmail'), // which kind of source it was read from: 'gmail' | 'api'
+  sourceRecordId: text('source_record_id'), // id of the record at the source (Gmail message id, vendor's receipt id)
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex('idx_txn_enrichments_order').on(table.householdId, table.provider, table.externalOrderId),
+  uniqueIndex('idx_txn_enrichments_txn').on(table.transactionId),
+])
+
+// ─── Integration Credentials ─────────────────────────────────────────────────
+// What a household typed in to connect a non-Gmail source (an API key, a token).
+// Gmail has its own table above because it is an OAuth grant tied to a person.
+
+export const integrationCredentials = pgTable('integration_credentials', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  householdId: uuid('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }), // who entered it
+  provider: text('provider').notNull(), // 'examplefuel-api' | ...
+  secrets: text('secrets').notNull(), // encrypted JSON object of the values, by credential field key
+  status: text('status', { enum: ['active', 'invalid'] }).notNull().default('active'), // 'invalid': the vendor refused it
+  lastSyncedAt: timestamp('last_synced_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex('idx_integration_credentials_provider').on(table.householdId, table.provider),
+])
 
 // ─── Invoices ────────────────────────────────────────────────────────────────
 
@@ -542,6 +611,11 @@ export const transactionsRelations = relations(transactions, ({ one, many }) => 
   category: one(categories, { fields: [transactions.categoryId], references: [categories.id] }),
   transactionOwners: many(transactionOwners),
   invoiceItems: many(invoiceItems),
+  enrichment: one(transactionEnrichments, { fields: [transactions.id], references: [transactionEnrichments.transactionId] }),
+}))
+
+export const transactionEnrichmentsRelations = relations(transactionEnrichments, ({ one }) => ({
+  transaction: one(transactions, { fields: [transactionEnrichments.transactionId], references: [transactions.id] }),
 }))
 
 export const transactionOwnersRelations = relations(transactionOwners, ({ one }) => ({

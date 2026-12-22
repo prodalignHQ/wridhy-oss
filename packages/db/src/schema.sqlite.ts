@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { relations } from 'drizzle-orm'
+import type { EnrichmentItem, EnrichmentCharge, EnrichmentDetail } from './schema.js'
 
 // ─── Enums (Typed string constants for SQLite) ────────────────────────────────
 
@@ -83,6 +84,7 @@ export const households = sqliteTable('households', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
   name: text('name').notNull(),
   createdByUserId: text('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  enrichmentProviders: text('enrichment_providers', { mode: 'json' }).notNull().$type<string[]>().$defaultFn(() => []),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })
@@ -280,6 +282,50 @@ export const transactionOwners = sqliteTable('transaction_owners', {
   amount: text('amount').notNull(),
   percentage: text('percentage').notNull(),
 })
+
+// ─── Transaction Enrichments ─────────────────────────────────────────────────
+
+export const transactionEnrichments = sqliteTable('transaction_enrichments', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  transactionId: text('transaction_id').references(() => transactions.id, { onDelete: 'set null' }),
+  provider: text('provider').notNull(),
+  category: text('category').notNull(),
+  externalOrderId: text('external_order_id').notNull(),
+  vendorName: text('vendor_name'),
+  vendorAddress: text('vendor_address'),
+  orderedAt: integer('ordered_at', { mode: 'timestamp' }).notNull(),
+  totalAmount: text('total_amount').notNull(),
+  currency: text('currency').notNull().default('INR'),
+  paymentMethod: text('payment_method'),
+  items: text('items', { mode: 'json' }).notNull().$type<EnrichmentItem[]>().$defaultFn(() => []),
+  charges: text('charges', { mode: 'json' }).notNull().$type<EnrichmentCharge[]>().$defaultFn(() => []),
+  details: text('details', { mode: 'json' }).notNull().$type<EnrichmentDetail[]>().$defaultFn(() => []),
+  matchConfidence: text('match_confidence'),
+  sourceType: text('source_type').notNull().default('gmail'),
+  sourceRecordId: text('source_record_id'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+}, (table) => [
+  uniqueIndex('idx_txn_enrichments_order').on(table.householdId, table.provider, table.externalOrderId),
+  uniqueIndex('idx_txn_enrichments_txn').on(table.transactionId),
+])
+
+// ─── Integration Credentials ─────────────────────────────────────────────────
+
+export const integrationCredentials = sqliteTable('integration_credentials', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(),
+  secrets: text('secrets').notNull(),
+  status: text('status', { enum: ['active', 'invalid'] }).notNull().default('active'),
+  lastSyncedAt: integer('last_synced_at', { mode: 'timestamp' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+}, (table) => [
+  uniqueIndex('idx_integration_credentials_provider').on(table.householdId, table.provider),
+])
 
 // ─── Invoices ────────────────────────────────────────────────────────────────
 
@@ -524,6 +570,11 @@ export const transactionsRelations = relations(transactions, ({ one, many }) => 
   category: one(categories, { fields: [transactions.categoryId], references: [categories.id] }),
   transactionOwners: many(transactionOwners),
   invoiceItems: many(invoiceItems),
+  enrichment: one(transactionEnrichments, { fields: [transactions.id], references: [transactionEnrichments.transactionId] }),
+}))
+
+export const transactionEnrichmentsRelations = relations(transactionEnrichments, ({ one }) => ({
+  transaction: one(transactions, { fields: [transactionEnrichments.transactionId], references: [transactions.id] }),
 }))
 
 export const transactionOwnersRelations = relations(transactionOwners, ({ one }) => ({

@@ -168,7 +168,7 @@ export async function exchangeCodeAndSaveConnection(
   return { googleEmail: userInfo.email }
 }
 
-async function getValidAccessToken(conn: typeof gmailConnections.$inferSelect): Promise<string> {
+export async function getValidAccessToken(conn: typeof gmailConnections.$inferSelect): Promise<string> {
   if (conn.tokenExpiresAt.getTime() > Date.now() + 60_000) {
     return decryptSecret(conn.accessToken)
   }
@@ -214,7 +214,7 @@ async function getValidAccessToken(conn: typeof gmailConnections.$inferSelect): 
   return data.access_token
 }
 
-interface GmailMessagePart {
+export interface GmailMessagePart {
   filename?: string
   mimeType?: string
   body?: { attachmentId?: string; data?: string; size?: number }
@@ -256,7 +256,7 @@ function extractTextSnippet(part: GmailMessagePart | undefined, acc: string[] = 
 }
 
 /** The requesting user's inbox, plus those of household members who opted in to sharing. */
-async function getEligibleConnections({ userId, householdId }: Requester, includeDisabledReconnect = false) {
+export async function getEligibleConnections({ userId, householdId }: Requester, includeDisabledReconnect = false) {
   const householdOwners = await db.query.owners.findMany({
     where: eq(owners.householdId, householdId),
   })
@@ -279,7 +279,7 @@ async function getEligibleConnections({ userId, householdId }: Requester, includ
   })
 }
 
-interface Requester {
+export interface Requester {
   userId: string
   householdId: string
 }
@@ -319,9 +319,9 @@ function scoreAccountMatch(
   return { score, reasons }
 }
 
-const MESSAGE_FETCH_CONCURRENCY = 8
+export const MESSAGE_FETCH_CONCURRENCY = 8
 
-async function mapWithConcurrency<T, R>(
+export async function mapWithConcurrency<T, R>(
   items: T[],
   concurrency: number,
   fn: (item: T) => Promise<R>
@@ -530,6 +530,7 @@ export interface GmailImportItemResult {
   importedCount?: number
   duplicatesSkipped?: number
   skippedTransactions?: SkippedTransactionDetail[]
+  dateRange?: { from: string; to: string }
 }
 
 /**
@@ -644,6 +645,7 @@ export async function importSelectedGmailAttachments(
         importedCount: imported.importedCount,
         duplicatesSkipped: imported.duplicatesSkipped,
         skippedTransactions: imported.skippedTransactions,
+        dateRange: imported.dateRange,
       })
     } catch (err: any) {
       if (err instanceof StatementPasswordError) {

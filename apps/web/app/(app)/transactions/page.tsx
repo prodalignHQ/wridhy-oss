@@ -39,6 +39,7 @@ import {
 import { OwnerAvatars } from '@/components/ui/custom/OwnerAvatars'
 import { SplitOwnerModal } from '@/components/transactions/split-owner-modal'
 import { OwnerPicker } from '@/components/transactions/owner-picker'
+import { OrderDetailsPopover } from '@/components/transactions/order-details-popover'
 import { CategoryPicker, type PickerCategory } from '@/components/transactions/category-picker'
 import { useRulePrompt } from '@/components/rules/use-rule-prompt'
 import {
@@ -1121,9 +1122,17 @@ export default function TransactionsPage() {
 
                   {/* Description */}
                   <td className="px-4 py-3 text-foreground/95 max-w-xs">
-                    <div className="font-mono text-xs font-medium leading-relaxed line-clamp-2" title={txn.description}>
-                      {txn.description}
+                    <div className="flex items-start gap-1.5">
+                      <div className="font-mono text-xs font-medium leading-relaxed line-clamp-2" title={txn.description}>
+                        {txn.description}
+                      </div>
+                      {txn.enrichment && <OrderDetailsPopover enrichment={txn.enrichment} />}
                     </div>
+                    {txn.enrichment?.vendorName && (
+                      <span className="text-2xs text-muted-foreground truncate block mt-0.5">
+                        {txn.enrichment.vendorName}
+                      </span>
+                    )}
                     {txn.comment && (
                       <span className="text-2xs text-muted-foreground truncate block mt-0.5">
                         {txn.comment}

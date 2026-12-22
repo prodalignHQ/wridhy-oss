@@ -1,0 +1,359 @@
+import {
+  db,
+  households,
+  transactions,
+  transactionEnrichments,
+  type EnrichmentItem,
+  type EnrichmentCharge,
+} from '@wridhy/db'
+import { and, eq, gte, inArray, lt, isNotNull } from 'drizzle-orm'
+import {
+  getEnrichmentProvider,
+  isApiProvider,
+  isEmailProvider,
+  listEnrichmentProviders,
+  matchOrders,
+  resolveEnrichmentProviders,
+  type ApiEnrichmentProvider,
+  type EmailEnrichmentProvider,
+  type EnrichmentProvider,
+  type MatchableTransaction,
+  type ParsedOrder,
+} from '@wridhy/enrichers'
+import { getHouseholdAccessibleAccounts } from '../lib/household-accounts.js'
+import { GmailReconnectError, type Requester } from './gmail.service.js'
+import { runApiSource } from './enrichment-sources/api.source.js'
+import { runGmailSource } from './enrichment-sources/gmail.source.js'
+import type { SourceProblem } from './enrichment-sources/types.js'
+
+const DAY_MS = 86_400_000
+export const MAX_ENRICH_RANGE_DAYS = 120
+
+export class EnrichmentError extends Error {
+  readonly code: 'NO_PROVIDERS' | 'NO_MAILBOX' | 'NO_CREDENTIALS' | 'BAD_RANGE' | 'UNKNOWN_PROVIDER'
+  constructor(code: EnrichmentError['code'], message: string) {
+    super(message)
+    this.name = 'EnrichmentError'
+    this.code = code
+  }
+}
+
+// ─── Opt-in ──────────────────────────────────────────────────────────────────
+
+export async function getEnabledProviderIds(householdId: string): Promise<string[]> {
+  const row = await db.query.households.findFirst({
+    where: eq(households.id, householdId),
+    columns: { enrichmentProviders: true },
+  })
+  const known = new Set(listEnrichmentProviders().map((p) => p.id))
+  return (row?.enrichmentProviders ?? []).filter((id) => known.has(id))
+}
+
+export async function setEnabledProviderIds(householdId: string, ids: string[]): Promise<string[]> {
+  const unknown = ids.filter((id) => !getEnrichmentProvider(id))
+  if (unknown.length > 0) {
+    throw new EnrichmentError('UNKNOWN_PROVIDER', `Unknown provider: ${unknown.join(', ')}`)
+  }
+  const unique = Array.from(new Set(ids))
+  await db
+    .update(households)
+    .set({ enrichmentProviders: unique, updatedAt: new Date() })
+    .where(eq(households.id, householdId))
+  return unique
+}
+
+// ─── Dates ───────────────────────────────────────────────────────────────────
+
+/** `YYYY-MM-DD` as a local-midnight Date, which is how statement dates are stored. */
+function localDate(day: string): Date {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y!, m! - 1, d!)
+}
+
+// ─── Run ─────────────────────────────────────────────────────────────────────
+
+export interface EnrichRangeParams extends Requester {
+  /** YYYY-MM-DD, inclusive */
+  from: string
+  /** YYYY-MM-DD, inclusive */
+  to: string
+  /** Limit to some of the household's enabled providers. Default: all enabled */
+  providerIds?: string[] | undefined
+}
+
+export interface EnrichRangeResult {
+  providers: string[]
+  /** Gmail only: the mailboxes that were read */
+  mailboxesScanned: string[]
+  /** Gmail only: the mailboxes whose authorisation expired */
+  needsReconnectEmails: string[]
+  /** Gmail only: emails read, and the ones that were not an order the integration understands */
+  emailsRead: number
+  emailsSkipped: number
+  /** Every source together: records read, and the ones that were not an order */
+  recordsRead: number
+  recordsSkipped: number
+  /** Providers that could not be read this time, and why. Empty when all went well */
+  problems: SourceProblem[]
+  ordersFound: number
+  /** Orders attached to a transaction in this run */
+  enriched: number
+  /** Of `enriched`, matches that are less certain and worth a look */
+  lowConfidence: number
+  /** Orders that were already attached earlier */
+  alreadyEnriched: number
+  /** Orders with no transaction in the range (kept, and matched by a later run) */
+  unmatched: number
+}
+
+/**
+ * Reads the vendors' orders for a date range, from whichever source each vendor uses
+ * (the household's Gmail inboxes, a vendor's API), and attaches each order to the
+ * bank transaction that paid for it. Safe to repeat: an order is stored once, and a
+ * matched transaction is never overwritten.
+ *
+ * This function knows nothing about any one source. A source is run by a module in
+ * `enrichment-sources/` that returns parsed orders; everything after that is shared.
+ */
+export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<EnrichRangeResult> {
+  const { userId, householdId, from, to } = params
+
+  const fromDate = localDate(from)
+  const toDate = localDate(to)
+  const spanDays = (toDate.getTime() - fromDate.getTime()) / DAY_MS
+  if (Number.isNaN(spanDays) || spanDays < 0) {
+    throw new EnrichmentError('BAD_RANGE', 'The end date must not be before the start date.')
+  }
+  if (spanDays > MAX_ENRICH_RANGE_DAYS) {
+    throw new EnrichmentError('BAD_RANGE', `Pick a range of at most ${MAX_ENRICH_RANGE_DAYS} days.`)
+  }
+
+  // Only providers the household opted in to are ever searched
+  const enabled = await getEnabledProviderIds(householdId)
+  const wanted = params.providerIds ? enabled.filter((id) => params.providerIds!.includes(id)) : enabled
+  const selected: EnrichmentProvider[] = resolveEnrichmentProviders(wanted)
+  if (selected.length === 0) {
+    throw new EnrichmentError('NO_PROVIDERS', 'No order providers are enabled. Turn one on in Connectors first.')
+  }
+
+  // A payment posts up to a few days after the order, so look further back than the range
+  const searchAfter = new Date(Date.UTC(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate() - 5))
+  const searchBefore = new Date(Date.UTC(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() + 3))
+
+  const result: EnrichRangeResult = {
+    providers: selected.map((p) => p.id),
+    mailboxesScanned: [],
+    needsReconnectEmails: [],
+    emailsRead: 0,
+    emailsSkipped: 0,
+    recordsRead: 0,
+    recordsSkipped: 0,
+    problems: [],
+    ordersFound: 0,
+    enriched: 0,
+    lowConfidence: 0,
+    alreadyEnriched: 0,
+    unmatched: 0,
+  }
+
+  // 1. Run each kind of source for the providers that use it
+  const emailProviders: EmailEnrichmentProvider[] = []
+  const apiProviders: ApiEnrichmentProvider[] = []
+  for (const provider of selected) {
+    if (isEmailProvider(provider)) emailProviders.push(provider)
+    else if (isApiProvider(provider)) apiProviders.push(provider)
+    else {
+      // A new kind of source was added to the package without a runner here
+      const unhandled: never = provider
+      throw new Error(`No runner for the source of provider ${(unhandled as EnrichmentProvider).id}`)
+    }
+  }
+  const window = { userId, householdId, from: searchAfter, to: searchBefore }
+  const gmail = await runGmailSource(emailProviders, window)
+  const api = await runApiSource(apiProviders, window)
+
+  result.mailboxesScanned = gmail.scanned
+  result.needsReconnectEmails = gmail.needsReconnect
+  result.emailsRead = gmail.recordsRead
+  result.emailsSkipped = gmail.recordsSkipped
+  for (const outcome of [gmail, api]) {
+    result.recordsRead += outcome.recordsRead
+    result.recordsSkipped += outcome.recordsSkipped
+    result.problems.push(...outcome.problems)
+  }
+
+  // Nothing could be read because nothing is connected: say what to connect
+  const unreachable = new Set(result.problems.filter((p) => p.kind === 'NOT_CONNECTED').map((p) => p.providerId))
+  if (selected.every((p) => unreachable.has(p.id))) {
+    if (emailProviders.length > 0) throw new EnrichmentError('NO_MAILBOX', 'Connect a Gmail account first.')
+    throw new EnrichmentError('NO_CREDENTIALS', result.problems.map((p) => p.message).join(' '))
+  }
+
+  // The same order can reach two inboxes, or be found by two runs; keep one
+  const orders = new Map<string, ParsedOrder>()
+  for (const order of [...gmail.orders, ...api.orders]) {
+    const key = `${order.provider}:${order.externalOrderId}`
+    if (!orders.has(key)) orders.set(key, order)
+  }
+  result.ordersFound = orders.size
+  if (orders.size === 0) return result
+
+  // 2. Drop orders already attached; keep ones stored earlier without a transaction
+  const found = Array.from(orders.values())
+  const existing = await db.query.transactionEnrichments.findMany({
+    where: and(
+      eq(transactionEnrichments.householdId, householdId),
+      inArray(transactionEnrichments.externalOrderId, found.map((o) => o.externalOrderId))
+    ),
+    columns: { id: true, provider: true, externalOrderId: true, transactionId: true },
+  })
+  const existingByKey = new Map(existing.map((e) => [`${e.provider}:${e.externalOrderId}`, e]))
+  const pending = found.filter((o) => {
+    const row = existingByKey.get(`${o.provider}:${o.externalOrderId}`)
+    if (row?.transactionId) {
+      result.alreadyEnriched++
+      return false
+    }
+    return true
+  })
+
+  // 3. Transactions in the range that the user can see and that have no order yet
+  const accounts = await getHouseholdAccessibleAccounts(householdId, userId)
+  const accountIds = accounts.map((a) => a.id)
+  const rows = accountIds.length
+    ? await db.query.transactions.findMany({
+        where: and(
+          eq(transactions.householdId, householdId),
+          inArray(transactions.accountId, accountIds),
+          eq(transactions.type, 'debit'),
+          gte(transactions.date, fromDate),
+          lt(transactions.date, new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() + 1))
+        ),
+        columns: { id: true, date: true, amount: true, type: true, description: true, merchant: true },
+      })
+    : []
+  const taken = rows.length
+    ? new Set(
+        (
+          await db
+            .select({ transactionId: transactionEnrichments.transactionId })
+            .from(transactionEnrichments)
+            .where(
+              and(
+                eq(transactionEnrichments.householdId, householdId),
+                isNotNull(transactionEnrichments.transactionId),
+                inArray(transactionEnrichments.transactionId, rows.map((r) => r.id))
+              )
+            )
+        ).map((r) => r.transactionId)
+      )
+    : new Set<string | null>()
+  const candidates: MatchableTransaction[] = rows
+    .filter((r) => !taken.has(r.id))
+    .map((r) => ({
+      id: r.id,
+      date: r.date,
+      amount: Number(r.amount),
+      type: r.type,
+      description: r.description,
+      merchant: r.merchant,
+    }))
+
+  // 4. Match and store
+  const { matches, unmatched } = matchOrders(pending, candidates, selected)
+  const confidenceByOrder = new Map(matches.map((m) => [m.order, m]))
+
+  for (const order of pending) {
+    const match = confidenceByOrder.get(order)
+    const stored = existingByKey.get(`${order.provider}:${order.externalOrderId}`)
+    const values = {
+      householdId,
+      userId,
+      transactionId: match?.transactionId ?? null,
+      provider: order.provider,
+      category: order.category,
+      externalOrderId: order.externalOrderId,
+      vendorName: order.vendorName,
+      vendorAddress: order.vendorAddress,
+      orderedAt: order.orderedAt,
+      totalAmount: order.totalPaid.toFixed(2),
+      currency: order.currency,
+      paymentMethod: order.payments.map((p) => p.method).join(', ') || null,
+      items: order.items satisfies EnrichmentItem[],
+      charges: order.charges satisfies EnrichmentCharge[],
+      details: order.details ?? [],
+      matchConfidence: match?.confidence ?? null,
+      sourceType: getEnrichmentProvider(order.provider)?.source.type ?? 'gmail',
+      sourceRecordId: order.sourceMessageId,
+    }
+    try {
+      if (stored) {
+        // Known from an earlier run but unmatched: only fill in the transaction
+        if (match) {
+          await db
+            .update(transactionEnrichments)
+            .set({ transactionId: match.transactionId, matchConfidence: match.confidence })
+            .where(eq(transactionEnrichments.id, stored.id))
+        }
+      } else {
+        await db.insert(transactionEnrichments).values(values).onConflictDoNothing()
+      }
+    } catch (err) {
+      console.warn(`Enrichment: could not store order ${order.externalOrderId}:`, err)
+      continue
+    }
+    if (match) {
+      result.enriched++
+      if (match.confidence === 'low') result.lowConfidence++
+    }
+  }
+  result.unmatched = unmatched.length
+  return result
+}
+
+// ─── After an import ─────────────────────────────────────────────────────────
+
+/** An import must not wait on Gmail for long; the run is safe to repeat later. */
+const AFTER_IMPORT_TIMEOUT_MS = 25_000
+
+/**
+ * Attaches order details to freshly imported transactions, for households that
+ * opted in. Best effort: it never throws and returns null when there was nothing
+ * to do (no provider enabled, no mailbox, a failure) so an import is never held
+ * back or failed by it.
+ */
+export async function enrichAfterImport(
+  params: Requester & { ranges: Array<{ from: string; to: string }> }
+): Promise<EnrichRangeResult | null> {
+  const { userId, householdId, ranges } = params
+  if (ranges.length === 0) return null
+
+  try {
+    if ((await getEnabledProviderIds(householdId)).length === 0) return null
+
+    const from = ranges.map((r) => r.from).sort()[0]!
+    const latest = ranges.map((r) => r.to).sort().reverse()[0]!
+    // A very long span would be refused; keep the most recent part of it
+    const floor = new Date(localDate(latest).getTime() - MAX_ENRICH_RANGE_DAYS * DAY_MS)
+    const floorDay = `${floor.getFullYear()}-${String(floor.getMonth() + 1).padStart(2, '0')}-${String(floor.getDate()).padStart(2, '0')}`
+
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), AFTER_IMPORT_TIMEOUT_MS)
+    })
+    try {
+      return await Promise.race([
+        enrichHouseholdRange({ userId, householdId, from: from < floorDay ? floorDay : from, to: latest }),
+        timeout,
+      ])
+    } finally {
+      clearTimeout(timer)
+    }
+  } catch (err) {
+    // No mailbox or an expired grant are expected and not worth a log line
+    if (!(err instanceof EnrichmentError) && !(err instanceof GmailReconnectError)) {
+      console.warn('Enrichment after import failed:', err)
+    }
+    return null
+  }
+}

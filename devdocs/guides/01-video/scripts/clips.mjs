@@ -427,6 +427,51 @@ clip('multi-gmail', '/dashboard', async t => {
   await wait(1200)
 })
 
+clip('order-details', '/dashboard', async t => {
+  const { p, say, click, btn, wait, nav, esc } = t
+  await p.route('https://accounts.google.com/**', route => {
+    const q = new URL(route.request().url()).searchParams
+    const back = `${q.get('redirect_uri')}?code=demo-code&state=${encodeURIComponent(q.get('state'))}`
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#eef0f4;font-family:system-ui">
+      <div style="background:#fff;border:2px dashed #9aa3b5;border-radius:18px;padding:44px 52px;width:520px">
+      <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a6100;background:#fff3cd;display:inline-block;padding:5px 10px;border-radius:6px">Demo stand-in</div>
+      <h2 style="margin:18px 0 6px">Google's consent screen appears here</h2>
+      <p style="color:#555;line-height:1.6">Wridhy asks for two permissions:<br>• Read-only access to Gmail<br>• Your email address</p>
+      <a href="${back}" style="display:inline-block;margin-top:14px;background:#0b1533;color:#fff;text-decoration:none;padding:13px 34px;border-radius:10px;font-weight:600">Allow</a></div></body>` })
+  })
+
+  await say('Opt in to fetch restaurant and item details from order emails', 1400)
+  await click(p.getByText('demo@wridhy.io').first(), 1000)
+  const d = p.getByRole('dialog')
+  await click(d.getByRole('button', { name: 'Connectors' }), 1000)
+  await click(btn('Connect Gmail').first(), 900)
+  await click(p.getByRole('link', { name: 'Allow' }), 2200)
+  await p.waitForLoadState('networkidle')
+  await click(d.getByRole('button', { name: 'Food Delivery Orders' }), 1200)
+  await say('Turn on Swiggy and Zomato under Connectors', 400)
+  const switches = d.getByRole('switch')
+  await click(switches.nth(0), 900)
+  await click(switches.nth(1), 1400)
+  await click(d.getByRole('button', { name: /Close/ }).last(), 900)
+
+  await nav('/transactions')
+  await say('Fetch order details for any date range', 1200)
+  await click(btn('Order details'), 1200)
+  await click(p.getByRole('dialog').getByRole('button', { name: 'Fetch details' }), 2400)
+  await say('Matched orders are attached to your transactions', 1800)
+  await click(p.getByRole('dialog').getByRole('button', { name: 'Close' }).last(), 1000)
+
+  await say('Open the info icon to see the restaurant, items and bill', 600)
+  const search = p.getByPlaceholder('Filter by description...')
+  await t.type(search, 'swiggy'); await wait(900)
+  await click(btn('Order details from Swiggy').first(), 3200)
+  await esc()
+  await search.fill(''); await wait(600)
+  await t.type(search, 'zomato'); await wait(900)
+  await click(btn('Order details from Zomato').first(), 2800)
+  await esc()
+})
+
 const c = clips[name]
 if (!c) { console.log(Object.keys(clips).join(' ')); process.exit(0) }
 const t = await open(c.path)

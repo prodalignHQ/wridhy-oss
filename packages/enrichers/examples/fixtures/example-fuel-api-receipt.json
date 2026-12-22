@@ -1,0 +1,10 @@
+{
+  "receiptId": "EF-20261105-00421",
+  "issuedAt": "2026-11-05T09:12:44Z",
+  "station": "MG Road, Bengaluru",
+  "vehicle": "KA01AB1234",
+  "fuel": { "grade": "Petrol (Premium)", "litres": 18.42, "ratePerLitre": 104.5, "amount": 1924.89 },
+  "gst": 0.11,
+  "total": 1925.0,
+  "paidVia": "UPI"
+}

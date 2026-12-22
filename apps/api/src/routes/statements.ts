@@ -7,6 +7,7 @@ import { zValidator } from '@hono/zod-validator'
 import { getParser, listParsers, StatementPasswordError } from '@wridhy/parsers'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { importParsedStatement } from '../services/statement-import.service.js'
+import { enrichAfterImport } from '../services/enrichment.service.js'
 import { findAccessibleAccount } from '../lib/household-accounts.js'
 import { decryptSecret, encryptSecret } from '../lib/crypto.js'
 
@@ -272,9 +273,14 @@ statementsRoute.post('/upload', async (c) => {
     ...(providedStatementMonth ? { providedStatementMonth } : {}),
   })
 
+  // Opted-in households get order details for what was just imported
+  const enrichment = result.importedCount > 0
+    ? await enrichAfterImport({ userId, householdId, ranges: [result.dateRange] })
+    : null
+
   return c.json({
     success: true,
-    data: result,
+    data: { ...result, enrichment },
   }, 201)
 })
 

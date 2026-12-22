@@ -202,7 +202,7 @@ export function GmailSyncModal({
 
     setImporting(true)
     try {
-      const data = await apiClient.fetch<{ results: ImportResultItem[] }>('/v1/gmail/import', {
+      const data = await apiClient.fetch<{ results: ImportResultItem[]; enrichment?: { enriched: number } | null }>('/v1/gmail/import', {
         method: 'POST',
         body: JSON.stringify({ items }),
       })
@@ -227,6 +227,10 @@ export function GmailSyncModal({
 
       if (importedCount > 0) {
         toast.success(`Imported ${importedCount} statement(s) successfully`)
+        const enriched = data.enrichment?.enriched ?? 0
+        if (enriched > 0) {
+          toast.success(`Added order details to ${enriched} transaction${enriched !== 1 ? 's' : ''}`)
+        }
         onImported()
       }
       if (lockedCount > 0) {

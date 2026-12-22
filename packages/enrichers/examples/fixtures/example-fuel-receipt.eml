@@ -1,0 +1,24 @@
+From: Example Fuel Co <receipts@examplefuel.test>
+To: customer@example.test
+Subject: Your receipt from Example Fuel Co
+Date: Thu, 05 Nov 2026 09:30:00 +0000
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><body>
+<table>
+<tr><td style=3D"font-size:18px">Example Fuel Co</td></tr>
+<tr><td>Receipt</td></tr>
+<tr><td>Station: MG Road, Bengaluru</td></tr>
+<tr><td>Receipt No:</td><td>EF-20261105-00421</td></tr>
+<tr><td>Vehicle:</td><td>KA01AB1234</td></tr>
+<tr><td>Petrol (Premium)</td><td>18.42 L @ &#8377;104.50</td><td>&#8377;1,9=
+24.89</td></tr>
+<tr><td>GST</td><td>&#8377;0.11</td></tr>
+<tr><td>Total paid</td><td>&#8377;1,925.00</td></tr>
+<tr><td>Paid via UPI</td></tr>
+</table>
+<p>This is a sample receipt used to document how to write a provider. It is=
+ not a real vendor.</p>
+</body></html>
