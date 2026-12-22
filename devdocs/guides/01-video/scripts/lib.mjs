@@ -8,10 +8,10 @@ export async function open(path) {
   const W = 1440, H = 810
   const b = await chromium.launch({ args: ['--force-device-scale-factor=1.3333333', '--hide-scrollbars'] })
   const ctx = await b.newContext({ viewport: null, storageState: 'state.json', colorScheme: 'light', acceptDownloads: true })
-  const p = await ctx.newPage(); p.setDefaultTimeout(12000)
-  const cdp = await ctx.newCDPSession(p)
+  let p = await ctx.newPage(); p.setDefaultTimeout(12000)
+  let cdp = await ctx.newCDPSession(p)
   await p.setViewportSize({ width: W, height: H })
-await p.addInitScript(() => {
+await ctx.addInitScript(() => {
   const boot = () => {
     if (document.getElementById('v-cursor')) return
     const s = document.createElement('style')
@@ -71,19 +71,31 @@ const caption = text => p.evaluate(text => {
   const esc = async () => { await p.keyboard.press('Escape'); await wait(500) }
   const say = async (text, hold = 700) => { await caption(text); await wait(hold) }
   const frames = []; let frameDir
+  const onFrame = session => async f => {
+    const file = `${frameDir}/${String(frames.length).padStart(6, '0')}.jpg`
+    frames.push({ file, ts: f.metadata.timestamp }); fs.writeFileSync(file, Buffer.from(f.data, 'base64'))
+    await session.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {})
+  }
+  const startCast = () => cdp.send('Page.startScreencast', { format: 'jpeg', quality: 94, maxWidth: 1920, maxHeight: 1080 })
   async function start(name) {
     await go(path)
     frameDir = `frames-${name}`; fs.rmSync(frameDir, { recursive: true, force: true }); fs.mkdirSync(frameDir)
-    cdp.on('Page.screencastFrame', async f => {
-      const file = `${frameDir}/${String(frames.length).padStart(6, '0')}.jpg`
-      frames.push({ file, ts: f.metadata.timestamp }); fs.writeFileSync(file, Buffer.from(f.data, 'base64'))
-      await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {})
-    })
-    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 94, maxWidth: 1920, maxHeight: 1080 })
+    cdp.on('Page.screencastFrame', onFrame(cdp))
+    await startCast()
     await moveTo(722, 422, 100)
   }
+  // Continue the same recording on another tab or window (a popup, a second site)
+  async function switchTo(page) {
+    await cdp.send('Page.stopScreencast').catch(() => {})
+    p = page; p.setDefaultTimeout(12000)
+    await p.setViewportSize({ width: W, height: H })
+    await p.bringToFront()
+    cdp = await ctx.newCDPSession(p)
+    cdp.on('Page.screencastFrame', onFrame(cdp))
+    await startCast()
+  }
   async function finish(name) {
-    await wait(1800); await cdp.send('Page.stopScreencast')
+    await wait(1800); await cdp.send('Page.stopScreencast').catch(() => {})
     const end = frames.at(-1).ts + 1.5
     let list = ''
     frames.forEach((f, i) => { list += `file '${f.file}'\nduration ${((frames[i+1]?.ts ?? end) - f.ts).toFixed(4)}\n` })
@@ -96,5 +108,5 @@ const caption = text => p.evaluate(text => {
     console.log(name, 'seconds', (end - frames[0].ts).toFixed(0))
     await b.close()
   }
-  return { p, b, wait, moveTo, hover, click, scroll, caption, say, btn, go, nav, type, esc, start, finish }
+  return { get p() { return p }, ctx, b, switchTo, wait, moveTo, hover, click, scroll, caption, say, btn, go, nav, type, esc, start, finish }
 }

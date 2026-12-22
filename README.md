@@ -79,9 +79,15 @@ All your transactions across statements are visible in the Transaction tab. You 
 
 ### Order Details
 
-Opt in under Connectors to read Swiggy and Zomato order emails from your connected Gmail accounts and attach the restaurant, items ordered and bill breakdown to your transactions and invoices.
+Opt in under Connectors to read Swiggy and Zomato order emails from your connected Gmail accounts and attach the restaurant, items ordered and bill breakdown to your transactions and invoices. Use the backfill card in the same place to add details to transactions you already imported.
 
 [![Order Details](docs/media/order-details.webp)](docs/media/order-details.mp4)
+
+### Order Details from Your Browser (Blinkit)
+
+Some vendors cannot be read from email or by the server. Blinkit orders are read by your own browser, on the vendor's site, using your own login: turn Blinkit on under Connectors, drag the Sync Blinkit bookmark to your bookmarks bar, click it while on the site, pick the dates and the items and bill are attached to matching transactions. Only the order details are sent to Wridhy. The recording uses a clearly labelled stand-in page for the vendor's site.
+
+[![Order Details from Your Browser](docs/media/blinkit-sync.webp)](docs/media/blinkit-sync.mp4)
 
 ### Household & Expense Splitting
 
