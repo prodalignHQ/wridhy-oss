@@ -1,6 +1,6 @@
 ---
 name: record-demos
-description: Update the demo videos in docs/media/ to match changes logged since they were last recorded. Finds new changelog entries, works out which clips to re-record or add, records and checks them. Use when the user runs /record-demos or asks to re-record, refresh or add demo videos.
+description: Update the demo videos in docs/media/ to match the changes since they were last recorded. Finds what changed in the current version's changelog, works out which clips to re-record or add, records and checks them. Use when the user runs /record-demos or asks to re-record, refresh or add demo videos.
 argument-hint: "[clip-name... | all]"
 ---
 
@@ -15,9 +15,15 @@ record: setup, servers, date fixes, checks and rules. This skill only decides
 State lives in `devdocs/guides/01-video/state.txt`:
 
 - `recorded_commit`: the videos reflect the app as of this commit.
-- `last_changelog`: the newest changelog section taken into account.
+- `last_changelog`: the newest changelog taken into account, as `v<version> <base>..<head>`.
+
+Changelogs are one file per version (`docs/changelogs/v<version>.md`). Only the
+diff `recorded_commit..HEAD` is ever recorded: clips for features already
+recorded, including those from earlier versions, are left alone.
 
 ## 1. Find what is new
+
+The version in play is the root `package.json` `version`.
 
 ```bash
 bash .claude/skills/record-demos/scripts/pending-changelogs.sh
@@ -26,8 +32,8 @@ bash .claude/skills/record-demos/scripts/pending-changelogs.sh
 If the user named clips (or `all`), record those: still run the script, then skip
 to step 3.
 
-- **App commits with no changelog:** run the `gen-changelog` skill with
-  `recorded_commit` as the base ref, then run the script again. Commits that
+- **App commits with no changelog** (the version's changelog is out of date): run
+  the `gen-changelog` skill, then run the script again. Commits that
   changelog leaves out as internal may still be listed; carry on.
 - **Uncommitted app changes:** they would appear in the videos. Ask the user
   whether to commit or stash them first.
@@ -36,7 +42,7 @@ to step 3.
 
 ## 2. Decide which clips are affected
 
-Read each pending changelog section, then check it against the code:
+Read each pending changelog, then check it against the code:
 
 ```bash
 git diff <recorded_commit>..HEAD --stat -- apps/web apps/api packages
@@ -89,7 +95,7 @@ Follow the guide's steps in order. In particular:
 Only when every affected clip is recorded and checked:
 
 - `recorded_commit`: the short SHA of `HEAD` at recording time.
-- `last_changelog`: `<date> <branch> <base>..<head>` of the newest pending section.
+- `last_changelog`: `v<version> <base>..<head>` of the newest pending changelog.
 
 If any clip failed, or the user named specific clips, leave the state unchanged
 so the next run picks up the rest. (A successful `all` run does update it.)

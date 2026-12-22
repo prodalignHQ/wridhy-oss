@@ -1,9 +1,8 @@
 # Changelogs
 
-| Date | Branch | Summary |
-| --- | --- | --- |
-| [2026-12-22](./2026-12-22/CHANGELOG.md) | `blinkit` | Blinkit order details on transactions, read by your own browser through a Sync bookmark |
-| [2026-12-21](./2026-12-21/CHANGELOG.md) | `food` | Swiggy and Zomato order details (items, restaurant, bill) on transactions and invoices, opt-in per vendor |
-| [2026-12-15](./2026-12-15/CHANGELOG.md) | `feat/multiple-gmail` | Multiple Gmail connections per user and family profile inbox assignment |
-| [2026-12-13](./2026-12-13/CHANGELOG.md) | `household` | Shared household workspace with member logins, account holders and invoice settlement |
-| [2026-12-13](./2026-12-13/CHANGELOG.md) | `readme` | Rename to Wridhy, Gmail statement sync, Google sign-in, household linking, redesign |
+One file per version, named `v<version>.md`. The version being worked on is the `version` in the root `package.json` (set every package at once with `scripts/bump-version.sh <version>`); its changelog covers everything since the previous tag.
+
+| Version | Summary |
+| --- | --- |
+| [v1.2.0](./v1.2.0.md) | Order details on transactions: Swiggy and Zomato from Gmail, Blinkit through a browser Sync bookmark |
+| [v1.1.0](./v1.1.0.md) | Wridhy rename, Gmail statement sync, Google sign-in, shared households, multiple Gmail connections |

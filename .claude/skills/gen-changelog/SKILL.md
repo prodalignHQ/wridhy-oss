@@ -1,12 +1,18 @@
 ---
 name: gen-changelog
-description: Generate a changelog comparing the current branch with main, write it to docs/changelogs/<date>/CHANGELOG.md and update the index in docs/changelogs/README.md. Use when the user runs /gen-changelog or asks for a changelog or release notes for the current branch.
+description: Generate the changelog for the version in the root package.json, covering everything since the previous release tag. Writes docs/changelogs/v<version>.md and updates the index in docs/changelogs/README.md. Use when the user runs /gen-changelog or asks for a changelog or release notes.
 argument-hint: "[base-ref]"
 ---
 
 # gen-changelog
 
-Write a changelog for the work on the current branch that is not on `main`.
+Write the changelog for the version being worked on: the `version` in the root
+`package.json`. It covers everything since the previous release tag (for
+example `v1.1.0..HEAD` for version `1.2.0`). There is one file per version, and
+re-running it rewrites that file with the latest range.
+
+Releasing: run `scripts/bump-version.sh <version>` (sets the root and every
+workspace `package.json`), run this skill, merge, then tag `v<version>`. The next run then compares against that tag.
 
 ## 1. Collect the changes
 
@@ -17,7 +23,7 @@ bash .claude/skills/gen-changelog/scripts/collect-changes.sh [base-ref]
 ```
 
 Pass `base-ref` (a tag, branch or commit) only if the user gave one. The script
-prints the date, branch, comparison range, commits and changed files.
+prints the version, date, comparison range, commits and changed files.
 
 - If it reports `NOTHING_TO_LOG`, tell the user and stop. Write no files.
 - If it fails, show the error and ask which base ref to use.
@@ -37,18 +43,17 @@ Describe the **net effect** of the range:
 Only committed work counts. If the script lists uncommitted changes, leave them
 out and tell the user.
 
-## 3. Write `docs/changelogs/<date>/CHANGELOG.md`
+## 3. Write `docs/changelogs/v<version>.md`
 
-`<date>` is the `date` value from the script (`YYYY-MM-DD`).
+`<version>` is the `version` value from the script. Rewrite the whole file
+(the range always runs from the previous tag to `HEAD`).
 
 ```markdown
-# Changelog — <date>
+# v<version>
 
-## <branch>
+`<base short sha>..<head short sha>` · compared with tag `<previous tag>` · <n> commits
 
-`<base short sha>..<head short sha>` · compared with <base description> · <n> commits
-
-<One or two sentences: what this set of changes does.>
+<One or two sentences: what this release does.>
 
 ### Breaking changes
 ### Added
@@ -70,11 +75,8 @@ out and tell the user.
   flags under `review for upgrade notes`.
 - State only what the diff shows. Never copy secrets, personal data or email
   addresses into the changelog.
-
-If the file already exists:
-
-- Same branch already has a `## <branch>` section: replace that section.
-- Otherwise: append a new section. Leave other sections as they are.
+- If the script warns that tag `v<version>` already exists, ask the user whether
+  to run `scripts/bump-version.sh` first.
 
 ## 4. Update `docs/changelogs/README.md`
 
@@ -83,17 +85,16 @@ Create it if it is missing:
 ```markdown
 # Changelogs
 
-| Date | Branch | Summary |
-| --- | --- | --- |
+| Version | Summary |
+| --- | --- |
 ```
 
-Add one row per date and branch, newest date first:
+Add one row per version, newest first, or update the row for this version:
 
 ```markdown
-| [<date>](./<date>/CHANGELOG.md) | `<branch>` | <summary, one line> |
+| [v<version>](./v<version>.md) | <summary, one line> |
 ```
 
-If a row with the same date and branch exists, update it instead of adding one.
 Do not remove or rewrite other rows.
 
 ## 5. Report

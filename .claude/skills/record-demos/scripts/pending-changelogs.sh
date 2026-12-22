@@ -16,11 +16,11 @@ covered=$(mktemp)
 trap 'rm -f "$covered"' EXIT
 pending="" elsewhere=""
 
-for file in docs/changelogs/*/CHANGELOG.md; do
+for file in docs/changelogs/v*.md; do
   [ -f "$file" ] || continue
-  # One "base head branch" line per "## branch" section
-  while read -r base head branch; do
-    entry="$file | $branch | $base..$head"
+  # One "base head version" line per changelog (range line under "# v<version>")
+  while read -r base head version; do
+    entry="$file | $version | $base..$head"
     if ! git rev-parse --verify --quiet "$head^{commit}" >/dev/null ||
       ! git merge-base --is-ancestor "$head" HEAD; then
       elsewhere="$elsewhere$entry"$'\n'
@@ -29,10 +29,10 @@ for file in docs/changelogs/*/CHANGELOG.md; do
       git rev-list "$base..$head" >>"$covered"
     fi
   done < <(awk '
-    /^## / { branch = substr($0, 4); next }
-    branch != "" && /^`[0-9a-f]+\.\.[0-9a-f]+`/ {
+    /^# / { version = substr($0, 3); next }
+    version != "" && /^`[0-9a-f]+\.\.[0-9a-f]+`/ {
       split($0, part, "`"); split(part[2], sha, "[.][.]")
-      print sha[1], sha[2], branch; branch = ""
+      print sha[1], sha[2], version; exit
     }' "$file")
 done
 
