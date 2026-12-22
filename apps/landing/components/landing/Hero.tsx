@@ -1,6 +1,8 @@
 import { Github, ArrowRight } from "lucide-react"
 import { WridhyLogo } from "@/components/landing/WridhyLogo"
+import Link from "next/link"
 import { GITHUB_URL } from "@/lib/utils"
+import { CURRENT_VERSION } from "@/lib/version"
 
 export default function Hero() {
   return (
@@ -25,7 +27,15 @@ export default function Hero() {
           </p>
         </div>
 
-        <p className="mt-5 text-sm font-medium text-foreground">
+        <Link
+          href="/changelog"
+          className="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface"
+        >
+          <span className="text-primary">v{CURRENT_VERSION}</span>
+          <span className="text-muted-foreground">See what&apos;s new →</span>
+        </Link>
+
+        <p className="mt-4 text-sm font-medium text-foreground">
           100% offline • Self-hosted • Zero telemetry
         </p>
 

@@ -8,10 +8,12 @@ import { WridhyLogo } from "@/components/landing/WridhyLogo"
 import { GITHUB_URL } from "@/lib/utils"
 
 const navLinks = [
-  { label: "Philosophy", href: "#philosophy" },
-  { label: "Setup", href: "#setup" },
-  { label: "Features", href: "#features" },
-  { label: "For Developers", href: "#developers" },
+  { label: "Philosophy", href: "/#philosophy" },
+  { label: "Setup", href: "/#setup" },
+  { label: "Features", href: "/#features" },
+  { label: "What's New", href: "/#whats-new" },
+  { label: "Changelog", href: "/changelog" },
+  { label: "For Developers", href: "/#developers" },
 ]
 
 export default function Navbar() {
