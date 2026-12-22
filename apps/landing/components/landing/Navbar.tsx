@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 import { Github, Menu, X, ArrowUpRight } from "lucide-react"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
+import { WridhyLogo } from "@/components/landing/WridhyLogo"
 import { GITHUB_URL } from "@/lib/utils"
 
 const navLinks = [
@@ -23,9 +24,7 @@ export default function Navbar() {
           href="/"
           className="flex items-center gap-2 transition-opacity hover:opacity-90"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
-            ₹
-          </span>
+          <WridhyLogo size="xs" />
           <span className="text-base font-bold tracking-tight text-foreground">
             Wridhy
           </span>
