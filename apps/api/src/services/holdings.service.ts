@@ -7,15 +7,15 @@ import {
 } from '@wridhy/db'
 import { and, asc, eq, isNull, or } from 'drizzle-orm'
 import {
-  HoldingsParseError,
-  HoldingsPasswordError,
   categoryForTag,
   findHoldingsConflict,
   getHoldingsProvider,
   guessFundTag,
   listHoldingsProviders,
   matchHoldings,
-  type HoldingsProvider,
+  visibleSettings,
+  type HoldingAssetClass,
+  type HoldingsMail,
   type HoldingsStatement,
   type ParsedHolding,
 } from '@wridhy/holdings'
@@ -32,6 +32,7 @@ import {
   loadCredentials,
   markCredentialsInvalid,
   markCredentialsSynced,
+  saveCredentials,
 } from './integration-credentials.service.js'
 
 export class HoldingsError extends Error {
@@ -105,23 +106,23 @@ interface FoundStatement {
   load: () => Promise<Uint8Array>
 }
 
-/** The newest statements of a provider in one mailbox: from its sender, subject starting as declared, with a PDF. */
+type MailQuery = Parameters<HoldingsMail['findPdfs']>[0]
+
+/** The newest PDFs in one mailbox: from the sender, subject starting as asked, with an attachment. */
 async function findStatements(
-  provider: HoldingsProvider,
+  query: MailQuery,
   accessToken: string,
   mailbox: string,
-  ownerId: string | null,
-  limit: number,
-  after: Date | null
+  ownerId: string | null
 ): Promise<FoundStatement[]> {
-  const { sender, subjectPrefix } = provider.source
+  const { sender, subjectPrefix, limit, after } = query
   // Gmail's subject: is word-based, not "starts with"; the exact prefix is checked below
-  const query = [`from:${sender}`, `subject:(${subjectPrefix.replace(/[()"]/g, ' ')})`, 'has:attachment', after ? `after:${gmailDate(after)}` : '']
+  const search = [`from:${sender}`, `subject:(${subjectPrefix.replace(/[()"]/g, ' ')})`, 'has:attachment', after ? `after:${gmailDate(after)}` : '']
     .filter(Boolean)
     .join(' ')
 
   const url = new URL('https://gmail.googleapis.com/gmail/v1/users/me/messages')
-  url.searchParams.set('q', query)
+  url.searchParams.set('q', search)
   url.searchParams.set('maxResults', String(Math.min(100, limit * 3)))
   const listRes = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } })
   if (!listRes.ok) return []
@@ -166,37 +167,55 @@ async function findStatements(
 const money = (n: number) => n.toFixed(2)
 /** `YYYY-MM-DD` of a date in local time, which is how statement dates are held */
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
-/** What a synced holding is stored as in an asset's `metadata`. */
+/** What a synced holding is stored as in an asset's `metadata`: the keys its Net Worth table reads. */
 function holdingMetadata(h: ParsedHolding, providerId: string, asOf: Date) {
-  return {
+  const common = {
     isin: h.isin,
-    ...(h.folio ? { folioNumber: h.folio } : {}),
     ...(h.schemeCode ? { schemeCode: h.schemeCode } : {}),
     ...(h.account ? { account: h.account } : {}),
-    units: h.units,
-    nav: h.nav,
-    ...(h.invested !== null ? { investedAmount: h.invested } : {}),
     source: providerId,
     asOf: localDay(asOf),
   }
+  if (h.assetClass === 'stock') {
+    return {
+      ...common,
+      quantity: h.units,
+      ltp: h.nav,
+      ...(h.invested !== null ? { investedAmount: h.invested, averageBuyPrice: h.units > 0 ? Math.round((h.invested / h.units) * 100) / 100 : 0 } : {}),
+    }
+  }
+  return {
+    ...common,
+    ...(h.folio ? { folioNumber: h.folio } : {}),
+    units: h.units,
+    nav: h.nav,
+    ...(h.invested !== null ? { investedAmount: h.invested } : {}),
+  }
+}
+
+/** What a holding that matches no row is added as. Funds are tagged and categorised from their name; shares are equity. */
+function newAssetFields(h: ParsedHolding) {
+  if (h.assetClass === 'stock') return { equityDebtTag: 'equity' as const, extra: {} }
+  const tag = guessFundTag(h.name)
+  return { equityDebtTag: tag, extra: { category: categoryForTag(tag) } }
 }
 
 export interface ApplyResult {
   created: number
   updated: number
   unchanged: number
-  /** Funds in Net Worth that the statement does not list, left as they are */
+  /** Rows in Net Worth that the source does not list, left as they are */
   notInStatement: string[]
   /** What each holding did, for the result screen */
   changes: Array<{ name: string; action: 'created' | 'updated' | 'unchanged'; value: number; previousValue: number | null }>
 }
 
 /**
- * Makes the household's mutual fund rows agree with a statement: updates the row each fund
- * matches, adds one for each fund that matches none. Nothing is deleted: a fund missing from
- * the statement (sold, or held somewhere the statement does not cover) is reported, not removed.
+ * Makes the household's rows of one asset class agree with a statement: updates the row each
+ * holding matches, adds one for each that matches none. Nothing is deleted: a row the statement
+ * does not list (sold, or held somewhere it does not cover) is reported, not removed. For a broker
+ * account only the rows an earlier sync of that source wrote are reported: the rest are held elsewhere.
  */
 export async function applyToAssets(params: {
   householdId: string
@@ -204,13 +223,14 @@ export async function applyToAssets(params: {
   ownerId: string
   isDefaultOwner: boolean
   providerId: string
+  assetClass: HoldingAssetClass
   statement: HoldingsStatement
 }): Promise<ApplyResult> {
-  const { householdId, userId, ownerId, isDefaultOwner, providerId, statement } = params
+  const { householdId, userId, ownerId, isDefaultOwner, providerId, assetClass, statement } = params
   const existing = await db.query.assets.findMany({
     where: and(
       eq(assets.householdId, householdId),
-      eq(assets.type, 'mutual_fund'),
+      eq(assets.type, assetClass),
       // Rows with no owner belong to the default owner, as everywhere in Net Worth
       isDefaultOwner ? or(eq(assets.ownerId, ownerId), isNull(assets.ownerId)) : eq(assets.ownerId, ownerId)
     ),
@@ -229,17 +249,17 @@ export async function applyToAssets(params: {
     for (const { holding, existing: hit } of matches) {
       const metadata = holdingMetadata(holding, providerId, statement.asOf)
       if (!hit) {
-        const tag = guessFundTag(holding.name)
+        const fresh = newAssetFields(holding)
         await tx.insert(assets).values({
           householdId,
           userId,
           ownerId,
           name: holding.name,
-          type: 'mutual_fund',
+          type: assetClass,
           value: money(holding.value),
           currency: 'INR',
-          equityDebtTag: tag,
-          metadata: { ...metadata, category: categoryForTag(tag) },
+          equityDebtTag: fresh.equityDebtTag,
+          metadata: { ...metadata, ...fresh.extra },
           valuationDate: statement.asOf,
         })
         result.created++
@@ -270,25 +290,28 @@ export async function applyToAssets(params: {
     }
   })
 
-  result.notInStatement = existing.filter((a) => !touched.has(a.id)).map((a) => a.name)
+  const ofThisSource = (a: (typeof existing)[number]) =>
+    getHoldingsProvider(providerId)?.coverage !== 'account' || (a.metadata as Record<string, unknown> | null)?.['source'] === providerId
+  result.notInStatement = existing.filter((a) => !touched.has(a.id) && ofThisSource(a)).map((a) => a.name)
   return result
 }
 
 /**
- * Backfill: puts a past statement's values into the net worth snapshots near its date. Only
+ * Backfill: puts a statement's values into the net worth snapshots near its date. Only
  * snapshots that already exist are changed (a snapshot made from a statement alone would show
- * a net worth with everything else missing), and only their mutual fund rows. A snapshot takes
- * the statement closest to its own date, within `maxDays`.
+ * a net worth with everything else missing), and only their rows of this asset class. A snapshot
+ * takes the statement closest to its own date, within `maxDays`.
  */
 export async function backfillSnapshots(params: {
   householdId: string
   ownerId: string
   isDefaultOwner: boolean
   providerId: string
+  assetClass: HoldingAssetClass
   statements: HoldingsStatement[]
   maxDays: number
 }): Promise<number> {
-  const { householdId, ownerId, isDefaultOwner, providerId, statements, maxDays } = params
+  const { householdId, ownerId, isDefaultOwner, providerId, assetClass, statements, maxDays } = params
   if (statements.length === 0) return 0
   const snapshots = await db.query.netWorthSnapshots.findMany({
     where: and(
@@ -311,7 +334,7 @@ export async function backfillSnapshots(params: {
     if (!best || bestDays > maxDays) continue
 
     const rows = (snap.assetBreakdown ?? []) as Array<Record<string, any>>
-    const mfRows = rows.map((r, i) => ({ id: String(i), name: String(r['name']), metadata: (r['metadata'] ?? {}) as Record<string, unknown>, r })).filter((x) => x.r['type'] === 'mutual_fund')
+    const mfRows = rows.map((r, i) => ({ id: String(i), name: String(r['name']), metadata: (r['metadata'] ?? {}) as Record<string, unknown>, r })).filter((x) => x.r['type'] === assetClass)
     const matches = matchHoldings(best.holdings, mfRows)
     const next = rows.slice()
     for (const { holding, existing: hit } of matches) {
@@ -320,14 +343,14 @@ export async function backfillSnapshots(params: {
         const i = Number(hit.id)
         next[i] = { ...next[i], value: holding.value, metadata: { ...(next[i]!['metadata'] ?? {}), ...metadata } }
       } else {
-        const tag = guessFundTag(holding.name)
+        const fresh = newAssetFields(holding)
         next.push({
           name: holding.name,
-          type: 'mutual_fund',
+          type: assetClass,
           value: holding.value,
-          metadata: { ...metadata, category: categoryForTag(tag) },
-          equityDebtTag: resolveAssetTag('mutual_fund', {}, tag),
-          liquidity: resolveAssetLiquidity('mutual_fund', null),
+          metadata: { ...metadata, ...fresh.extra },
+          equityDebtTag: resolveAssetTag(assetClass, {}, fresh.equityDebtTag),
+          liquidity: resolveAssetLiquidity(assetClass, null),
         })
       }
     }
@@ -349,9 +372,10 @@ export async function backfillSnapshots(params: {
 // ─── Credentials, one set per household member ───────────────────────────────
 
 /**
- * A statement is locked with the PAN of the person it is for, and a household can hold several
- * people's. So the PAN is stored per member (owner), under the key `<source id>:<owner id>` in
- * `integration_credentials`, which is already one encrypted row per household and key.
+ * What a source needs (a PAN that opens a person's statement, a person's own broker keys) is
+ * personal, and a household can hold several people's. So it is stored per member (owner), under
+ * the key `<source id>:<owner id>` in `integration_credentials`, which is already one encrypted
+ * row per household and key.
  */
 export const credentialKey = (providerId: string, ownerId: string) => `${providerId}:${ownerId}`
 
@@ -363,7 +387,7 @@ export interface Actor {
 
 /**
  * Whose holdings a requester may set up and sync: their own, and (for an admin) the family
- * profiles nobody logs in as. Everyone else gives their own PAN and consent by logging in.
+ * profiles nobody logs in as. Everyone else gives their own credentials and consent by logging in.
  */
 export function mayActFor(actor: Actor, owner: { id: string; linkedUserId: string | null }) {
   return owner.id === actor.memberOwnerId || (actor.householdRole === 'admin' && owner.linkedUserId === null)
@@ -371,23 +395,32 @@ export function mayActFor(actor: Actor, owner: { id: string; linkedUserId: strin
 
 /** Whose PAN is on file for a source, and whether it still opens statements. Holds no values. */
 export async function listOwnerConnections(householdId: string, providerId: string, actor: Actor) {
+  const provider = getHoldingsProvider(providerId)
   const [ownerRows, stored] = await Promise.all([
     db.query.owners.findMany({ where: eq(owners.householdId, householdId), orderBy: [asc(owners.createdAt)] }),
     listCredentialStatuses(householdId),
   ])
-  return ownerRows.map((o) => {
+  return Promise.all(ownerRows.map(async (o) => {
     const cred = stored.get(credentialKey(providerId, o.id))
+    const canEdit = mayActFor(actor, o)
+    // Only the person's non-secret settings go back, and only to someone who may change them
+    const settings =
+      provider && cred && canEdit
+        ? visibleSettings(provider, (await loadCredentials(householdId, credentialKey(providerId, o.id)))?.values ?? {})
+        : {}
     return {
       ownerId: o.id,
       ownerName: o.name,
       isMe: o.id === actor.memberOwnerId,
       /** Whether the requester may add or remove this person's PAN, and sync for them */
-      canEdit: mayActFor(actor, o),
+      canEdit,
       connected: Boolean(cred),
+      /** The non-secret fields they filled in, to pre-fill the form. Saved secrets are never here */
+      settings,
       status: cred?.status ?? null,
       lastSyncedAt: cred?.lastSyncedAt ?? null,
     }
-  })
+  }))
 }
 
 /** The owner must belong to the household: a key made from someone else's owner id is refused. */
@@ -399,16 +432,17 @@ export async function requireHouseholdOwner(householdId: string, ownerId: string
 
 // ─── Sync ────────────────────────────────────────────────────────────────────
 
-/** Months of past statements read when backfilling */
-export const BACKFILL_MONTHS = 12
-
 export interface SyncParams extends Requester {
   providerId: string
   /** The requester's own member, used when the mailbox is not assigned to anyone */
   memberOwnerId: string
   householdRole: 'admin' | 'member'
-  /** Also correct past net worth snapshots from older statements. Opt-in */
+  /** Also correct past net worth snapshots. Opt-in; how far back is the provider's say */
   backfill?: boolean | undefined
+  /** Sync only this person. With `loginResult`, the person whose login it is */
+  ownerId?: string | undefined
+  /** What the provider's login step returned, for providers that have one */
+  loginResult?: string | undefined
 }
 
 export interface SyncResult extends ApplyResult {
@@ -420,17 +454,34 @@ export interface SyncResult extends ApplyResult {
   needsReconnectEmails: string[]
   /** Past snapshots corrected, when backfill was asked for */
   snapshotsBackfilled: number
-  /** Who was synced, one entry per member whose statement was read */
+  /** People who have to complete the provider's login before they can be synced */
+  loginRequired: Array<{ ownerId: string; name: string }>
+  /** Who was synced, one entry per member whose holdings were read */
   owners: Array<{ ownerId: string; name: string; asOf: string; created: number; updated: number; unchanged: number }>
   problems: string[]
 }
 
+/** A source that does not answer in this long is treated as failed */
+const SOURCE_TIMEOUT_MS = 20_000
+const timedFetch: typeof fetch = (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(SOURCE_TIMEOUT_MS) })
+
+/** Where a person signs in for a provider that needs it, built from the credentials they saved. */
+export async function getLoginUrl(params: { householdId: string; providerId: string; ownerId: string }): Promise<string> {
+  const provider = getHoldingsProvider(params.providerId)
+  if (!provider?.login) throw new HoldingsError('UNKNOWN_SOURCE', 'That source has no login.')
+  const cred = await loadCredentials(params.householdId, credentialKey(provider.id, params.ownerId))
+  if (!cred || cred.status === 'invalid') throw new HoldingsError('NO_CREDENTIALS', `Save the ${provider.credentialsNoun} first.`)
+  return provider.login.url(cred.values)
+}
+
 /**
- * One click: finds the newest statement in each reachable mailbox, opens it with the PAN of the
- * member that mailbox belongs to, and makes that member's rows in Net Worth agree with it. With
- * `backfill`, also reads up to a year of older statements and corrects the snapshots they fall near.
+ * Runs a provider for each person the requester may sync, and makes Net Worth agree with what
+ * it reads. This knows no source by name: the provider says what it needs (`needsMailbox`),
+ * reads what it reads, and reports what happened; this loads credentials, hands over a mailbox
+ * and a timed `fetch`, keeps whatever credentials the provider asks to keep, applies the
+ * holdings and, if asked, corrects past snapshots.
  *
- * A member without a PAN on file is skipped, and says so, rather than stopping the others.
+ * Someone with no credentials on file and consent is skipped rather than stopping the others.
  */
 export async function syncHoldings(params: SyncParams): Promise<SyncResult> {
   const { userId, householdId, providerId, memberOwnerId } = params
@@ -444,16 +495,13 @@ export async function syncHoldings(params: SyncParams): Promise<SyncResult> {
   const ownerRows = await db.query.owners.findMany({ where: eq(owners.householdId, householdId) })
   const ownerById = new Map(ownerRows.map((o) => [o.id, o]))
   const creds = new Map<string, NonNullable<Awaited<ReturnType<typeof loadCredentials>>>>()
-  // Only people the requester may act for, who have given their PAN and said yes. Someone
-  // else's mailbox may be shared, but their holdings are synced when they ask for it.
-  for (const o of ownerRows.filter((o) => mayActFor(actor, o))) {
+  // Only people the requester may act for, who have saved their credentials and said yes.
+  // Someone else's mailbox may be shared, but their holdings are synced when they ask for it.
+  for (const o of ownerRows.filter((o) => mayActFor(actor, o) && (!params.ownerId || o.id === params.ownerId))) {
     const c = await loadCredentials(householdId, credentialKey(providerId, o.id))
     if (c && (c.values['consentedAt'] || c.status === 'invalid')) creds.set(o.id, c)
   }
-  if (creds.size === 0) throw new HoldingsError('NO_CREDENTIALS', 'Add your PAN and consent in your Profile first.')
-
-  const connections = (await getEligibleConnections({ userId, householdId })).filter((c) => !c.needsReconnect)
-  if (connections.length === 0) throw new HoldingsError('NO_MAILBOX', 'Connect a Gmail account first.')
+  if (creds.size === 0) throw new HoldingsError('NO_CREDENTIALS', `Add your ${provider.credentialsNoun} and consent in your Profile first.`)
 
   const result: SyncResult = {
     providerId,
@@ -462,6 +510,7 @@ export async function syncHoldings(params: SyncParams): Promise<SyncResult> {
     mailboxesScanned: [],
     needsReconnectEmails: [],
     snapshotsBackfilled: 0,
+    loginRequired: [],
     owners: [],
     problems: [],
     created: 0,
@@ -471,89 +520,95 @@ export async function syncHoldings(params: SyncParams): Promise<SyncResult> {
     changes: [],
   }
 
-  const limit = params.backfill ? BACKFILL_MONTHS + 1 : 1
-  const after = params.backfill ? new Date(Date.now() - (BACKFILL_MONTHS + 2) * 31 * 86_400_000) : null
-
-  const candidates: FoundStatement[] = []
-  for (const conn of connections) {
-    let token: string
-    try {
-      token = await getValidAccessToken(conn)
-    } catch (err) {
-      if (err instanceof GmailReconnectError) result.needsReconnectEmails.push(err.googleEmail)
-      continue
-    }
-    result.mailboxesScanned.push(conn.googleEmail)
-    // A mailbox nobody is assigned to is the requester's own
-    const ownerId = conn.ownerId && ownerById.has(conn.ownerId) ? conn.ownerId : memberOwnerId
-    candidates.push(...(await findStatements(provider, token, conn.googleEmail, ownerId, limit, after)))
-  }
-  candidates.sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime())
-
-  // Open them newest first, each with its own member's PAN. A statement the PAN does not open
-  // is skipped (and said so); only a member whose every statement was refused has the PAN
-  // marked as wrong.
-  const openedBy = new Map<string, HoldingsStatement[]>()
-  const tried = new Map<string, { attempts: number; refused: number }>()
-  const reported = new Set<string>()
-  for (const found of candidates) {
-    const ownerId = found.ownerId!
-    const name = ownerById.get(ownerId)?.name ?? 'someone'
-    const cred = creds.get(ownerId)
-    // Not someone the requester acts for, or no consent on file: leave it alone, silently
-    if (!cred) continue
-    if (cred.status === 'invalid') {
-      if (!reported.has(ownerId)) {
-        reported.add(ownerId)
-        result.problems.push(`The PAN saved for ${name} was refused. Enter it again in their Profile.`)
-      }
-      continue
-    }
-    const opened = openedBy.get(ownerId) ?? []
-    if (opened.length >= limit) continue
-    const t = tried.get(ownerId) ?? { attempts: 0, refused: 0 }
-    tried.set(ownerId, t)
-    t.attempts++
-    try {
-      const statement = await provider.parse(await found.load(), cred.values)
-      if (opened.some((o) => sameDay(o.asOf, statement.asOf))) continue
-      openedBy.set(ownerId, [...opened, statement])
-    } catch (err) {
-      if (err instanceof HoldingsPasswordError) {
-        t.refused++
-        result.problems.push(`A statement in ${found.mailbox} did not open with the PAN saved for ${name}.`)
-      } else if (err instanceof HoldingsParseError) {
-        result.problems.push(`A statement in ${found.mailbox} could not be read: ${err.message}`)
-      } else {
-        throw err
+  // Mailboxes are opened once, whoever asks. Each mailbox belongs to a member, and what is
+  // found in it is that member's; a mailbox nobody is assigned to is the requester's own.
+  let findAll: ((q: MailQuery) => Promise<FoundStatement[]>) | null = null
+  if (provider.needsMailbox) {
+    const connections = (await getEligibleConnections({ userId, householdId })).filter((c) => !c.needsReconnect)
+    if (connections.length === 0) throw new HoldingsError('NO_MAILBOX', 'Connect a Gmail account first.')
+    const open: Array<{ email: string; token: string; ownerId: string }> = []
+    for (const conn of connections) {
+      try {
+        open.push({
+          email: conn.googleEmail,
+          token: await getValidAccessToken(conn),
+          ownerId: conn.ownerId && ownerById.has(conn.ownerId) ? conn.ownerId : memberOwnerId,
+        })
+        result.mailboxesScanned.push(conn.googleEmail)
+      } catch (err) {
+        if (err instanceof GmailReconnectError) result.needsReconnectEmails.push(err.googleEmail)
       }
     }
+    const cache = new Map<string, Promise<FoundStatement[]>>()
+    findAll = (q) => {
+      const key = JSON.stringify([q.sender, q.subjectPrefix, q.limit, q.after?.toISOString() ?? null])
+      let hit = cache.get(key)
+      if (!hit) {
+        hit = Promise.all(open.map((m) => findStatements(q, m.token, m.email, m.ownerId))).then((all) =>
+          all.flat().sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime())
+        )
+        cache.set(key, hit)
+      }
+      return hit
+    }
   }
-  for (const [ownerId, t] of tried) {
-    if (t.attempts > 0 && t.refused === t.attempts && !openedBy.has(ownerId)) await markCredentialsInvalid(creds.get(ownerId)!.id)
-  }
+  const mailFor = (ownerId: string): HoldingsMail => ({
+    findPdfs: async (q) => (findAll ? (await findAll(q)).filter((f) => f.ownerId === ownerId).slice(0, q.limit) : []),
+  })
 
-  if (candidates.length === 0) {
-    result.problems.push(`No email from ${provider.source.sender} with a subject starting “${provider.source.subjectPrefix}” was found.`)
-  }
-
-  for (const [ownerId, statements] of openedBy) {
+  const many = creds.size > 1
+  for (const [ownerId, cred] of creds) {
     const owner = ownerById.get(ownerId)!
-    const latest = statements[0]!
+    if (cred.status === 'invalid') {
+      result.problems.push(`The ${provider.credentialsNoun} saved for ${owner.name} no longer work. Enter them again in their Profile.`)
+      continue
+    }
+
+    let out
+    try {
+      out = await provider.sync({
+        owner: { id: ownerId, name: owner.name },
+        credentials: cred.values,
+        backfill: Boolean(params.backfill),
+        loginResult: params.ownerId === ownerId ? (params.loginResult ?? null) : null,
+        fetch: timedFetch,
+        mail: mailFor(ownerId),
+      })
+    } catch (err) {
+      // The cause can quote a URL or a header: log it, tell the browser nothing
+      console.warn(`Holdings: ${providerId} failed:`, err instanceof Error ? err.message : err)
+      result.problems.push(`Could not sync ${provider.displayName} for ${owner.name}. Try again later.`)
+      continue
+    }
+
+    result.problems.push(...out.problems)
+    if (out.loginRequired) result.loginRequired.push({ ownerId, name: owner.name })
+    if (out.credentials) {
+      await saveCredentials({ householdId, userId, providerId: credentialKey(providerId, ownerId), values: out.credentials })
+    }
+    if (out.credentialsRefused) {
+      await markCredentialsInvalid(cred.id)
+      result.problems.push(`The ${provider.credentialsNoun} saved for ${owner.name} were refused. Enter them again in their Profile.`)
+    }
+
+    const statements = out.statements
+    const latest = statements[0]
+    if (!latest) continue
     const applied = await applyToAssets({
       householdId,
       userId,
       ownerId,
       isDefaultOwner: owner.isDefault,
       providerId,
+      assetClass: provider.assetClass,
       statement: latest,
     })
     result.statementsRead += statements.length
     result.created += applied.created
     result.updated += applied.updated
     result.unchanged += applied.unchanged
-    // With several people, say whose fund it is
-    const label = (n: string) => (openedBy.size > 1 ? `${n} (${owner.name})` : n)
+    // With several people, say whose it is
+    const label = (n: string) => (many ? `${n} (${owner.name})` : n)
     result.changes.push(...applied.changes.map((c) => ({ ...c, name: label(c.name) })))
     result.notInStatement.push(...applied.notInStatement.map(label))
     const asOf = localDay(latest.asOf)
@@ -566,11 +621,12 @@ export async function syncHoldings(params: SyncParams): Promise<SyncResult> {
         ownerId,
         isDefaultOwner: owner.isDefault,
         providerId,
+        assetClass: provider.assetClass,
         statements,
-        maxDays: 16,
+        maxDays: provider.backfillMaxDays,
       })
     }
-    await markCredentialsSynced(creds.get(ownerId)!.id)
+    await markCredentialsSynced(cred.id)
   }
 
   return result

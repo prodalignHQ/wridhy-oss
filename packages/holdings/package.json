@@ -10,7 +10,8 @@
   "scripts": {
     "build": "tsc",
     "type-check": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "text": "tsx scripts/pdf-text.ts"
   },
   "dependencies": {
     "pdf-parse": "^2.4.5"

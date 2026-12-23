@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { findHoldingsConflict, matchHoldings, parseCasText, guessFundTag, type ParsedHolding } from '../src/index.js'
+import { createHash } from 'node:crypto'
+import {
+  extractRequestToken,
+  findHoldingsConflict,
+  kiteSessionExpiry,
+  matchHoldings,
+  parseCasText,
+  parseKiteHoldings,
+  guessFundTag,
+  casMutualFundsProvider,
+  zerodhaStocksProvider,
+  type HoldingsSyncContext,
+  type ParsedHolding,
+} from '../src/index.js'
 
 // A made-up statement in the layout CDSL uses: the scheme cell wraps over lines, one ISIN is
 // split by a line break, and a page break with its running header falls inside the table.
@@ -133,4 +146,175 @@ test('guesses the equity/debt tag from the scheme name', () => {
   assert.equal(guessFundTag('DSP Liquid Fund - Direct Plan - Growth'), 'debt')
   assert.equal(guessFundTag('Zerodha CASE Life Cycle Fund 2036 - Growth Option'), 'mixed')
   assert.equal(guessFundTag('Parag Parikh Flexi Cap Fund'), 'equity')
+})
+
+// ─── Zerodha ─────────────────────────────────────────────────────────────────
+
+const KITE_ROWS = [
+  { tradingsymbol: 'INFY', isin: 'INE009A01021', quantity: 10, t1_quantity: 2, collateral_quantity: 0, average_price: 1500, last_price: 1600, close_price: 1590 },
+  // Pledged for margin: nothing free, still owned
+  { tradingsymbol: 'SBIN', isin: 'INE062A01020', quantity: 0, t1_quantity: 0, collateral_quantity: 5, average_price: 800, last_price: 760, close_price: 766 },
+  // The same share in a second lot: one holding, weighted average price
+  { tradingsymbol: 'SBIN', isin: 'INE062A01020', quantity: 5, average_price: 700, last_price: 760, close_price: 766 },
+  // Sold out, and a row with no ISIN: nothing to keep
+  { tradingsymbol: 'GONE', isin: 'INE000000001', quantity: 0, average_price: 10, last_price: 11 },
+  { tradingsymbol: 'ODD', isin: '', quantity: 3, average_price: 10, last_price: 11 },
+]
+
+test('turns Kite holdings into stocks: settled + T+1 + pledged, lots merged, nothing sold kept', () => {
+  const asOf = new Date(2026, 11, 23)
+  const st = parseKiteHoldings(KITE_ROWS, 'AB1234', asOf)
+  assert.equal(st.asOf, asOf)
+  assert.deepEqual(
+    st.holdings.map((h) => [h.assetClass, h.name, h.isin, h.account, h.units, h.nav, h.invested, h.value]),
+    [
+      ['stock', 'INFY', 'INE009A01021', 'zerodha:AB1234', 12, 1600, 18000, 19200],
+      ['stock', 'SBIN', 'INE062A01020', 'zerodha:AB1234', 10, 760, 7500, 7600],
+    ]
+  )
+})
+
+test('reads the request token from the redirect address or on its own', () => {
+  assert.equal(extractRequestToken('http://localhost:3000/?action=login&type=login&status=success&request_token=AbC123xyz987&other=1'), 'AbC123xyz987')
+  assert.equal(extractRequestToken('  AbC123xyz987 '), 'AbC123xyz987')
+  assert.equal(extractRequestToken('http://localhost:3000/?status=error'), null)
+  assert.equal(extractRequestToken(''), null)
+})
+
+test('a Kite session ends at the next 6 AM IST', () => {
+  // 23 Dec 2026 10:00 IST (04:30 UTC) -> 24 Dec 06:00 IST (00:30 UTC)
+  assert.equal(kiteSessionExpiry(new Date('2026-12-23T04:30:00Z')).toISOString(), '2026-12-24T00:30:00.000Z')
+  // 23 Dec 02:00 IST (22 Dec 20:30 UTC) -> the same morning, 06:00 IST
+  assert.equal(kiteSessionExpiry(new Date('2026-12-22T20:30:00Z')).toISOString(), '2026-12-23T00:30:00.000Z')
+})
+
+const jsonResponse = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
+const CREDS = { apiKey: 'key123456', apiSecret: 'secret123456' }
+
+const noMail = { findPdfs: async () => [] }
+const ctxFor = (over: Partial<HoldingsSyncContext>): HoldingsSyncContext => ({
+  owner: { id: 'o1', name: 'Rori' },
+  credentials: CREDS,
+  backfill: false,
+  loginResult: null,
+  fetch: (async () => jsonResponse(500, {})) as unknown as typeof fetch,
+  mail: noMail,
+  ...over,
+})
+const SESSION = {
+  accessToken: 'tok',
+  sessionUserId: 'AB1234',
+  sessionExpiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+}
+
+test('a login exchanges the request token with the SHA-256 checksum Kite asks for, and keeps the session', async () => {
+  let seen: { url: string; body: URLSearchParams; headers: Record<string, string> } | null = null
+  const calls: string[] = []
+  const fake = (async (url: string, init: RequestInit) => {
+    calls.push(url)
+    if (url.endsWith('/session/token')) {
+      seen = { url, body: init.body as URLSearchParams, headers: init.headers as Record<string, string> }
+      return jsonResponse(200, { status: 'success', data: { access_token: 'tok', user_id: 'AB1234' } })
+    }
+    return jsonResponse(200, { status: 'success', data: KITE_ROWS })
+  }) as unknown as typeof fetch
+  const out = await zerodhaStocksProvider.sync(ctxFor({ loginResult: 'http://x/?request_token=REQTOKEN123', fetch: fake }))
+  assert.equal(seen!.url, 'https://api.kite.trade/session/token')
+  assert.equal(seen!.headers['X-Kite-Version'], '3')
+  assert.equal(seen!.body.get('checksum'), createHash('sha256').update('key123456REQTOKEN123secret123456').digest('hex'))
+  assert.equal(out.statements[0]!.holdings.length, 2)
+  assert.equal(out.statements[0]!.holdings[0]!.account, 'zerodha:AB1234')
+  // What the person saved is kept, and the session is added for the rest of the day
+  assert.equal(out.credentials?.['apiKey'], 'key123456')
+  assert.equal(out.credentials?.['accessToken'], 'tok')
+  assert.equal(out.credentials?.['sessionUserId'], 'AB1234')
+  assert.deepEqual(calls.map((u) => u.split('/').pop()), ['token', 'holdings'])
+})
+
+test('says what went wrong when Kite refuses the login', async () => {
+  const refuse = (message: string) => (async () => jsonResponse(403, { status: 'error', message })) as unknown as typeof fetch
+  const run = (loginResult: string, message = '') => zerodhaStocksProvider.sync(ctxFor({ loginResult, fetch: refuse(message) }))
+  assert.match((await run('nonsense address')).problems[0]!, /request_token/)
+  assert.match((await run('REQTOKEN123', 'Invalid checksum.')).problems[0]!, /API secret/)
+  const expired = await run('REQTOKEN123', 'Token is invalid or has expired.')
+  assert.match(expired.problems[0]!, /log in again/)
+  assert.equal(expired.statements.length, 0)
+  assert.equal(expired.credentials, undefined)
+})
+
+test('with a live session it reads holdings with the token header, without a login', async () => {
+  let auth = ''
+  const ok = (async (_u: string, init: RequestInit) => {
+    auth = (init.headers as Record<string, string>)['Authorization']!
+    return jsonResponse(200, { status: 'success', data: KITE_ROWS })
+  }) as unknown as typeof fetch
+  const out = await zerodhaStocksProvider.sync(ctxFor({ credentials: { ...CREDS, ...SESSION }, fetch: ok }))
+  assert.equal(auth, 'token key123456:tok')
+  assert.equal(out.statements[0]!.holdings.length, 2)
+  assert.equal(out.loginRequired, undefined)
+  assert.equal(out.credentials, undefined)
+})
+
+test('asks for a login when there is no session, and forgets one Kite no longer accepts', async () => {
+  const none = await zerodhaStocksProvider.sync(ctxFor({}))
+  assert.equal(none.loginRequired, true)
+  assert.match(none.problems[0]!, /Log in to Zerodha for Rori/)
+
+  const expired = (async () => jsonResponse(403, { status: 'error', error_type: 'TokenException', message: 'Incorrect `api_key` or `access_token`.' })) as unknown as typeof fetch
+  const out = await zerodhaStocksProvider.sync(ctxFor({ credentials: { ...CREDS, ...SESSION }, fetch: expired }))
+  assert.equal(out.loginRequired, true)
+  assert.deepEqual(out.credentials, CREDS)
+
+  // A token past its end is not even tried
+  const stale = await zerodhaStocksProvider.sync(ctxFor({ credentials: { ...CREDS, ...SESSION, sessionExpiresAt: new Date(Date.now() - 1000).toISOString() } }))
+  assert.equal(stale.loginRequired, true)
+})
+
+test('the CAS provider owns its PAN: capitals, and a clear message when no statement is in the mailbox', async () => {
+  const cas = casMutualFundsProvider
+  assert.deepEqual(cas.normalizeCredentials?.({ pan: 'abcde1234f' }), { pan: 'ABCDE1234F' })
+  assert.equal(cas.validateCredentials({ pan: 'abcde1234f' }), null)
+  assert.ok(cas.validateCredentials({ pan: 'nope' }))
+  let query: any
+  const out = await cas.sync(ctxFor({ credentials: { pan: 'ABCDE1234F' }, backfill: true, mail: { findPdfs: async (q) => ((query = q), []) } }))
+  assert.equal(out.statements.length, 0)
+  assert.match(out.problems[0]!, /eCAS@cdslstatement\.com/)
+  assert.equal(query.sender, 'eCAS@cdslstatement.com')
+  assert.equal(query.limit, 13)
+  assert.ok(query.after instanceof Date)
+  const latest = await cas.sync(ctxFor({ credentials: { pan: 'ABCDE1234F' }, mail: { findPdfs: async (q) => ((query = q), []) } }))
+  assert.equal(query.limit, 1)
+  assert.equal(query.after, null)
+  assert.equal(latest.credentialsRefused, undefined)
+})
+
+test('Zerodha can be on beside other brokers but not beside a source that reports everything', () => {
+  assert.equal(findHoldingsConflict(['zerodha-stocks', 'cas-mutual-funds']), null)
+})
+
+const stock = (over: Partial<ParsedHolding>): ParsedHolding => ({
+  assetClass: 'stock', name: 'INFY', isin: 'INE009A01021', folio: null, schemeCode: 'INFY', account: 'zerodha:AB1234',
+  units: 12, nav: 1600, invested: 18000, value: 19200, ...over,
+})
+
+test('matches a stock to the row typed in by hand, by ISIN or by symbol', () => {
+  const rows = [
+    { id: 'a', name: 'Infosys', metadata: { isin: 'INE009A01021' } },
+    { id: 'b', name: 'sbin', metadata: {} },
+    { id: 'c', name: 'Reliance', metadata: {} },
+  ]
+  const [infy, sbin, tcs] = matchHoldings(
+    [stock({}), stock({ name: 'SBIN', schemeCode: 'SBIN', isin: 'INE062A01020' }), stock({ name: 'TCS', schemeCode: 'TCS', isin: 'INE467B01029' })],
+    rows
+  )
+  assert.deepEqual([infy!.existing?.id, infy!.by], ['a', 'isin'])
+  assert.deepEqual([sbin!.existing?.id, sbin!.by], ['b', 'symbol'])
+  assert.equal(tcs!.existing, null)
+})
+
+test('the same share at another broker account stays its own row', () => {
+  const rows = [{ id: 'other', name: 'INFY', metadata: { isin: 'INE009A01021', account: 'groww:XY99', schemeCode: 'INFY' } }]
+  assert.equal(matchHoldings([stock({})], rows)[0]!.existing, null)
+  const mine = [{ id: 'mine', name: 'INFY', metadata: { isin: 'INE009A01021', account: 'zerodha:AB1234' } }]
+  assert.equal(matchHoldings([stock({})], mine)[0]!.existing?.id, 'mine')
 })

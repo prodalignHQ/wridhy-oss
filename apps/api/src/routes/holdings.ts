@@ -1,11 +1,12 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { getHoldingsProvider, listHoldingsProviders } from '@wridhy/holdings'
+import { checkChoices, getHoldingsProvider, listHoldingsProviders, setupFields } from '@wridhy/holdings'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import {
   HoldingsError,
   credentialKey,
+  getLoginUrl,
   getEnabledSourceIds,
   listOwnerConnections,
   mayActFor,
@@ -17,6 +18,7 @@ import { GmailReconnectError } from '../services/gmail.service.js'
 import {
   CredentialsError,
   deleteCredentials,
+  loadCredentials,
   saveCredentials,
   validateCredentialValues,
 } from '../services/integration-credentials.service.js'
@@ -40,7 +42,7 @@ holdingsRoute.get('/sources', async (c) => {
     listHoldingsProviders().map(async (p) => ({
       ...p,
       enabled: enabled.has(p.id),
-      // One entry per household member: whether their PAN is on file, and whether it still works
+      // One entry per household member: whether their credentials are on file, and whether they still work
       owners: await listOwnerConnections(householdId, p.id, actor),
     }))
   )
@@ -66,37 +68,49 @@ holdingsRoute.put('/sources', zValidator('json', setSourcesSchema), async (c) =>
 const credentialsSchema = z.object({
   ownerId: z.string().uuid(),
   values: z.record(z.string(), z.unknown()),
-  /** The person has agreed to the statement being read and their PAN used to open it */
+  /** The person has agreed to the source reading their holdings with these credentials */
   consent: z.literal(true, { errorMap: () => ({ message: 'Consent is required.' }) }),
 })
 const ownerQuery = z.object({ ownerId: z.string().uuid() })
 
-/** Own PAN, or (for an admin) a family profile nobody logs in as. */
+/** Own credentials, or (for an admin) a family profile nobody logs in as. */
 async function loadActableOwner(c: { get: (k: 'householdId' | 'householdRole' | 'memberOwnerId') => string }, ownerId: string) {
   const owner = await requireHouseholdOwner(c.get('householdId'), ownerId)
   const allowed = mayActFor({ memberOwnerId: c.get('memberOwnerId'), householdRole: c.get('householdRole') as 'admin' | 'member' }, owner)
   return allowed ? owner : null
 }
 
-/** Stores one person's PAN, with the consent that comes with it. Replaces an earlier one. */
+/** Stores one person's credentials (a PAN, broker keys…), with the consent that comes with it. Replaces an earlier one. */
 holdingsRoute.put('/sources/:id/credentials', zValidator('json', credentialsSchema), async (c) => {
   const { ownerId, values: input } = c.req.valid('json')
   const provider = getHoldingsProvider(c.req.param('id'))
   if (!provider) return c.json(fail('NOT_FOUND', 'Unknown source.'), 404)
   try {
     if (!(await loadActableOwner(c, ownerId))) {
-      return c.json(fail('FORBIDDEN', 'Each person adds their own PAN, from their own Profile.'), 403)
+      return c.json(fail('FORBIDDEN', 'Each person adds their own credentials, from their own Profile.'), 403)
     }
-    const values = validateCredentialValues(provider.credentials, input)
-    // A PAN is printed in capitals: accept it however it was typed
-    if (values['pan']) values['pan'] = values['pan'].toUpperCase()
-    const problem = provider.validateCredentials(values)
+    const fields = setupFields(provider)
+    // Editing: a blank field keeps what is saved (a secret is never shown back, so it cannot be re-sent).
+    // Not when the saved values were refused: those must be typed again.
+    const existing = await loadCredentials(c.get('householdId'), credentialKey(provider.id, ownerId))
+    const kept = existing && existing.status !== 'invalid' ? existing.values : {}
+    const merged: Record<string, unknown> = { ...input }
+    for (const f of fields) {
+      const typed = typeof input[f.key] === 'string' ? (input[f.key] as string).trim() : ''
+      if (!typed && kept[f.key] !== undefined) merged[f.key] = kept[f.key]
+      else if (!typed && f.default !== undefined) merged[f.key] = f.default
+    }
+    const values = validateCredentialValues(fields, merged)
+    const choice = checkChoices(fields, values)
+    if (choice) return c.json(fail('BAD_CREDENTIALS', choice), 400)
+    const cleaned = provider.normalizeCredentials?.(values) ?? values
+    const problem = provider.validateCredentials(cleaned)
     if (problem) return c.json(fail('BAD_CREDENTIALS', problem), 400)
     await saveCredentials({
       householdId: c.get('householdId'),
       userId: c.get('userId'),
       providerId: credentialKey(provider.id, ownerId),
-      values: { ...values, consentedAt: new Date().toISOString() },
+      values: { ...cleaned, consentedAt: new Date().toISOString() },
     })
     return c.json({ success: true, data: { connected: true } })
   } catch (err) {
@@ -106,14 +120,14 @@ holdingsRoute.put('/sources/:id/credentials', zValidator('json', credentialsSche
   }
 })
 
-/** Withdraws consent: forgets the PAN. */
+/** Withdraws consent: forgets the credentials. */
 holdingsRoute.delete('/sources/:id/credentials', zValidator('query', ownerQuery), async (c) => {
   const { ownerId } = c.req.valid('query')
   const provider = getHoldingsProvider(c.req.param('id'))
   if (!provider) return c.json(fail('NOT_FOUND', 'Unknown source.'), 404)
   try {
     if (!(await loadActableOwner(c, ownerId))) {
-      return c.json(fail('FORBIDDEN', 'Each person manages their own PAN, from their own Profile.'), 403)
+      return c.json(fail('FORBIDDEN', 'Each person manages their own credentials, from their own Profile.'), 403)
     }
   } catch (err) {
     if (err instanceof HoldingsError) return c.json(fail(err.code, err.message), 400)
@@ -123,7 +137,29 @@ holdingsRoute.delete('/sources/:id/credentials', zValidator('query', ownerQuery)
   return c.json({ success: true, data: { connected: false } })
 })
 
-const syncSchema = z.object({ backfill: z.boolean().optional() })
+const syncSchema = z
+  .object({
+    backfill: z.boolean().optional(),
+    /** A broker source: whom to sync, and what their login returned */
+    ownerId: z.string().uuid().optional(),
+    loginResult: z.string().max(2000).optional(),
+  })
+  .refine((v) => !v.loginResult || v.ownerId, { message: 'Say whose login it is.', path: ['ownerId'] })
+
+/** A broker source: the address where a person logs in, built from the keys they saved. */
+holdingsRoute.get('/sources/:id/login-url', zValidator('query', ownerQuery), async (c) => {
+  const { ownerId } = c.req.valid('query')
+  try {
+    if (!(await loadActableOwner(c, ownerId))) {
+      return c.json(fail('FORBIDDEN', 'Each person logs in for themselves.'), 403)
+    }
+    const url = await getLoginUrl({ householdId: c.get('householdId'), providerId: c.req.param('id'), ownerId })
+    return c.json({ success: true, data: { url } })
+  } catch (err) {
+    if (err instanceof HoldingsError) return c.json(fail(err.code, err.message), 400)
+    throw err
+  }
+})
 
 /** One click: read the newest statement, update Net Worth. `backfill` also corrects past snapshots. */
 holdingsRoute.post('/sources/:id/sync', zValidator('json', syncSchema), async (c) => {
@@ -135,6 +171,8 @@ holdingsRoute.post('/sources/:id/sync', zValidator('json', syncSchema), async (c
       householdRole: c.get('householdRole'),
       providerId: c.req.param('id'),
       backfill: c.req.valid('json').backfill,
+      ownerId: c.req.valid('json').ownerId,
+      loginResult: c.req.valid('json').loginResult,
     })
     return c.json({ success: true, data })
   } catch (err) {

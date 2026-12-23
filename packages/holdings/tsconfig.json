@@ -9,6 +9,8 @@
   },
   "include": [
     "src",
-    "test"
+    "examples",
+    "test",
+    "scripts"
   ]
 }

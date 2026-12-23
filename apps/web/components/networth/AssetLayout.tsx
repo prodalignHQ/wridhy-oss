@@ -42,7 +42,7 @@ export function AssetLayout({ assets, onAdd, onDelete, owners, defaultOwnerId, i
             <MutualFundsTable assets={mfAssets} onAdd={onAdd} onDelete={onDelete} owners={owners} defaultOwnerId={defaultOwnerId} inlineEdit={inlineEdit} onSynced={onSynced} />
           </div>
           <div className="pt-2">
-            <StocksTable assets={stockAssets} onAdd={onAdd} onDelete={onDelete} owners={owners} defaultOwnerId={defaultOwnerId} inlineEdit={inlineEdit} />
+            <StocksTable assets={stockAssets} onAdd={onAdd} onDelete={onDelete} owners={owners} defaultOwnerId={defaultOwnerId} inlineEdit={inlineEdit} onSynced={onSynced} />
           </div>
           <div className="pt-2">
             <DepositsTable assets={depositAssets} onAdd={onAdd} onDelete={onDelete} owners={owners} defaultOwnerId={defaultOwnerId} inlineEdit={inlineEdit} />

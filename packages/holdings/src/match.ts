@@ -7,7 +7,7 @@ export interface ExistingHolding {
   metadata: Record<string, unknown>
 }
 
-export type MatchedBy = 'isin+folio' | 'folio+name' | 'isin' | 'name'
+export type MatchedBy = 'isin+folio' | 'folio+name' | 'isin' | 'symbol' | 'name'
 
 export interface HoldingMatch<T extends ExistingHolding> {
   holding: ParsedHolding
@@ -48,6 +48,18 @@ function sameFolio(a: string, b: string) {
   return Boolean(a) && Boolean(b) && (a === b || folioRoot(a) === folioRoot(b))
 }
 
+const accountOf = (m: Record<string, unknown>) => (typeof m['account'] === 'string' ? (m['account'] as string) : '')
+
+/**
+ * A row synced from one broker account is never another account's holding: the same scrip at two
+ * brokers is two rows. A row with no account (typed in by hand, or from a PAN-wide source) can
+ * be taken over by whichever account claims it first.
+ */
+function sameAccount(e: ExistingHolding, h: ParsedHolding) {
+  const a = accountOf(e.metadata)
+  return !a || !h.account || a === h.account
+}
+
 // "SBI Nifty Next 50" against "SBI Nifty 50" scores 0.8: two different funds
 const NAME_MATCH_MIN = 0.85
 
@@ -82,7 +94,7 @@ export function matchHoldings<T extends ExistingHolding>(
   for (const r of results) {
     const folio = normFolio(r.holding.folio)
     const row = existing.find(
-      (e) => !claimed.has(e.id) && isinOf(e.metadata) === r.holding.isin && normFolio(e.metadata['folioNumber']) === folio && folio !== ''
+      (e) => !claimed.has(e.id) && sameAccount(e, r.holding) && isinOf(e.metadata) === r.holding.isin && normFolio(e.metadata['folioNumber']) === folio && folio !== ''
     )
     if (row) assign(r, row, 'isin+folio')
   }
@@ -92,7 +104,7 @@ export function matchHoldings<T extends ExistingHolding>(
     const folio = normFolio(r.holding.folio)
     if (!folio) continue
     const scored = existing
-      .filter((e) => !claimed.has(e.id) && sameFolio(normFolio(e.metadata['folioNumber']), folio))
+      .filter((e) => !claimed.has(e.id) && sameAccount(e, r.holding) && sameFolio(normFolio(e.metadata['folioNumber']), folio))
       .map((e) => ({ e, s: nameScore(e.name, r.holding.name) }))
       .filter((x) => x.s >= NAME_MATCH_MIN)
       .sort((a, b) => b.s - a.s)
@@ -101,7 +113,7 @@ export function matchHoldings<T extends ExistingHolding>(
 
   // 3. ISIN alone
   for (const r of results.filter(open)) {
-    const rows = existing.filter((e) => !claimed.has(e.id) && isinOf(e.metadata) === r.holding.isin)
+    const rows = existing.filter((e) => !claimed.has(e.id) && sameAccount(e, r.holding) && isinOf(e.metadata) === r.holding.isin)
     const hereRows = rows.filter((e) => {
       const f = normFolio(e.metadata['folioNumber'])
       return f === '' || sameFolio(f, normFolio(r.holding.folio))
@@ -109,11 +121,26 @@ export function matchHoldings<T extends ExistingHolding>(
     if (hereRows.length === 1) assign(r, hereRows[0]!, 'isin')
   }
 
+  // 3b. A stock's trading symbol (`INFY`), for rows typed in by hand under the symbol or the
+  // symbol saved on an earlier sync. Only when exactly one row says so.
+  for (const r of results.filter(open)) {
+    const code = r.holding.assetClass === 'stock' ? (r.holding.schemeCode ?? '').toUpperCase() : ''
+    if (!code) continue
+    const rows = existing.filter((e) => {
+      if (claimed.has(e.id) || !sameAccount(e, r.holding)) return false
+      const otherIsin = isinOf(e.metadata)
+      if (otherIsin && otherIsin !== r.holding.isin) return false
+      const saved = typeof e.metadata['schemeCode'] === 'string' ? (e.metadata['schemeCode'] as string).toUpperCase() : ''
+      return saved === code || e.name.trim().toUpperCase() === code
+    })
+    if (rows.length === 1) assign(r, rows[0]!, 'symbol')
+  }
+
   // 4. name
   for (const r of results.filter(open)) {
     const scored = existing
       .filter((e) => {
-        if (claimed.has(e.id)) return false
+        if (claimed.has(e.id) || !sameAccount(e, r.holding)) return false
         // A row that already names an ISIN or a folio of its own is some other holding
         const otherIsin = isinOf(e.metadata)
         if (otherIsin && otherIsin !== r.holding.isin) return false

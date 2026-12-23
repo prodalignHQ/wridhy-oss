@@ -218,7 +218,7 @@ export function ConnectorsTab({
           {activeCategory
             ? activeCategory.description
             : activeSection === INVESTMENTS_SECTION.id
-              ? 'Keep your mutual funds in Net Worth up to date from a statement, in one click. Only one source that reports all of your holdings can be on at a time.'
+              ? 'Keep your mutual funds and stocks in Net Worth up to date, in one click: from a statement emailed to you, or from your broker. Only one source that reports all of your holdings of a kind can be on at a time.'
               : 'Connect one or more Gmail accounts to fetch bank & credit card statements. Order details for food delivery and other connectors are read from these accounts too.'}
         </p>
       </div>
@@ -230,7 +230,7 @@ export function ConnectorsTab({
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="font-medium">No email connected</p>
-                <p className="opacity-90 mt-0.5">The statement is read from your email, so nothing here works until you connect one.</p>
+                <p className="opacity-90 mt-0.5">Statements are read from your email, so those sources do not work until you connect one. Broker sources do not need it.</p>
               </div>
               <Button size="sm" variant="outline" onClick={() => onSectionChange(GMAIL_SECTION.id)} className="shrink-0">
                 Connect email

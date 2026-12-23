@@ -5,7 +5,7 @@ import { formatINR } from '@/lib/format'
 import type { HoldingsSyncResult } from './useHoldingsSources'
 
 /** What a sync did, in a few lines: counts, the funds that changed, and anything that went wrong. */
-export function SyncResult({ result }: { result: HoldingsSyncResult }) {
+export function SyncResult({ result, assetNoun = 'mutual fund', from = 'statement' }: { result: HoldingsSyncResult; assetNoun?: string; from?: string }) {
   const nothing = result.statementsRead === 0
   const moved = result.changes.filter((c) => c.action !== 'unchanged')
   return (
@@ -18,8 +18,8 @@ export function SyncResult({ result }: { result: HoldingsSyncResult }) {
         )}
         <p className="text-foreground font-medium">
           {nothing
-            ? 'No statement was read.'
-            : `Net Worth now matches your statement as of ${result.asOf}: ${result.created} added, ${result.updated} updated, ${result.unchanged} already up to date.`}
+            ? `No ${from} was read.`
+            : `Net Worth now matches your ${from} as of ${result.asOf}: ${result.created} added, ${result.updated} updated, ${result.unchanged} already up to date.`}
         </p>
       </div>
       {moved.length > 0 && (
@@ -39,12 +39,12 @@ export function SyncResult({ result }: { result: HoldingsSyncResult }) {
       )}
       {result.snapshotsBackfilled > 0 && (
         <p className="text-muted-foreground">
-          Corrected the mutual fund rows of {result.snapshotsBackfilled} past snapshot{result.snapshotsBackfilled === 1 ? '' : 's'}.
+          Corrected the {assetNoun} rows of {result.snapshotsBackfilled} past snapshot{result.snapshotsBackfilled === 1 ? '' : 's'}.
         </p>
       )}
       {result.notInStatement.length > 0 && (
         <p className="text-muted-foreground">
-          Not in the statement, left as they are: {result.notInStatement.join(', ')}.
+          Not in the {from}, left as they are: {result.notInStatement.join(', ')}.
         </p>
       )}
       {result.problems.map((p, i) => (
