@@ -134,6 +134,50 @@ export const ASSET_TAG_COLORS: Record<AssetTag, { badge: string; dot: string; te
   },
 }
 
+export type AssetLiquidity = 'liquid' | 'illiquid'
+
+export const ASSET_LIQUIDITY_LABELS: Record<AssetLiquidity, string> = {
+  liquid: 'Easy to liquidate',
+  illiquid: 'Hard to liquidate',
+}
+
+/** Short labels for tight spaces (table cells). */
+export const ASSET_LIQUIDITY_SHORT_LABELS: Record<AssetLiquidity, string> = {
+  liquid: 'Easy',
+  illiquid: 'Hard',
+}
+
+/**
+ * Whether an asset can be liquidated easily. An explicit choice wins; otherwise
+ * it falls back to the asset type (PPF has a lock-in, property and "other" are hard to sell).
+ */
+export function resolveAssetLiquidity(type: string, explicit?: string | null): AssetLiquidity {
+  if (explicit === 'liquid' || explicit === 'illiquid') return explicit
+  switch (type) {
+    case 'ppf':
+    case 'real_estate':
+    case 'other':
+      return 'illiquid'
+    default:
+      return 'liquid'
+  }
+}
+
+/** Splits assets into easy / hard to liquidate and derives the liquid net worth (liquid assets minus all debt). */
+export function computeLiquidity(
+  assets: Array<{ type: string; value: number | string; liquidity?: string | null }>,
+  totalLiabilities: number
+) {
+  let liquidAssets = 0
+  let illiquidAssets = 0
+  for (const a of assets) {
+    const v = typeof a.value === 'number' ? a.value : parseFloat(a.value || '0')
+    if (resolveAssetLiquidity(a.type, a.liquidity) === 'liquid') liquidAssets += v
+    else illiquidAssets += v
+  }
+  return { liquidAssets, illiquidAssets, liquidNetWorth: liquidAssets - totalLiabilities }
+}
+
 /**
  * Automatically resolve or fallback the asset classification tag.
  */

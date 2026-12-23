@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { resolveAssetLiquidity } from '@wridhy/utils'
+import { LiquiditySelect } from './LiquiditySelect'
 import { MutualFundAsset } from '../tables/MutualFundsTable'
 
 interface Owner {
@@ -29,6 +31,7 @@ const schema = z.object({
   folioNumber: z.string().optional(),
   category: z.enum(['Equity', 'Debt', 'Hybrid', 'Other']).optional(),
   equityDebtTag: z.enum(['equity', 'debt', 'mixed', 'cash']).optional().nullable(),
+  liquidity: z.enum(['liquid', 'illiquid']),
   investedAmount: z.number({ required_error: 'Invested amount is required', invalid_type_error: 'Must be a number' }).nonnegative('Must be positive'),
   presentAmount: z.number({ required_error: 'Present amount is required', invalid_type_error: 'Must be a number' }).nonnegative('Must be positive'),
   comments: z.string().optional(),
@@ -60,6 +63,7 @@ export function MutualFundModal({ open, onClose, onSave, asset, owners, defaultO
       folioNumber: asset?.metadata?.folioNumber || '',
       category: (asset?.metadata?.category as any) || 'Equity',
       equityDebtTag: (asset?.equityDebtTag as any) || (asset?.metadata?.category === 'Debt' ? 'debt' : 'equity'),
+      liquidity: resolveAssetLiquidity('mutual_fund', (asset as any)?.liquidity),
       investedAmount: asset?.metadata?.investedAmount || undefined,
       presentAmount: asset ? parseFloat(asset.value) : undefined,
       comments: asset?.metadata?.comments || '',
@@ -92,6 +96,7 @@ export function MutualFundModal({ open, onClose, onSave, asset, owners, defaultO
       currency: 'INR',
       valuationDate: new Date().toISOString(),
       equityDebtTag: finalTag,
+      liquidity: data.liquidity,
       metadata: {
         folioNumber: data.folioNumber || undefined,
         investedAmount: data.investedAmount,
@@ -191,6 +196,8 @@ export function MutualFundModal({ open, onClose, onSave, asset, owners, defaultO
               </Select>
             </div>
           )}
+
+          <LiquiditySelect value={watch('liquidity')} onChange={(v) => setValue('liquidity', v)} />
         </form>
 
         <DialogFooter>

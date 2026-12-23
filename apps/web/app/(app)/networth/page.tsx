@@ -16,7 +16,7 @@ import { NetWorthAllocation } from '@/components/networth/NetWorthAllocation'
 import { AddLiabilityModal, type Liability } from '@/components/networth/AddLiabilityModal'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { CompareSnapshotsDialog } from '@/components/networth/CompareSnapshotsDialog'
-import { resolveAssetTag } from '@wridhy/utils'
+import { resolveAssetTag, computeLiquidity } from '@wridhy/utils'
 import { exportNetWorthPdf, exportNetWorthCsv } from '@/lib/networth-export'
 import {
   DropdownMenu,
@@ -55,7 +55,7 @@ interface Snapshot {
     name: string
     color: string
   } | null
-  assetBreakdown?: Array<{ name: string; type: string; value: number; equityDebtTag?: string; metadata?: any }> | null
+  assetBreakdown?: Array<{ name: string; type: string; value: number; equityDebtTag?: string; liquidity?: string; metadata?: any }> | null
   liabilityBreakdown?: Array<{ name: string; type: string; amount: number; interestRate?: number; monthlyPayment?: number }> | null
 }
 
@@ -492,6 +492,8 @@ export default function NetWorthPage() {
   const totalLiabilities = data?.totalLiabilities ?? 0
   const netWorth = data?.netWorth ?? 0
   const isPositive = netWorth >= 0
+  const { liquidAssets, liquidNetWorth } = computeLiquidity(data?.assets ?? [], totalLiabilities)
+  const isLiquidPositive = liquidNetWorth >= 0
 
   // ─── Trend vs last snapshot ───────────────────────────────────────────────
   const resolveOwnerId = (ownerId?: string | null): string => {
@@ -770,6 +772,24 @@ export default function NetWorthPage() {
                 valueColor={isPositive ? 'green' : 'red'}
                 trend={trendDir}
                 trendValue={trendValue}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <StatCard
+                label="Easy to Liquidate Assets"
+                value={formatINR(liquidAssets)}
+                valueColor="green"
+              />
+              <StatCard
+                label="Debt"
+                value={formatINR(totalLiabilities)}
+                valueColor="red"
+              />
+              <StatCard
+                label="Easy to Liquidate Net Worth"
+                value={(isLiquidPositive ? '' : '−') + formatINR(Math.abs(liquidNetWorth))}
+                valueColor={isLiquidPositive ? 'green' : 'red'}
               />
             </div>
 

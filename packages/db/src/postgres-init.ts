@@ -383,6 +383,7 @@ export async function initPostgresDatabase(sql: Sql) {
     CREATE INDEX IF NOT EXISTS idx_salary_sources_userId ON salary_sources(user_id);
     CREATE INDEX IF NOT EXISTS idx_salary_revisions_sourceId ON salary_revisions(salary_source_id);
 
+    ALTER TABLE assets ADD COLUMN IF NOT EXISTS liquidity TEXT;
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS account_number TEXT;
     ALTER TABLE statements ADD COLUMN IF NOT EXISTS skipped_transactions JSONB;
     ALTER TABLE statements ADD COLUMN IF NOT EXISTS source TEXT;

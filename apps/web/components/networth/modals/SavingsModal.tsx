@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { resolveAssetLiquidity } from '@wridhy/utils'
+import { LiquiditySelect } from './LiquiditySelect'
 import { SavingsAsset } from '../tables/SavingsTable'
 
 interface Owner {
@@ -28,6 +30,7 @@ const schema = z.object({
   name: z.string().min(1, 'Bank name is required'),
   accountNumber: z.string().optional(),
   equityDebtTag: z.enum(['equity', 'debt', 'mixed', 'cash']).optional().nullable(),
+  liquidity: z.enum(['liquid', 'illiquid']),
   currentBalance: z.number({ required_error: 'Balance is required', invalid_type_error: 'Must be a number' }).nonnegative('Must be positive'),
   ownerId: z.string().uuid().optional(),
 })
@@ -56,6 +59,7 @@ export function SavingsModal({ open, onClose, onSave, asset, owners, defaultOwne
       name: asset?.name || '',
       accountNumber: asset?.metadata?.accountNumber || '',
       equityDebtTag: (asset?.equityDebtTag as any) || 'cash',
+      liquidity: resolveAssetLiquidity('savings_account', (asset as any)?.liquidity),
       currentBalance: asset ? parseFloat(asset.value) : undefined,
       ownerId: asset?.ownerId || defaultOwnerId || '',
     },
@@ -72,6 +76,7 @@ export function SavingsModal({ open, onClose, onSave, asset, owners, defaultOwne
       currency: 'INR',
       valuationDate: new Date().toISOString(),
       equityDebtTag: data.equityDebtTag || 'cash',
+      liquidity: data.liquidity,
       metadata: {
         accountNumber: data.accountNumber || undefined,
       },
@@ -138,6 +143,8 @@ export function SavingsModal({ open, onClose, onSave, asset, owners, defaultOwne
               </Select>
             </div>
           )}
+
+          <LiquiditySelect value={watch('liquidity')} onChange={(v) => setValue('liquidity', v)} />
         </form>
 
         <DialogFooter>

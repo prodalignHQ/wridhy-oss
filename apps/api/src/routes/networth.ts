@@ -11,7 +11,7 @@ import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, desc, asc, sum, or, isNull, inArray } from 'drizzle-orm'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
-import { resolveAssetTag } from '@wridhy/utils'
+import { resolveAssetTag, resolveAssetLiquidity, computeLiquidity } from '@wridhy/utils'
 
 export const networthRoute = new Hono<{
   Variables: AuthVariables
@@ -32,6 +32,7 @@ const insertAssetSchema = z.object({
   metadata: z.record(z.any()).default({}),
   ownerId: z.string().uuid().optional().nullable(),
   equityDebtTag: z.enum(['equity', 'debt', 'mixed', 'cash']).optional().nullable(),
+  liquidity: z.enum(['liquid', 'illiquid']).optional().nullable(),
 }).superRefine((data, ctx) => {
   if (data.type === 'stock') {
     if (typeof data.metadata.quantity !== 'number' || typeof data.metadata.ltp !== 'number') {
@@ -59,6 +60,7 @@ const updateAssetSchema = z.object({
   metadata: z.record(z.any()).optional(),
   ownerId: z.string().uuid().optional().nullable(),
   equityDebtTag: z.enum(['equity', 'debt', 'mixed', 'cash']).optional().nullable(),
+  liquidity: z.enum(['liquid', 'illiquid']).optional().nullable(),
 })
 
 const insertLiabilitySchema = z.object({
@@ -161,10 +163,18 @@ async function computeLiveNetWorth(householdId: string, rawOwnerIds?: string[] |
     0
   )
 
+  const { liquidAssets, illiquidAssets, liquidNetWorth } = computeLiquidity(
+    userAssets.map((a) => ({ type: a.type as string, value: a.value as string, liquidity: a.liquidity })),
+    totalLiabilities
+  )
+
   return {
     totalAssets,
     totalLiabilities,
     netWorth: totalAssets - totalLiabilities,
+    liquidAssets,
+    illiquidAssets,
+    liquidNetWorth,
     assets: userAssets,
     liabilities: userLiabilities,
   }
@@ -242,6 +252,7 @@ networthRoute.post('/snapshot', async (c) => {
     value: parseFloat(a.value as string),
     metadata: a.metadata,
     equityDebtTag: resolveAssetTag(a.type as string, a.metadata, a.equityDebtTag as any),
+    liquidity: resolveAssetLiquidity(a.type as string, a.liquidity),
   }))
   const liabilityBreakdown = userLiabilities.map((l) => ({
     name: l.name,
@@ -357,6 +368,7 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
       type: a.type as any,
       value: a.value.toFixed(2),
       equityDebtTag: a.equityDebtTag || undefined,
+      liquidity: a.liquidity || undefined,
       metadata: a.metadata ?? {},
       currency: 'INR',
       valuationDate: today,
@@ -370,6 +382,7 @@ networthRoute.post('/snapshot/:id/copy', async (c) => {
       type: a.type as any,
       value: a.value.toFixed(2),
       equityDebtTag: (a as any).equityDebtTag || undefined,
+      liquidity: (a as any).liquidity || undefined,
       metadata: (a as any).metadata ?? {},
       currency: 'INR',
       valuationDate: today,
@@ -462,6 +475,7 @@ networthRoute.put('/draft', zValidator('json', draftSchema), async (c) => {
       value: parseFloat(a.value as string),
       currency: a.currency,
       equityDebtTag: a.equityDebtTag || undefined,
+      liquidity: resolveAssetLiquidity(a.type as string, a.liquidity),
       metadata: a.metadata,
       valuationDate: (a.valuationDate as Date).toISOString().split('T')[0],
     }))
@@ -556,6 +570,7 @@ networthRoute.post('/assets', zValidator('json', insertAssetSchema), async (c) =
       type: body.type,
       value: body.value.toFixed(2),
       equityDebtTag: tag,
+      liquidity: resolveAssetLiquidity(body.type, body.liquidity),
       metadata: body.metadata,
       currency: body.currency,
       valuationDate: new Date(body.valuationDate),
@@ -579,6 +594,7 @@ networthRoute.patch('/assets/:id', zValidator('json', updateAssetSchema), async 
   if (body.valuationDate !== undefined) updateData.valuationDate = new Date(body.valuationDate)
   if (body.ownerId !== undefined) updateData.ownerId = body.ownerId
   if (body.equityDebtTag !== undefined) updateData.equityDebtTag = body.equityDebtTag
+  if (body.liquidity !== undefined) updateData.liquidity = body.liquidity
 
   const [asset] = await db
     .update(assets)

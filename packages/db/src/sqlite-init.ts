@@ -325,6 +325,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       value TEXT NOT NULL,
       currency TEXT NOT NULL DEFAULT 'INR',
       equity_debt_tag TEXT,
+      liquidity TEXT,
       metadata TEXT NOT NULL DEFAULT '{}',
       valuation_date INTEGER NOT NULL,
       created_at INTEGER NOT NULL,
@@ -439,6 +440,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
     }
   }
 
+  ensureColumn('assets', 'liquidity', 'TEXT')
   ensureColumn('owners', 'linked_user_id', 'TEXT REFERENCES users(id) ON DELETE SET NULL')
   ensureColumn('owners', 'gmail_sync_shared', 'INTEGER NOT NULL DEFAULT 0')
   ensureColumn('financial_accounts', 'owner_id', 'TEXT REFERENCES owners(id) ON DELETE SET NULL')

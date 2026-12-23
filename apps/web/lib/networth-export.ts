@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { PDF_MONO, PDF_SANS, PDF_SERIF, brandTable, registerPdfFonts } from './pdf-fonts'
 import { format } from 'date-fns'
-import { resolveAssetTag, ASSET_TAG_LABELS } from '@wridhy/utils'
+import { resolveAssetTag, ASSET_TAG_LABELS, resolveAssetLiquidity, ASSET_LIQUIDITY_SHORT_LABELS, ASSET_LIQUIDITY_LABELS, computeLiquidity } from '@wridhy/utils'
 
 export interface NetWorthExportOptions {
   data: {
@@ -200,6 +200,62 @@ function computeMemberMetrics(options: NetWorthExportOptions): {
   }
 }
 
+function liquidityCell(asset: any): string {
+  return ASSET_LIQUIDITY_SHORT_LABELS[resolveAssetLiquidity(asset.type, asset.liquidity)]
+}
+
+/**
+ * Second KPI row: Easy to liquidate assets | Debt | Easy to liquidate net worth.
+ * Returns the y position below the row.
+ */
+function drawLiquidityCards(
+  doc: jsPDF,
+  opts: {
+    x: number
+    y: number
+    contentWidth: number
+    gap: number
+    height: number
+    radius: number
+    labelSize: number
+    valueSize: number
+    liquidAssets: number
+    debt: number
+    liquidNetWorth: number
+    prefix?: string
+  }
+): number {
+  const { x, y, contentWidth, gap, height, radius, labelSize, valueSize } = opts
+  const w = (contentWidth - gap * 2) / 3
+  const dot = radius > 4 ? 3 : 2.5
+  const cards = [
+    { label: `${opts.prefix ?? ''}EASY TO LIQUIDATE ASSETS`, value: opts.liquidAssets, dotColor: [16, 185, 129], valueColor: [5, 150, 105] },
+    { label: `${opts.prefix ?? ''}DEBT`, value: opts.debt, dotColor: [244, 63, 94], valueColor: [225, 29, 72] },
+    {
+      label: `${opts.prefix ?? ''}EASY TO LIQUIDATE NET WORTH`,
+      value: opts.liquidNetWorth,
+      dotColor: [99, 102, 241],
+      valueColor: opts.liquidNetWorth >= 0 ? [15, 23, 42] : [225, 29, 72],
+    },
+  ]
+  cards.forEach((c, i) => {
+    const cx = x + (w + gap) * i
+    doc.setFillColor(248, 250, 252)
+    doc.setDrawColor(226, 232, 240)
+    doc.roundedRect(cx, y, w, height, radius, radius, 'FD')
+    doc.setFillColor(c.dotColor[0], c.dotColor[1], c.dotColor[2])
+    doc.circle(cx + radius * 2.5, y + height * 0.3, dot, 'F')
+    doc.setFont(PDF_SANS, 'bold')
+    doc.setFontSize(labelSize)
+    doc.setTextColor(100, 116, 139)
+    doc.text(c.label, cx + radius * 2.5 + 8, y + height * 0.3 + 3)
+    doc.setFontSize(valueSize)
+    doc.setTextColor(c.valueColor[0], c.valueColor[1], c.valueColor[2])
+    doc.text(formatPdfCurrency(c.value), cx + radius * 2.5 - 2, y + height * 0.72)
+  })
+  return y + height
+}
+
 interface DetailedHoldingsParams {
   doc: jsPDF
   startY: number
@@ -259,7 +315,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(mfTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
-    const mfHead = ['Fund Name', 'Category / Folio', 'Tag', 'Invested', 'Present Value', 'Gain / Loss']
+    const mfHead = ['Fund Name', 'Category / Folio', 'Tag', 'Invested', 'Present Value', 'Gain / Loss', 'Liquidity']
     const mfRows = mfAssets.map((asset) => {
       const inv = asset.metadata?.investedAmount || 0
       const pres = parseFloat(asset.value || '0')
@@ -271,7 +327,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
         .filter(Boolean)
         .join(' | ') || '-'
 
-      return [asset.name, catFolio, tagLabel, inv > 0 ? formatPdfCurrency(inv) : '-', formatPdfCurrency(pres), gainStr]
+      return [asset.name, catFolio, tagLabel, inv > 0 ? formatPdfCurrency(inv) : '-', formatPdfCurrency(pres), gainStr, liquidityCell(asset)]
     })
 
     brandTable(doc, {
@@ -292,12 +348,13 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
         cellPadding: 3.5,
       },
       columnStyles: {
-        0: { cellWidth: 160 },
+        0: { cellWidth: 120 },
         1: { cellWidth: 95 },
         2: { halign: 'center', cellWidth: 45 },
         3: { halign: 'right', cellWidth: 70 },
         4: { halign: 'right', fontStyle: 'bold', cellWidth: 75 },
         5: { halign: 'right', cellWidth: 78 },
+        6: { halign: 'center', cellWidth: 40 },
       },
       didDrawPage: () => drawPageHeader(),
     })
@@ -322,7 +379,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(stockTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
-    const stockHead = ['Stock Name', 'Qty', 'Avg Price', 'LTP', 'Invested', 'Present Value', 'Gain / Loss']
+    const stockHead = ['Stock Name', 'Qty', 'Avg Price', 'LTP', 'Invested', 'Present Value', 'Gain / Loss', 'Liquidity']
     const stockRows = stockAssets.map((asset) => {
       const qty = asset.metadata?.quantity || 0
       const avgPrice = asset.metadata?.averageBuyPrice || 0
@@ -340,6 +397,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
         inv > 0 ? formatPdfCurrency(inv) : '-',
         formatPdfCurrency(pres),
         gainStr,
+        liquidityCell(asset),
       ]
     })
 
@@ -361,13 +419,14 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
         cellPadding: 3.5,
       },
       columnStyles: {
-        0: { cellWidth: 153 },
+        0: { cellWidth: 113 },
         1: { halign: 'right', cellWidth: 40 },
         2: { halign: 'right', cellWidth: 60 },
         3: { halign: 'right', cellWidth: 60 },
         4: { halign: 'right', cellWidth: 65 },
         5: { halign: 'right', fontStyle: 'bold', cellWidth: 70 },
         6: { halign: 'right', cellWidth: 75 },
+        7: { halign: 'center', cellWidth: 40 },
       },
       didDrawPage: () => drawPageHeader(),
     })
@@ -392,7 +451,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(depositTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
-    const depHead = ['Deposit Name / Type', 'Account #', 'Rate', 'Invested', 'Maturity Date', 'Maturity Amt', 'Present Value']
+    const depHead = ['Deposit Name / Type', 'Account #', 'Rate', 'Invested', 'Maturity Date', 'Maturity Amt', 'Present Value', 'Liquidity']
     const depRows = depositAssets.map((asset) => {
       const typeLabel = asset.type === 'ppf' ? 'PPF' : asset.type === 'recurring_deposit' ? 'RD' : 'FD'
       const inv = asset.metadata?.investedAmount || 0
@@ -402,7 +461,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       const matAmt = asset.metadata?.maturityAmount ? formatPdfCurrency(asset.metadata.maturityAmount) : '-'
       const acc = asset.metadata?.accountNumber || '-'
 
-      return [`${asset.name} (${typeLabel})`, acc, rate, inv > 0 ? formatPdfCurrency(inv) : '-', matDate, matAmt, formatPdfCurrency(pres)]
+      return [`${asset.name} (${typeLabel})`, acc, rate, inv > 0 ? formatPdfCurrency(inv) : '-', matDate, matAmt, formatPdfCurrency(pres), liquidityCell(asset)]
     })
 
     brandTable(doc, {
@@ -423,13 +482,14 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
         cellPadding: 3.5,
       },
       columnStyles: {
-        0: { cellWidth: 143 },
+        0: { cellWidth: 103 },
         1: { cellWidth: 65 },
         2: { halign: 'center', cellWidth: 45 },
         3: { halign: 'right', cellWidth: 65 },
         4: { halign: 'center', cellWidth: 65 },
         5: { halign: 'right', cellWidth: 65 },
         6: { halign: 'right', fontStyle: 'bold', cellWidth: 75 },
+        7: { halign: 'center', cellWidth: 40 },
       },
       didDrawPage: () => drawPageHeader(),
     })
@@ -454,11 +514,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(savingsTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
-    const savHead = ['Bank / Account Name', 'Account #', 'Balance (INR)']
+    const savHead = ['Bank / Account Name', 'Account #', 'Balance (INR)', 'Liquidity']
     const savRows = savingsAssets.map((asset) => {
       const pres = parseFloat(asset.value || '0')
       const acc = asset.metadata?.accountNumber || '-'
-      return [asset.name, acc, formatPdfCurrency(pres)]
+      return [asset.name, acc, formatPdfCurrency(pres), liquidityCell(asset)]
     })
 
     brandTable(doc, {
@@ -479,9 +539,10 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
         cellPadding: 3.5,
       },
       columnStyles: {
-        0: { cellWidth: 263 },
+        0: { cellWidth: 223 },
         1: { cellWidth: 130 },
         2: { halign: 'right', fontStyle: 'bold', cellWidth: 130 },
+        3: { halign: 'center', cellWidth: 40 },
       },
       didDrawPage: () => drawPageHeader(),
     })
@@ -506,12 +567,12 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
     doc.setTextColor(5, 150, 105)
     doc.text(`Subtotal: ${formatPdfCurrency(genericTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
-    const genHead = ['Asset Name', 'Category', 'Comments', 'Valuation (INR)']
+    const genHead = ['Asset Name', 'Category', 'Comments', 'Valuation (INR)', 'Liquidity']
     const genRows = genericAssets.map((asset) => {
       const pres = parseFloat(asset.value || '0')
       const cat = asset.type.replace('_', ' ').toUpperCase()
       const comm = asset.metadata?.comments || '-'
-      return [asset.name, cat, comm, formatPdfCurrency(pres)]
+      return [asset.name, cat, comm, formatPdfCurrency(pres), liquidityCell(asset)]
     })
 
     brandTable(doc, {
@@ -532,10 +593,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
         cellPadding: 3.5,
       },
       columnStyles: {
-        0: { cellWidth: 173 },
+        0: { cellWidth: 133 },
         1: { cellWidth: 90 },
         2: { cellWidth: 140 },
         3: { halign: 'right', fontStyle: 'bold', cellWidth: 120 },
+        4: { halign: 'center', cellWidth: 40 },
       },
       didDrawPage: () => drawPageHeader(),
     })
@@ -703,6 +765,23 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   doc.setTextColor(data.netWorth >= 0 ? 15 : 225, data.netWorth >= 0 ? 23 : 29, data.netWorth >= 0 ? 42 : 72)
   doc.text(formatPdfCurrency(data.netWorth), card3X + 14, cardY + 45)
 
+  // ─── Liquidity Row: Easy to liquidate assets | Debt | Easy to liquidate net worth ──
+  const liquidity = computeLiquidity(data.assets, data.totalLiabilities)
+  drawLiquidityCards(doc, {
+    x: margin,
+    y: cardY + cardHeight + 10,
+    contentWidth,
+    gap: cardGap,
+    height: cardHeight,
+    radius: 5,
+    labelSize: 8,
+    valueSize: 13,
+    liquidAssets: liquidity.liquidAssets,
+    debt: data.totalLiabilities,
+    liquidNetWorth: liquidity.liquidNetWorth,
+    prefix: isMultiMember ? 'COMBINED ' : '',
+  })
+
   // ─── Asset Allocation Split (Equity, Debt, Cash, Mixed) ────────────────────
   let equityTotal = 0
   let debtTotal = 0
@@ -724,7 +803,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   const cashPct = (cashTotal / safeTotalAssets) * 100
   const mixedPct = (mixedTotal / safeTotalAssets) * 100
 
-  const allocY = 184
+  const allocY = 252
   doc.setFillColor(255, 255, 255)
   doc.setDrawColor(226, 232, 240)
   doc.roundedRect(margin, allocY, contentWidth, 72, 5, 5, 'FD')
@@ -813,10 +892,13 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     ['Total Assets', `${data.assets.length} items`, formatPdfCurrency(data.totalAssets), '100.0%'],
     ['Total Liabilities', `${data.liabilities.length} account${data.liabilities.length === 1 ? '' : 's'}`, formatPdfCurrency(data.totalLiabilities), '-'],
     ['Net Worth', '', formatPdfCurrency(data.netWorth), '-'],
+    [ASSET_LIQUIDITY_LABELS.liquid + ' Assets', '', formatPdfCurrency(liquidity.liquidAssets), `${((liquidity.liquidAssets / safeTotalAssets) * 100).toFixed(1)}%`],
+    [ASSET_LIQUIDITY_LABELS.illiquid + ' Assets', '', formatPdfCurrency(liquidity.illiquidAssets), `${((liquidity.illiquidAssets / safeTotalAssets) * 100).toFixed(1)}%`],
+    ['Easy to Liquidate Net Worth', '(after all debt)', formatPdfCurrency(liquidity.liquidNetWorth), '-'],
   ]
 
   brandTable(doc, {
-    startY: 270,
+    startY: 338,
     margin: { left: margin, right: margin },
     head: [[isMultiMember ? 'Combined Asset / Liability Category' : 'Asset / Liability Category', 'Holdings', 'Value (INR)', '% Portfolio']],
     body: categoryRows,
@@ -851,6 +933,10 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
           hookData.cell.styles.fontStyle = 'bold'
           if (hookData.column.index === 2) hookData.cell.styles.textColor = [225, 29, 72]
         } else if (rowIndex === 7) {
+          hookData.cell.styles.fillColor = [238, 242, 255] // Indigo-50
+          hookData.cell.styles.fontStyle = 'bold'
+          if (hookData.column.index === 2) hookData.cell.styles.textColor = [67, 56, 202]
+        } else if (rowIndex === 10) {
           hookData.cell.styles.fillColor = [238, 242, 255] // Indigo-50
           hookData.cell.styles.fontStyle = 'bold'
           if (hookData.column.index === 2) hookData.cell.styles.textColor = [67, 56, 202]
@@ -1120,10 +1206,26 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       doc.setTextColor(m.netWorth >= 0 ? 15 : 225, m.netWorth >= 0 ? 23 : 29, m.netWorth >= 0 ? 42 : 72)
       doc.text(formatPdfCurrency(m.netWorth), mCard3X + 12, mCardY + 34)
 
+      // Liquidity row for Member
+      const mLiquidity = computeLiquidity(m.assets, m.totalLiabilities)
+      const mLiquidityBottom = drawLiquidityCards(doc, {
+        x: margin,
+        y: mCardY + mCardHeight + 8,
+        contentWidth,
+        gap: mCardGap,
+        height: mCardHeight,
+        radius: 4,
+        labelSize: 7.5,
+        valueSize: 11,
+        liquidAssets: mLiquidity.liquidAssets,
+        debt: m.totalLiabilities,
+        liquidNetWorth: mLiquidity.liquidNetWorth,
+      })
+
       // Detailed Holdings for Member
       renderDetailedHoldings({
         doc,
-        startY: mCardY + mCardHeight + 14,
+        startY: mLiquidityBottom + 14,
         assets: m.assets,
         liabilities: m.liabilities,
         pageWidth,
@@ -1202,6 +1304,11 @@ export function exportNetWorthCsv(options: NetWorthExportOptions) {
   rows.push(['Total Assets (INR)', String(data.totalAssets)])
   rows.push(['Total Liabilities (INR)', String(data.totalLiabilities)])
   rows.push(['Net Worth (INR)', String(data.netWorth)])
+  const csvLiquidity = computeLiquidity(data.assets, data.totalLiabilities)
+  rows.push(['Easy to Liquidate Assets (INR)', String(csvLiquidity.liquidAssets)])
+  rows.push(['Hard to Liquidate Assets (INR)', String(csvLiquidity.illiquidAssets)])
+  rows.push(['Debt (INR)', String(data.totalLiabilities)])
+  rows.push(['Easy to Liquidate Net Worth (INR)', String(csvLiquidity.liquidNetWorth)])
   rows.push([])
 
   // 2. Individual Member Net Worth Summary (when multi-member)
@@ -1263,6 +1370,7 @@ export function exportNetWorthCsv(options: NetWorthExportOptions) {
     'Asset Name',
     ...(isMultiMember ? ['Owner / Member'] : []),
     'Asset Tag',
+    'Liquidity',
     'Invested Amount (INR)',
     'Present Value (INR)',
     'Gain / Loss (INR)',
@@ -1303,6 +1411,7 @@ export function exportNetWorthCsv(options: NetWorthExportOptions) {
       asset.name,
       ...(isMultiMember ? [getOwnerName(asset.ownerId, owners)] : []),
       tagLabel,
+      ASSET_LIQUIDITY_LABELS[resolveAssetLiquidity(asset.type, asset.liquidity)],
       inv > 0 ? String(inv) : '',
       String(pres),
       gain !== '' ? String(gain) : '',
