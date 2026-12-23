@@ -274,6 +274,7 @@ clip('insights', '/insights', async t => {
 clip('net-worth', '/networth', async t => {
   const { p, say, click, btn, wait, scroll, hover, type } = t
   await say('Household assets, liabilities and net worth', 2000)
+  await say('Plus how much of it is easy to liquidate', 2200)
   await say('Split into equity, debt and cash', 300); await scroll(230, 900); await wait(1600); await scroll(-230, 700)
   await say('Switch to one person to edit their holdings', 300)
   await click(btn(/Pran\s*\(Self\)/), 1800)
@@ -522,6 +523,89 @@ clip('blinkit-sync', '/dashboard', async t => {
   await type(search, 'blinkit'); await wait(900)
   await click(btn('Order details from Blinkit').first(), 3400)
   await esc()
+})
+
+const standIn = (title, body) => `<!doctype html><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef0f4;font-family:system-ui">
+  <div style="background:#fff;border:2px dashed #9aa3b5;border-radius:18px;padding:44px 52px;width:560px">
+  <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a6100;background:#fff3cd;display:inline-block;padding:5px 10px;border-radius:6px">Demo stand-in</div>
+  <h2 style="margin:18px 0 6px">${title}</h2>${body}</div></body>`
+
+clip('holdings-sync', '/networth', async t => {
+  const { p, ctx, say, click, btn, wait, type, scroll, switchTo, nav } = t
+  await p.route('https://accounts.google.com/**', route => {
+    const q = new URL(route.request().url()).searchParams
+    const back = `${q.get('redirect_uri')}?code=demo-code&state=${encodeURIComponent(q.get('state'))}`
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: standIn("Google's consent screen appears here", `<p style="color:#555;line-height:1.6">Wridhy asks for two permissions:<br>• Read-only access to Gmail<br>• Your email address</p>
+      <a href="${back}" style="display:inline-block;margin-top:14px;background:#0b1533;color:#fff;text-decoration:none;padding:13px 34px;border-radius:10px;font-weight:600">Allow</a>`) })
+  })
+  // Zerodha's developer console and login are stood in for: the real ones are never contacted
+  await ctx.route('https://developers.kite.trade/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: standIn("Zerodha's developer console appears here", `<p style="color:#555;line-height:1.6">Your Kite Connect app, once created with the redirect URL from Wridhy:</p>
+    <table style="width:100%;font-size:15px;line-height:2.2"><tr><td style="color:#666">API key</td><td><code>demoKiteKey123</code></td></tr><tr><td style="color:#666">API secret</td><td><code>demoKiteSecret456</code></td></tr></table>`) }))
+  await ctx.route('https://kite.zerodha.com/**', route => {
+    const back = 'http://localhost:3000/holdings/callback?action=login&type=login&status=success&request_token=demoRequestToken789'
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: standIn("Zerodha's login page appears here", `<p style="color:#555;line-height:1.6">You sign in on Zerodha, and it sends you back to Wridhy. Wridhy never sees your password.</p>
+      <a href="${back}" style="display:inline-block;margin-top:14px;background:#0b1533;color:#fff;text-decoration:none;padding:13px 34px;border-radius:10px;font-weight:600">Log in</a>`) })
+  })
+  const dlg = () => p.getByRole('dialog').last()
+  const rowOfMe = () => p.getByRole('dialog').first().getByText(/\(you\)/).first().locator('xpath=ancestor::div[contains(@class,"justify-between")][1]')
+
+  await say('Keep Net Worth up to date without typing it in', 1800)
+  await click(p.getByText('demo@wridhy.io').first(), 1000)
+  await click(p.getByRole('dialog').getByRole('button', { name: 'Connectors' }), 1000)
+  await say('Statements are read from your own Gmail', 400)
+  await click(btn('Connect Gmail').first(), 900)
+  await click(p.getByRole('link', { name: 'Allow' }), 2200)
+  await p.waitForLoadState('networkidle')
+  await click(p.getByRole('dialog').getByRole('button', { name: 'Investments' }), 1200)
+
+  await say('Turn on the CDSL statement for mutual funds', 400)
+  await click(p.getByRole('switch', { name: /CDSL/ }), 1400)
+  await click(rowOfMe().getByRole('button', { name: 'Set up' }), 1200)
+  await click(dlg().getByRole('button', { name: 'Get started' }), 900)
+  await click(dlg().getByRole('button', { name: 'Continue' }), 900)
+  await say('Your PAN opens the locked statement. It is stored encrypted', 400)
+  await type(dlg().getByLabel(/^PAN for/), 'ABCDE1234F')
+  await click(dlg().getByRole('button', { name: 'Continue' }), 900)
+  await say('You agree to exactly what is read, and can withdraw it any time', 400)
+  await click(dlg().getByRole('checkbox').first(), 1800)
+  await click(dlg().getByRole('button', { name: /Allow and sync/ }), 3200)
+  await say('Funds are matched to your existing ones and updated', 3000)
+  await click(dlg().getByRole('button', { name: 'Done' }), 1000)
+
+  await say('Brokers work too. Zerodha reads your stocks with your own Kite app', 400)
+  await click(p.getByRole('switch', { name: /Zerodha/ }), 1400)
+  await click(p.getByRole('dialog').first().getByText(/\(you\)/).last().locator('xpath=ancestor::div[contains(@class,"justify-between")][1]').getByRole('button', { name: 'Set up' }), 1200)
+  await click(dlg().getByRole('button', { name: 'Get started' }), 900)
+  await say('Create the Kite app on Zerodha with the redirect URL shown here', 1800)
+  const popup = ctx.waitForEvent('page')
+  await click(dlg().locator('a[href^="https://developers.kite.trade"]'), 1200)
+  const consolePage = await popup
+  await consolePage.waitForLoadState('networkidle')
+  await switchTo(consolePage)
+  await say('It gives you an API key and secret', 2600)
+  await consolePage.close()
+  await switchTo(p)
+  await click(dlg().getByRole('button', { name: 'Continue' }), 900)
+  await say('Paste them here. The secret is stored encrypted', 300)
+  await type(dlg().getByLabel(/^API key for/), 'demoKiteKey123')
+  await type(dlg().getByLabel(/^API secret for/), 'demoKiteSecret456')
+  await click(dlg().getByRole('button', { name: 'Continue' }), 900)
+  await say('Zerodha is only ever read from. It never places orders', 300)
+  await click(dlg().getByRole('checkbox').first(), 1600)
+  await click(dlg().getByRole('button', { name: /Allow and continue/ }), 1400)
+  await say('Zerodha keeps a login for a day, so you sign in on Zerodha', 600)
+  await click(dlg().getByRole('button', { name: 'Log in to Zerodha' }), 1800)
+  await say('You are sent back, and your stocks are read', 400)
+  await click(p.getByRole('link', { name: 'Log in' }), 2000)
+  await p.waitForLoadState('networkidle')
+  await dlg().getByText(/added|updated/i).first().waitFor({ timeout: 20000 })
+  await wait(2600)
+  await click(dlg().getByRole('button', { name: 'Done' }), 2000)
+
+  await nav('/networth')
+  await say('Funds and stocks are now in Net Worth. From now on, one click on Sync now', 600)
+  await scroll(900, 2200); await wait(2400)
+  await scroll(600, 1800); await wait(2000)
 })
 
 const c = clips[name]

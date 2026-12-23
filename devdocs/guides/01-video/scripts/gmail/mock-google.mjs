@@ -1,7 +1,6 @@
 // Stands in for Google's APIs inside the API process. Nothing leaves the machine.
 import { readFileSync } from 'node:fs'
 const DIR = new URL('.', import.meta.url)
-const real = globalThis.fetch
 const json = body => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
 const b64 = buf => Buffer.from(buf).toString('base64url')
 const mail = {
@@ -24,9 +23,28 @@ const orderMail = {
     html: `<div>ORDER ID: 6543210987</div><div>Delivered</div><div>Biryani Blues</div><div>Koramangala 4th Block, Bengaluru</div><div>2 x Hyderabadi Chicken Dum Biryani</div><div>1 x Mirchi Ka Salan</div><div>1 x Gulab Jamun (2 pcs)</div><div>Total paid - ₹1650.00</div>`,
   },
 }
+const casMail = {
+  'msg-cas': { date: '2026-12-02T08:10:00+05:30', subject: 'CDSL Consolidated Account Statement (CAS) across all your demat accounts for November 2026', pdf: 'cas', file: 'CAS_Nov2026.pdf' },
+}
+// Stands in for Zerodha's Kite Connect API: the stocks the demo account holds there
+const kiteHoldings = [
+  { tradingsymbol: 'RELIANCE', isin: 'INE002A01018', quantity: 25, t1_quantity: 0, collateral_quantity: 0, average_price: 2410.5, last_price: 1425.3 },
+  { tradingsymbol: 'INFY', isin: 'INE009A01021', quantity: 40, t1_quantity: 0, collateral_quantity: 0, average_price: 1380.0, last_price: 1890.7 },
+  { tradingsymbol: 'HDFCBANK', isin: 'INE040A01034', quantity: 30, t1_quantity: 0, collateral_quantity: 0, average_price: 1520.25, last_price: 1745.9 },
+]
+const real = globalThis.fetch
+const kiteFetch = async (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input)
+  if (url.hostname !== 'api.kite.trade') return real(input, init)
+  console.log('[mock-kite]', url.pathname)
+  await new Promise(r => setTimeout(r, 600))
+  if (url.pathname === '/session/token') return json({ status: 'success', data: { access_token: 'demo-kite-token', user_id: 'DM1234' } })
+  if (url.pathname === '/portfolio/holdings') return json({ status: 'success', data: kiteHoldings })
+  return new Response('not mocked', { status: 404 })
+}
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
-  if (!/(^|\.)google(apis)?\.com$/.test(url.hostname)) return real(input, init)
+  if (!/(^|\.)google(apis)?\.com$/.test(url.hostname)) return kiteFetch(input, init)
   console.log('[mock-google]', url.pathname)
   await new Promise(r => setTimeout(r, 500))
   if (url.hostname === 'oauth2.googleapis.com') {
@@ -43,11 +61,12 @@ globalThis.fetch = async (input, init) => {
     if (q.includes('swiggy.in') || q.includes('zomato.com')) {
       return json({ messages: Object.entries(orderMail).filter(([, m]) => q.includes(m.vendor)).map(([id]) => ({ id })) })
     }
+    if (q.includes('cdslstatement.com')) return json({ messages: Object.keys(casMail).map(id => ({ id })) })
     const after = q.match(/after:(\d{4}\/\d{2})/)?.[1]
     return json({ messages: Object.entries(mail).filter(([, m]) => m.month === after).map(([id]) => ({ id })) })
   }
   const att = url.pathname.match(/messages\/(msg-\w+)\/attachments\//)
-  if (att) return json({ data: b64(readFileSync(new URL(`${mail[att[1]].pdf}.pdf`, DIR))) })
+  if (att) return json({ data: b64(readFileSync(new URL(`${(mail[att[1]] ?? casMail[att[1]]).pdf}.pdf`, DIR))) })
   const id = url.pathname.split('/').pop()
   if (orderMail[id]) {
     const om = orderMail[id]
@@ -57,6 +76,20 @@ globalThis.fetch = async (input, init) => {
       payload: {
         headers: [{ name: 'Subject', value: om.subject }, { name: 'From', value: om.from }],
         parts: [{ mimeType: 'text/html', body: { data: b64(om.html) } }],
+      },
+    })
+  }
+  if (casMail[id]) {
+    const cm = casMail[id]
+    return json({
+      internalDate: String(Date.parse(cm.date)),
+      snippet: 'Your Consolidated Account Statement is attached (demo data).',
+      payload: {
+        headers: [{ name: 'Subject', value: cm.subject }, { name: 'From', value: 'CDSL <eCAS@cdslstatement.com>' }],
+        parts: [
+          { mimeType: 'text/plain', body: { data: b64('Your Consolidated Account Statement is attached (demo data).') } },
+          { filename: cm.file, mimeType: 'application/pdf', body: { attachmentId: `att-${id}`, size: 52000 } },
+        ],
       },
     })
   }

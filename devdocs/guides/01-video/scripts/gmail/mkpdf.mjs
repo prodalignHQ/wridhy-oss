@@ -14,4 +14,21 @@ ${lines.join('\n')}
 STATEMENT SUMMARY</pre></body>`)
   await p.pdf({ path: `gmail/${k}-plain.pdf`, format: 'A4' })
 }
+// A made-up CDSL Consolidated Account Statement, in the layout the parser reads. Locked with the demo PAN by lock.py.
+const casRows = [
+  ['PPFCF - Parag Parikh Flexi Cap Fund - Direct Plan - Growth', 'INF000D01FC1', '4521307/45', '10,000.000', '79.2000', '6,00,000.00', '7,92,000.00', '1,92,000.00', '32.00'],
+  ['UTI50 - UTI Nifty 50 Index Fund - Direct Plan - Growth', 'INF000D01UT5', '8830214/12', '2,500.000', '150.0000', '3,00,000.00', '3,75,000.00', '75,000.00', '25.00'],
+]
+await p.setContent(`<body style="font-family:Menlo,monospace;padding:36px;color:#111">
+  <p style="font-size:11px;background:#fff3cd;display:inline-block;padding:4px 8px">DEMO DATA: made-up statement, not issued by CDSL</p>
+  <pre style="font:9px/1.7 Menlo,monospace;white-space:pre-wrap">CONSOLIDATED ACCOUNT STATEMENT (CAS) FOR SECURITIES HELD IN DEMAT
+FORM AND INVESTMENTS IN MUTUAL FUNDS FOR THE PERIOD FROM 01-11-2026
+TO 30-11-2026
+In the single name of
+PRAN DEMO ( PAN :ABCDE1234F )
+MUTUAL FUND UNITS HELD AS ON 30-11-2026
+Scheme Name ISIN Folio No. Closing Bal (Units) NAV Cumulative Amount Invested Valuation Unrealised Profit/Loss Unrealised Profit/Loss(%)
+${casRows.map(r => r.join(' ')).join('\n')}
+Grand Total 9,00,000.00 11,67,000.00</pre></body>`)
+await p.pdf({ path: 'gmail/cas-plain.pdf', format: 'A4' })
 await b.close()
