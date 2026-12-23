@@ -431,10 +431,12 @@ async function ensureHouseholdSchema(sql: Sql) {
       name TEXT NOT NULL,
       created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
       enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb,
+      holdings_sources JSONB NOT NULL DEFAULT '[]'::jsonb,
       created_at TIMESTAMP DEFAULT now() NOT NULL,
       updated_at TIMESTAMP DEFAULT now() NOT NULL
     );
     ALTER TABLE households ADD COLUMN IF NOT EXISTS enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE households ADD COLUMN IF NOT EXISTS holdings_sources JSONB NOT NULL DEFAULT '[]'::jsonb;
 
     -- Created here, not with the other tables, because it points at households
     CREATE TABLE IF NOT EXISTS integration_credentials (

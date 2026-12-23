@@ -85,6 +85,7 @@ export const households = sqliteTable('households', {
   name: text('name').notNull(),
   createdByUserId: text('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   enrichmentProviders: text('enrichment_providers', { mode: 'json' }).notNull().$type<string[]>().$defaultFn(() => []),
+  holdingsSources: text('holdings_sources', { mode: 'json' }).notNull().$type<string[]>().$defaultFn(() => []),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })

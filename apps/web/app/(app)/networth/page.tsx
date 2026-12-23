@@ -877,6 +877,7 @@ export default function NetWorthPage() {
               owners={owners}
               defaultOwnerId={contextDefaultOwnerId}
               inlineEdit={isEditingValues}
+              onSynced={fetchAll}
             />
 
             {/* ─── Section C: Liabilities ───────────────────────────────── */}

@@ -19,7 +19,7 @@ import { ConnectorsTab } from './ConnectorsTab'
 import { HouseholdTab } from './HouseholdTab'
 import { PreferencesTab } from './PreferencesTab'
 import { useEnrichmentProviders } from '@/components/enrichment/useEnrichmentProviders'
-import { ConnectorIcon, GMAIL_SECTION } from '@/components/enrichment/connector-sections'
+import { ConnectorIcon, GMAIL_SECTION, INVESTMENTS_SECTION } from '@/components/enrichment/connector-sections'
 
 const categories: Array<{
   id: ProfileModalTab
@@ -51,6 +51,7 @@ export function ProfileModal() {
   const orderProviders = useEnrichmentProviders(isProfileModalOpen)
   const connectorItems: Array<{ id: string; label: string; icon: string }> = [
     { ...GMAIL_SECTION },
+    { ...INVESTMENTS_SECTION },
     ...orderProviders.categories.map(({ id, label, icon }) => ({ id, label, icon })),
   ]
   const activeConnector = connectorItems.some((i) => i.id === connectorsSection)

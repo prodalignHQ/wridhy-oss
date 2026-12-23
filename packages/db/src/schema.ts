@@ -85,6 +85,8 @@ export const households = pgTable('households', {
   createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   // Ids of the order-enrichment providers (e.g. "swiggy") this household opted in to read emails from
   enrichmentProviders: jsonb('enrichment_providers').$type<string[]>().notNull().default([]),
+  // Ids of the holdings sources (e.g. "cas-mutual-funds") that keep this household's Net Worth up to date
+  holdingsSources: jsonb('holdings_sources').$type<string[]>().notNull().default([]),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })

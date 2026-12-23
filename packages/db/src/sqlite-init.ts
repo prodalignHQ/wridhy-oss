@@ -81,6 +81,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
       name TEXT NOT NULL,
       created_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
       enrichment_providers TEXT NOT NULL DEFAULT '[]',
+      holdings_sources TEXT NOT NULL DEFAULT '[]',
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     );
@@ -511,6 +512,7 @@ export function initSqliteDatabase(sqlite: SqliteDatabaseLike) {
   ensureColumn('transaction_enrichments', 'source_type', "TEXT NOT NULL DEFAULT 'gmail'")
   ensureColumn('transaction_enrichments', 'source_record_id', 'TEXT')
   ensureColumn('households', 'enrichment_providers', "TEXT NOT NULL DEFAULT '[]'")
+  ensureColumn('households', 'holdings_sources', "TEXT NOT NULL DEFAULT '[]'")
 
   for (const table of HOUSEHOLD_TABLES) {
     ensureColumn(table, 'household_id', 'TEXT REFERENCES households(id) ON DELETE CASCADE')
