@@ -3,14 +3,15 @@
 # run.sh setup            install tools, build fixtures, create the video database
 # run.sh record [id]      record every chapter, or carry on from chapter <id>
 # run.sh render           compose the video from what was recorded
-# OUT=/some/file.mp4 writes there instead of docs/media/walkthrough.mp4.
+# OUT=/some/file.mp4 writes there instead of ../uploads/walkthrough.mp4.
 # `record` needs both servers running (see README.md); `all` starts them itself.
 set -e
 SRC=$(cd "$(dirname "$0")" && pwd)
 export REPO=$(git -C "$SRC" rev-parse --show-toplevel)
 export WORK=${VIDEO_WORK:-/tmp/wridhy-walkthrough}
 export API_LOG=${API_LOG:-$WORK/api.log}
-OUT=${OUT:-$REPO/docs/media/walkthrough.mp4}
+OUT=${OUT:-$REPO/devdocs/guides/01-video/uploads/walkthrough.mp4}
+mkdir -p "$(dirname "$OUT")"
 case "$OUT" in /*) ;; *) OUT=$PWD/$OUT ;; esac
 DB=wridhy_video
 # A database of its own: recording creates and drops it, and never touches yours

@@ -1,4 +1,6 @@
+import Link from "next/link"
 import { LazyVideo, Reveal } from "@/components/landing/motion"
+import Walkthrough from "@/components/landing/Walkthrough"
 import { showcase } from "@/lib/features"
 
 export default function Action() {
@@ -10,6 +12,18 @@ export default function Action() {
         </Reveal>
 
         <div className="mt-16 space-y-20">
+          <Reveal>
+            <figure>
+              <Walkthrough />
+              <figcaption className="mt-5 text-center">
+                <span className="block font-serif text-2xl">The full walkthrough</span>
+                <span className="mt-1 block text-sm text-[var(--soft)]">
+                  Six minutes, from first sign-up to insights.
+                </span>
+              </figcaption>
+            </figure>
+          </Reveal>
+
           {/* The first clip is already in the hero */}
           {showcase.slice(1).map((clip) => (
             <Reveal key={clip.title}>
@@ -20,6 +34,14 @@ export default function Action() {
                 <figcaption className="mt-5 text-center">
                   <span className="block font-serif text-2xl">{clip.title}</span>
                   <span className="mt-1 block text-sm text-[var(--soft)]">{clip.caption}</span>
+                  {clip.howTo && (
+                    <Link
+                      href={`/docs/${clip.howTo}`}
+                      className="mt-2 inline-block text-sm font-bold underline underline-offset-4"
+                    >
+                      How to
+                    </Link>
+                  )}
                 </figcaption>
               </figure>
             </Reveal>

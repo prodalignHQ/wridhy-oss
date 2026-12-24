@@ -2,13 +2,16 @@
 
 Instructions for Claude. One clip per feature, recorded from the real app on seeded demo data.
 
-- Output: `docs/media/<clip>.mp4` and `<clip>.webp`, embedded in the root `README.md`
+- Output: the three headline clips (`dashboard`, `gmail-sync`, `order-details`) go to
+  `docs/media/<clip>.mp4` and `<clip>.webp`, shown in the root `README.md` and on the landing page.
+  Every other clip goes to `devdocs/guides/01-video/uploads/` (gitignored), to be uploaded to YouTube
+- Stills: other features show `apps/landing/public/stills/<clip>.webp` on the landing page
 - Scripts: `devdocs/guides/01-video/scripts/` (`clips.mjs` holds one script per clip)
 - State: `devdocs/guides/01-video/state.txt` records which commit the videos reflect (`/record-demos` keeps it)
 - Needs: Docker, pnpm, Node, Python 3, ffmpeg with `libwebp_anim`
 
-The single full walkthrough (`docs/media/walkthrough.mp4`) has its own recorder:
-see [walkthrough/README.md](walkthrough/README.md). `/record-demos` does not update it.
+The single full walkthrough (on YouTube) has its own recorder:
+see [walkthrough/README.md](walkthrough/README.md). `/record-demos` only re-records it after asking.
 
 ## Steps
 
@@ -42,16 +45,22 @@ see [walkthrough/README.md](walkthrough/README.md). `/record-demos` does not upd
 
    ```bash
    devdocs/guides/01-video/scripts/run.sh all
-   devdocs/guides/01-video/scripts/run.sh invoices insights   # just these
+   devdocs/guides/01-video/scripts/run.sh invoices insights   # just these, into uploads/
    ```
 
    Set `OUT=/some/dir` to try things without overwriting `docs/media/`.
+
+   For a new still, pick a moment that shows the feature finished, then look at the result:
+
+   ```bash
+   devdocs/guides/01-video/scripts/still.sh devdocs/guides/01-video/uploads/invoices.mp4 45 invoices
+   ```
 
 6. **Watch what was recorded.** A clip that finishes can still have clicked the wrong thing.
    Make a contact sheet for each, open it, and check every caption matches the screen:
 
    ```bash
-   ffmpeg -i docs/media/invoices.mp4 -vf 'fps=1/3,scale=480:270,tile=4x4' -frames:v 1 /tmp/sheet.png
+   ffmpeg -i devdocs/guides/01-video/uploads/invoices.mp4 -vf 'fps=1/3,scale=480:270,tile=4x4' -frames:v 1 /tmp/sheet.png
    ```
 
 7. **Finish.** Run `pnpm run db:seed-demo` to reset the data, then stop the two servers you started.
@@ -79,7 +88,9 @@ The salary history and financial years in `demo-seed.ts` are fixed too, and stop
 ## Adding a clip
 
 Add a `clip('name', '/start-path', async t => { ... })` block in `clips.mjs`, record it,
-then add it under its heading in the root `README.md`.
+then make its still, add it under "More" in the root
+`README.md` and to `apps/landing/lib/features.ts`. There are only three headline clips: to add one,
+drop one.
 
 ## The Blinkit clip
 

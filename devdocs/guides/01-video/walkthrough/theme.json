@@ -1,11 +1,11 @@
 {
-  "card": ["#1e2e62", "#070c22"],
-  "stage": ["#263770", "#0a112c"],
-  "text": "#ffffff",
-  "accent": "#b7c6ee",
-  "kicker": "#8ea2e6",
-  "muted": "#7d8bb5",
-  "ink": "#0b1533",
-  "ripple": "#5c72eb",
-  "track": "#222e5a"
+  "card": ["#21402f", "#0b110e"],
+  "stage": ["#233027", "#0f1612"],
+  "text": "#f6f3ea",
+  "accent": "#93c4a6",
+  "kicker": "#cbe8d6",
+  "muted": "#a3b0a6",
+  "ink": "#0f1612",
+  "ripple": "#2f6b4f",
+  "track": "#1d2821"
 }

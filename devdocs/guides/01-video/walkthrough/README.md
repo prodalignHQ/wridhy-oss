@@ -1,8 +1,9 @@
 # The full walkthrough video
 
-`docs/media/walkthrough.mp4`: one 1080p video, about six minutes, from first
+One 1080p video, about six minutes, from first
 sign-up to insights, with zoom and pan, chapter cards and captions. It has no
-sound.
+sound. It is published on YouTube (https://youtu.be/lg3pnPpChS0) and linked from the README and
+the landing site; new renders go to `../uploads/`, which git ignores.
 
 | File | What it does |
 |---|---|
@@ -25,7 +26,7 @@ devdocs/guides/01-video/walkthrough/run.sh all
 
 That is all: with Docker running and ports 3000 and 3001 free, it builds the web
 app, starts both servers with the Google stand-in, records the seven chapters,
-renders the video over `docs/media/walkthrough.mp4` and stops the servers. Add
+renders the video to `devdocs/guides/01-video/uploads/walkthrough.mp4` and stops the servers. Add
 `OUT=/some/file.mp4` to write elsewhere. Then watch it: a run that finishes can
 still show the wrong thing.
 

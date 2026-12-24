@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { Fragment, useState, useEffect } from 'react'
 import Link from 'next/link'
 import {
   Landmark,
@@ -252,9 +252,12 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
           {!summaryLoading && summary && summary.movers.length > 0 && (
             <p className="text-xs text-muted-foreground mb-4">
               Biggest changes:{' '}
-              {summary.movers
-                .map((m) => `${m.name} ${m.diff > 0 ? '▲' : '▼'} ${formatINR(Math.abs(m.diff))}`)
-                .join(' · ')}
+              {summary.movers.map((m, i) => (
+                <Fragment key={m.name}>
+                  {i > 0 && ' · '}
+                  {m.name} {m.diff > 0 ? '▲' : '▼'} <span className="font-mono">{formatINR(Math.abs(m.diff))}</span>
+                </Fragment>
+              ))}
             </p>
           )}
           {summaryLoading ? (

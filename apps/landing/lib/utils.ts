@@ -5,6 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/** The full walkthrough is hosted on YouTube. Nothing loads from Google until the reader asks to watch. */
+export const WALKTHROUGH_URL = "https://youtu.be/lg3pnPpChS0"
+
 export const GITHUB_URL =
   process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/prodalignHQ/wridhy-oss"
 

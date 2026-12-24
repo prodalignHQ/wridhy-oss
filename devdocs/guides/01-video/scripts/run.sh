@@ -1,7 +1,9 @@
 #!/bin/sh
 # run.sh setup          install tools and build the fixture files
 # run.sh <clip>...      re-seed, log in and record each clip
-# run.sh all            record every clip
+# run.sh all            record the three headline clips
+# Headline clips are written to docs/media/. Any other clip goes to ../uploads/
+# (gitignored), to be uploaded to YouTube. OUT=/some/dir overrides both.
 set -e
 SRC=$(cd "$(dirname "$0")" && pwd)
 export REPO=$(git -C "$SRC" rev-parse --show-toplevel)
@@ -25,11 +27,14 @@ if [ "$1" = setup ]; then
   exit 0
 fi
 
-[ "$1" = all ] && set -- $(node clips.mjs)
+HEADLINE="dashboard gmail-sync order-details"
+[ "$1" = all ] && set -- $HEADLINE
+forced=$OUT
 failed=""
 for clip in "$@"; do
   (cd "$REPO" && pnpm run db:seed-demo >/dev/null 2>&1) || { echo "Seeding failed"; exit 1; }
   node login.mjs
-  node clips.mjs "$clip" || failed="$failed $clip"
+  case " $HEADLINE " in *" $clip "*) dest=$REPO/docs/media ;; *) dest=$SRC/../uploads ;; esac
+  OUT=${forced:-$dest} node clips.mjs "$clip" || failed="$failed $clip"
 done
 [ -z "$failed" ] || { echo "Failed:$failed (screenshots: $WORK/fail-<clip>.png)"; exit 1; }

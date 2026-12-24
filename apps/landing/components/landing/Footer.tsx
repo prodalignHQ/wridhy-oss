@@ -21,6 +21,9 @@ export default function Footer() {
         >
           GitHub
         </a>
+        <Link href="/docs" className="py-2 hover:underline">
+          Manual
+        </Link>
         <Link href="/changelog" className="py-2 hover:underline">
           Changelog
         </Link>

@@ -14,6 +14,7 @@ const links = [
   { label: "Features", href: "/#features" },
   { label: "What's new", href: "/#new" },
   { label: "Setup", href: "/#setup" },
+  { label: "Manual", href: "/docs" },
 ]
 
 export default function Nav() {

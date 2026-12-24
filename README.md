@@ -41,23 +41,15 @@ Explore our dedicated guides for installation, configuration, and customization:
 
 ## Features
 
+[![Watch the full walkthrough on YouTube](docs/media/walkthrough.jpg)](https://youtu.be/lg3pnPpChS0)
+
+**[Watch the full walkthrough](https://youtu.be/lg3pnPpChS0)** (six minutes), or follow the step-by-step **[manual](docs/manual/install.md)**.
+
 ### Dashboard
 
 Dashboard is where you see your latest financial health - your individual/household spending pattern over the last few months, household net worth and top categories from last month.
 
 [![Dashboard](docs/media/dashboard.webp)](docs/media/dashboard.mp4)
-
-### Banks & Cards
-
-Setting up your bank accounts and credit cards - a one-time activity to help Wridhy parse for statements from Gmail or link manually uploaded statements to an account.
-
-[![Banks & Cards](docs/media/accounts.webp)](docs/media/accounts.mp4)
-
-### Statement Import
-
-You can manually upload your statements once you've set up the accounts. Download these statements from your email or from internet banking.
-
-[![Statement Import](docs/media/statement-import.webp)](docs/media/statement-import.mp4)
 
 ### Gmail Statement Sync
 
@@ -65,95 +57,44 @@ An easier way to sync statements is to fetch from Gmail. You can set up Gmail us
 
 [![Gmail Statement Sync](docs/media/gmail-sync.webp)](docs/media/gmail-sync.mp4)
 
-### Multiple Gmail & Family Inboxes
-
-Connect multiple Gmail accounts per user and optionally assign inboxes to family member profiles—so both single-user standalone and multi-user household setups can scan all active inboxes together.
-
-[![Multiple Gmail & Family Inboxes](docs/media/multi-gmail.webp)](docs/media/multi-gmail.mp4)
-
-### Transactions
-
-All your transactions across statements are visible in the Transaction tab. You can manually categorize transactions individually or in bulk, create and apply rules and filter on date or merchant.
-
-[![Transactions](docs/media/transactions.webp)](docs/media/transactions.mp4)
-
 ### Order Details
 
-Opt in under Connectors to read Swiggy and Zomato order emails from your connected Gmail accounts and attach the restaurant, items ordered and bill breakdown to your transactions and invoices. Use the backfill card in the same place to add details to transactions you already imported.
+Opt in under Connectors to read Swiggy and Zomato order emails from your connected Gmail accounts and attach the restaurant, items ordered and bill breakdown to your transactions and invoices. Use the backfill card in the same place to add details to transactions you already imported. [How to](docs/manual/order-details.md)
 
 [![Order Details](docs/media/order-details.webp)](docs/media/order-details.mp4)
 
-### Order Details from Your Browser (Blinkit)
+### More
 
-Some vendors cannot be read from email or by the server. Blinkit orders are read by your own browser, on the vendor's site, using your own login: turn Blinkit on under Connectors, drag the Sync Blinkit bookmark to your bookmarks bar, click it while on the site, pick the dates and the items and bill are attached to matching transactions. Only the order details are sent to Wridhy. The recording uses a clearly labelled stand-in page for the vendor's site.
+**Get your data in**
 
-[![Order Details from Your Browser](docs/media/blinkit-sync.webp)](docs/media/blinkit-sync.mp4)
+- **Banks & Cards:** Setting up your bank accounts and credit cards - a one-time activity to help Wridhy parse for statements from Gmail or link manually uploaded statements to an account. [How to](docs/manual/import-statement.md#2-add-the-account)
+- **Statement Import:** You can manually upload your statements once you've set up the accounts. Download these statements from your email or from internet banking. [How to](docs/manual/import-statement.md)
+- **Multiple Gmail & Family Inboxes:** Connect multiple Gmail accounts per user and optionally assign inboxes to family member profiles—so both single-user standalone and multi-user household setups can scan all active inboxes together.
 
-### Household & Expense Splitting
+**Understand your spending**
 
-You can add members to your household from the Profile tab and split transactions between multiple household members.
+- **Transactions:** All your transactions across statements are visible in the Transaction tab. You can manually categorize transactions individually or in bulk, create and apply rules and filter on date or merchant. [How to](docs/manual/categories-and-rules.md)
+- **Rules & Categories:** Add your own rules to Wridhy to auto-categorize transactions the next time it sees them. [How to](docs/manual/categories-and-rules.md#2-turn-the-change-into-a-rule)
+- **Order Details from Your Browser (Blinkit):** Some vendors cannot be read from email or by the server. Blinkit orders are read by your own browser, on the vendor's site, using your own login: turn Blinkit on under Connectors, drag the Sync Blinkit bookmark to your bookmarks bar, click it while on the site, pick the dates and the items and bill are attached to matching transactions. Only the order details are sent to Wridhy. [How to](docs/manual/order-details.md#3-from-the-vendors-website-blinkit)
+- **Insights:** A dashboard that shows you your annual spending pattern, highlighting any changes. This helps you plan your investments and spending. [How to](docs/manual/insights.md)
 
-[![Household & Expense Splitting](docs/media/splitting.webp)](docs/media/splitting.mp4)
+**Households**
 
-### Household Linking
+- **Household & Expense Splitting:** You can add members to your household from the Profile tab and split transactions between multiple household members. [How to](docs/manual/household.md#2-split-a-payment)
+- **Household Linking:** Invite members from your household to Wridhy. Once they accept, you each sign in with your own login and share one household: accounts, statements, transactions, invoices, net worth, salary and income. Members can also consent to reading statements from their Gmail, so anyone in the household can pull them in. [How to](docs/manual/household.md#4-give-your-partner-their-own-login)
+- **Invoices:** If you're a part of a large household, you can import multiple statements into an invoice, assign transactions to members of the household and create a split-up on who owes how much. [How to](docs/manual/household.md#3-settle-up-for-a-month)
 
-Invite members from your household to Wridhy. Once they accept, you each sign in with your own login and share one household: accounts, statements, transactions, invoices, net worth, salary and income. Members can also consent to reading statements from their Gmail, so anyone in the household can pull them in.
+**Wealth and income**
 
-[![Household Linking](docs/media/household-linking.webp)](docs/media/household-linking.mp4)
+- **Net Worth:** Key in all your investments for yourself or household members and update them every month. You can see your individual or household net worth over time, how much of it is easy to liquidate, and can compare two snapshots to see what changed. [How to](docs/manual/net-worth.md)
+- **Net Worth That Updates Itself:** Connect a Gmail account, then turn on a source under Connectors → Investments. The monthly CDSL statement is read from your inbox, opened with your PAN, and your mutual funds are updated. Zerodha stocks are read with your own Kite app and a quick daily sign-in on Zerodha. Each person gives their own consent and can withdraw it any time. [How to](docs/manual/net-worth.md#4-update-holdings-automatically-from-version-12)
+- **Salary Progress:** Tracks how your salary grew over time with job switches, pay raises, and bonuses. Calculates an internal rate of return to help you visualize the increase in income over the years and compare it with inflation. [How to](docs/manual/salary-and-income.md)
+- **Income Growth:** Helps you visualize your total income from multiple sources every year (investment exits, consulting, freelancing, business, salary) and tax outflow. [How to](docs/manual/salary-and-income.md#4-record-a-financial-year)
 
-### Rules & Categories
+**Make it yours**
 
-Add your own rules to Wridhy to auto-categorize transactions the next time it sees them.
-
-[![Rules & Categories](docs/media/rules.webp)](docs/media/rules.mp4)
-
-### Invoices
-
-If you're a part of a large household, you can import multiple statements into an invoice, assign transactions to members of the household and create a split-up on who owes how much.
-
-[![Invoices](docs/media/invoices.webp)](docs/media/invoices.mp4)
-
-### Insights
-
-A dashboard that shows you your annual spending pattern, highlighting any changes. This helps you plan your investments and spending.
-
-[![Insights](docs/media/insights.webp)](docs/media/insights.mp4)
-
-### Net Worth
-
-Key in all your investments for yourself or household members and update them every month. You can see your individual or household net worth over time, how much of it is easy to liquidate, and can compare two snapshots to see what changed.
-
-[![Net Worth](docs/media/net-worth.webp)](docs/media/net-worth.mp4)
-
-### Net Worth That Updates Itself
-
-Connect a Gmail account, then turn on a source under Connectors → Investments. The monthly CDSL statement is read from your inbox, opened with your PAN, and your mutual funds are updated. Zerodha stocks are read with your own Kite app and a quick daily sign-in on Zerodha. Each person gives their own consent and can withdraw it any time. The recording uses clearly labelled stand-in pages for Google, Zerodha's developer console and Zerodha's login.
-
-[![Net Worth That Updates Itself](docs/media/holdings-sync.webp)](docs/media/holdings-sync.mp4)
-
-### Salary Progress
-
-Tracks how your salary grew over time with job switches, pay raises, and bonuses. Calculates an internal rate of return to help you visualize the increase in income over the years and compare it with inflation.
-
-[![Salary Progress](docs/media/salary-progress.webp)](docs/media/salary-progress.mp4)
-
-### Income Growth
-
-Helps you visualize your total income from multiple sources every year (investment exits, consulting, freelancing, business, salary) and tax outflow.
-
-[![Income Growth](docs/media/income-growth.webp)](docs/media/income-growth.mp4)
-
-### Privacy Mode & Themes
-
-One-click privacy mode to scramble numbers if you have a Peeping Tom staring at your screen. Light mode for your morning sunshines, dark mode for night owls!
-
-[![Privacy Mode & Themes](docs/media/privacy-and-themes.webp)](docs/media/privacy-and-themes.mp4)
-
-### Profile
-
-Lastly, customize your profile.
-
-[![Profile](docs/media/profile.webp)](docs/media/profile.mp4)
+- **Privacy Mode & Themes:** One-click privacy mode to scramble numbers if you have a Peeping Tom staring at your screen. Light mode for your morning sunshines, dark mode for night owls!
+- **Profile:** Customize your profile.
 
 ## Quick Start
 

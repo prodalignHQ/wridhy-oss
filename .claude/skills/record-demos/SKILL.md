@@ -1,12 +1,23 @@
 ---
 name: record-demos
-description: Update the demo videos in docs/media/ to match the changes since they were last recorded. Finds what changed in the current version's changelog, works out which clips to re-record or add, records and checks them. Use when the user runs /record-demos or asks to re-record, refresh or add demo videos.
+description: Keep the videos and feature stills current. Re-records the three headline clips in docs/media/, and records new-feature videos and the walkthrough into a gitignored folder for the user to upload to YouTube, then adds the links they send back to the manual. Use when the user runs /record-demos, asks to re-record, refresh or add demo videos, or shares a YouTube link for one.
 argument-hint: "[clip-name... | all]"
 ---
 
 # record-demos
 
-Bring the demo videos up to date with the app.
+Bring the demo videos and stills up to date with the app.
+
+| What | Where it goes | Shown on |
+| --- | --- | --- |
+| Three headline clips: `dashboard`, `gmail-sync`, `order-details` | `docs/media/`, committed | README, landing page |
+| A still per other feature | `apps/landing/public/stills/`, committed | Landing page |
+| New-feature videos | `devdocs/guides/01-video/uploads/`, gitignored, then YouTube | Manual |
+| Full walkthrough | `uploads/`, then YouTube | README, landing page, manual index |
+
+Never commit a video other than the three headline clips, and never add a fourth without dropping one.
+
+**The user sent a YouTube link:** skip to step 4.
 
 **Read `devdocs/guides/01-video/README.md` first.** It is the authority on how to
 record: setup, servers, date fixes, checks and rules. This skill only decides
@@ -59,21 +70,20 @@ diff counts too. Compare it with what each clip in
 | Retire | The feature a clip shows was removed |
 | Nothing | No visible difference |
 
-A change to shared layout or components (sidebar, header, theme, `components/ui`)
-can affect many clips. If it is visible in most of them, re-record `all`.
+For a feature that is not a headline, a visible change means a new **still**, not a new video.
+A published video is re-recorded only if the user asks.
 
-The full walkthrough, `docs/media/walkthrough.mp4`, is separate from the clips.
-If a change shows in it (a theme or colour change always does), tell the user and
-re-record it with `devdocs/guides/01-video/walkthrough/run.sh all`, as
-`devdocs/guides/01-video/walkthrough/README.md` describes.
+A change to shared layout or components (sidebar, header, theme, `components/ui`) affects the
+headline clips and most stills.
 
-Show the user the list, with one line of reason per clip, before recording.
-Carry on without waiting, except to **retire** a clip: ask first, since that
-deletes its files (from `docs/media/` and `apps/landing/public/media/`), its
-README section, and its entry in `apps/landing/lib/features.ts` (the category list,
-and `showcase` if it was one of the three front-page clips).
+The walkthrough is for big releases. If it now shows something wrong or badly dated, say so and
+ask before running `devdocs/guides/01-video/walkthrough/run.sh all`.
 
-If no clip is affected, go to step 4.
+Show the user the list, with one line of reason per item, before recording. Carry on without
+waiting, except to **retire** a feature: ask first, since that deletes its files, its README line
+and its entry in `apps/landing/lib/features.ts`.
+
+If nothing is affected, go to step 5.
 
 ## 3. Record
 
@@ -82,22 +92,37 @@ Follow the guide's steps in order. In particular:
 - **Stop and ask** if the database holds anything but demo data. Seeding deletes data.
 - Check the hardcoded dates before recording.
 - If port 3000 or 3001 is already taken, ask. Do not kill processes you did not start.
-- New clip: add it to `clips.mjs`, then add it to the root `README.md`, as the
-  guide describes, and add the matching entry to
-  `apps/landing/lib/features.ts`: put it in the fitting category, and set
-  `since` to the current version if it is new in this release. Seed data it
-  needs goes in the demo seed; tell the user.
+- New feature: add its clip to `clips.mjs` and record it (it lands in `uploads/`). Make its still
+  with `scripts/still.sh`, add it under "More" in the root `README.md`, and to
+  `apps/landing/lib/features.ts` with `still`, `howTo` if a manual chapter covers it, and `since`
+  set to the current version. Seed data it needs goes in the demo seed; tell the user.
+- Two stills are not video frames: `privacy-and-themes` (light and dark) and `holdings-sync`.
+  Remake them with `devdocs/guides/02-doc/scripts/run.sh landing-stills`, never with `still.sh`.
 - Broken selector: fix it in `clips.mjs`. Fix captions that no longer match.
-- Make a contact sheet for **every** recorded clip and look at it. A clip that
-  ran without errors is not proof it shows the right thing.
-- Sync `.webp` files to the landing site: copy updated `.webp`s from
-  `docs/media/` to `apps/landing/public/media/` (and remove any retired `.webp`
-  files from `apps/landing/public/media/` and
-  `apps/landing/lib/features.ts`). If `apps/landing` changed,
-  verify with `pnpm --filter @wridhy/landing build`.
+- A re-recorded headline clip: copy its `.mp4` (and `.webp`) from `docs/media/` to
+  `apps/landing/public/media/`, which is what the landing page plays.
+- Make a contact sheet for **every** recorded video and look at it, and open every new still.
+- If `apps/landing` changed, verify with `pnpm --filter @wridhy/landing build`.
+- For each video in `uploads/`, give the user its path, a suggested YouTube title and a two-line
+  description, and ask them to upload it and send the link. Never upload it yourself.
 - Finish as the guide says: reset the data and stop the servers you started.
 
-## 4. Save state
+## 4. Post the YouTube links
+
+For a feature video, add a line on its own to the manual chapter that covers it, under the step it
+shows (follow "Videos" in `devdocs/guides/02-doc/README.md`; use `update-manual` if no chapter
+covers the feature yet):
+
+```markdown
+[Watch: split a payment (video)](https://youtu.be/...)
+```
+
+For a new walkthrough, replace the old link everywhere: `WALKTHROUGH_URL` in
+`apps/landing/lib/utils.ts` (the player on the landing page and manual index), the root `README.md`, and `walkthrough/README.md`. Update the
+duration if it changed, and its thumbnail: `docs/media/walkthrough.jpg` (a frame of the title
+card) and `scripts/still.sh <video> 2.5 walkthrough`.
+
+## 5. Save state
 
 Only when every affected clip is recorded and checked:
 
@@ -107,7 +132,7 @@ Only when every affected clip is recorded and checked:
 If any clip failed, or the user named specific clips, leave the state unchanged
 so the next run picks up the rest. (A successful `all` run does update it.)
 
-## 5. Report
+## 6. Report
 
-List the clips re-recorded, added or skipped and why, any app bugs seen while
+List the clips and stills remade, added or skipped and why, videos waiting to be uploaded, any app bugs seen while
 recording, and the state saved. Do not commit unless asked.

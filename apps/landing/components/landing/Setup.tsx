@@ -1,4 +1,5 @@
-import { ArrowUpRight, Github } from "lucide-react"
+import Link from "next/link"
+import { ArrowRight, ArrowUpRight, Github } from "lucide-react"
 import { Reveal } from "@/components/landing/motion"
 import { GITHUB_URL } from "@/lib/utils"
 
@@ -7,7 +8,7 @@ const guides = [
     title: "I don't write code",
     description:
       "Download the single-file binary and get running in seconds on Mac, Linux or Windows with zero coding or setup.",
-    href: `${GITHUB_URL}/blob/main/docs/installation-non-dev.md`,
+    href: "/docs/install",
   },
   {
     title: "I do write code",
@@ -42,23 +43,28 @@ export default function Setup() {
 
         <Reveal className="mt-12">
           <div className="grid gap-4 sm:grid-cols-2">
-            {guides.map((guide) => (
-              <a
-                key={guide.title}
-                href={guide.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="card flex flex-col p-7 transition-colors duration-300 hover:border-[var(--ink)]"
-              >
-                <span className="flex items-start justify-between gap-3">
-                  <span className="font-serif text-2xl">{guide.title}</span>
-                  <ArrowUpRight size={18} strokeWidth={1.5} className="mt-1 shrink-0" />
-                </span>
-                <span className="mt-4 text-sm leading-relaxed text-[var(--soft)]">
-                  {guide.description}
-                </span>
-              </a>
-            ))}
+            {guides.map((guide) => {
+              // The manual is on this site; the developer guide is on GitHub
+              const internal = guide.href.startsWith("/")
+              const Arrow = internal ? ArrowRight : ArrowUpRight
+              return (
+                <Link
+                  key={guide.title}
+                  href={guide.href}
+                  target={internal ? undefined : "_blank"}
+                  rel={internal ? undefined : "noopener noreferrer"}
+                  className="card flex flex-col p-7 transition-colors duration-300 hover:border-[var(--ink)]"
+                >
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="font-serif text-2xl">{guide.title}</span>
+                    <Arrow size={18} strokeWidth={1.5} className="mt-1 shrink-0" />
+                  </span>
+                  <span className="mt-4 text-sm leading-relaxed text-[var(--soft)]">
+                    {guide.description}
+                  </span>
+                </Link>
+              )
+            })}
           </div>
         </Reveal>
 

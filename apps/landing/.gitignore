@@ -3,3 +3,6 @@ node_modules
 out
 .env*.local
 .DS_Store
+
+# Copied from docs/manual/images by scripts/sync-manual.mjs
+/public/manual/

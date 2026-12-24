@@ -75,11 +75,10 @@ All your financial accounts, categorized transactions, statements, and rules are
 
 ## 4. Backups & Portability
 
-Backing up your entire financial history takes 5 seconds:
-
 1. Close Wridhy (press `Ctrl + C` in the terminal window).
-2. Copy the file `~/.wridhy/wridhy.db` to an external hard drive, iCloud, Google Drive, or Dropbox.
-3. To restore or move your data to a new computer, simply copy `wridhy.db` into the `~/.wridhy/` folder on the new computer.
+2. Copy the **whole** `~/.wridhy` folder to an external drive or your cloud storage. Do not copy only `wridhy.db`: recent data is kept in the files beside it.
+
+See [Back up, update and fix problems](manual/backup-and-update.md) to restore or move your data.
 
 ---
 

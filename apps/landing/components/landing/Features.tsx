@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { LazyVideo, Reveal } from "@/components/landing/motion"
@@ -89,6 +90,14 @@ export default function Features() {
                     <div className="space-y-5 pb-6">
                       <p className="leading-relaxed text-[var(--soft)]">
                         {feature.description}
+                        {feature.howTo && (
+                          <Link
+                            href={`/docs/${feature.howTo}`}
+                            className="mt-3 block text-sm font-bold text-[var(--ink)] underline underline-offset-4"
+                          >
+                            How to
+                          </Link>
+                        )}
                         {feature.links?.map((link) => (
                           <a
                             key={link.label}
@@ -102,7 +111,19 @@ export default function Features() {
                         ))}
                       </p>
                       <div className="card overflow-hidden !rounded-xl">
-                        {open && <LazyVideo src={feature.video} label={feature.title} />}
+                        {open && feature.video && (
+                          <LazyVideo src={feature.video} label={feature.title} />
+                        )}
+                        {open && feature.still && (
+                          // eslint-disable-next-line @next/next/no-img-element -- static export
+                          <img
+                            src={feature.still}
+                            alt={`${feature.title} in Wridhy`}
+                            width={1280}
+                            height={720}
+                            className="block aspect-video w-full"
+                          />
+                        )}
                       </div>
                     </div>
                   </div>
