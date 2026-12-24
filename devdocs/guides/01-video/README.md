@@ -7,6 +7,9 @@ Instructions for Claude. One clip per feature, recorded from the real app on see
 - State: `devdocs/guides/01-video/state.txt` records which commit the videos reflect (`/record-demos` keeps it)
 - Needs: Docker, pnpm, Node, Python 3, ffmpeg with `libwebp_anim`
 
+The single full walkthrough (`docs/media/walkthrough.mp4`) has its own recorder:
+see [walkthrough/README.md](walkthrough/README.md). `/record-demos` does not update it.
+
 ## Steps
 
 1. **Check the database.** `DATABASE_URL` in `apps/api/.env` must be the demo database.

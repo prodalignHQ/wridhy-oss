@@ -1,0 +1,11 @@
+{
+  "card": ["#1e2e62", "#070c22"],
+  "stage": ["#263770", "#0a112c"],
+  "text": "#ffffff",
+  "accent": "#b7c6ee",
+  "kicker": "#8ea2e6",
+  "muted": "#7d8bb5",
+  "ink": "#0b1533",
+  "ripple": "#5c72eb",
+  "track": "#222e5a"
+}

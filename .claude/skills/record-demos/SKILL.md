@@ -62,6 +62,11 @@ diff counts too. Compare it with what each clip in
 A change to shared layout or components (sidebar, header, theme, `components/ui`)
 can affect many clips. If it is visible in most of them, re-record `all`.
 
+The full walkthrough, `docs/media/walkthrough.mp4`, is separate from the clips.
+If a change shows in it (a theme or colour change always does), tell the user and
+re-record it with `devdocs/guides/01-video/walkthrough/run.sh all`, as
+`devdocs/guides/01-video/walkthrough/README.md` describes.
+
 Show the user the list, with one line of reason per clip, before recording.
 Carry on without waiting, except to **retire** a clip: ask first, since that
 deletes its files (from `docs/media/` and `apps/landing/public/media/`), its
