@@ -109,7 +109,7 @@ export function StockModal({ open, onClose, onSave, asset, owners, defaultOwnerI
           <div className="space-y-2">
             <Label htmlFor="name">Stock Ticker / Name</Label>
             <Input id="name" placeholder="e.g. RELIANCE" {...register('name')} />
-            {errors.name && <p className="text-xs text-rose-400">{errors.name.message}</p>}
+            {errors.name && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.name.message}</p>}
           </div>
 
           <div className="space-y-2">
@@ -131,19 +131,19 @@ export function StockModal({ open, onClose, onSave, asset, owners, defaultOwnerI
             <div className="space-y-2">
               <Label htmlFor="quantity">Quantity</Label>
               <Input id="quantity" type="number" step="any" placeholder="0" {...register('quantity', { valueAsNumber: true })} />
-              {errors.quantity && <p className="text-xs text-rose-400">{errors.quantity.message}</p>}
+              {errors.quantity && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.quantity.message}</p>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="averageBuyPrice">Avg Buy Price</Label>
               <Input id="averageBuyPrice" type="number" step="0.01" placeholder="₹0.00" {...register('averageBuyPrice', { valueAsNumber: true })} />
-              {errors.averageBuyPrice && <p className="text-xs text-rose-400">{errors.averageBuyPrice.message}</p>}
+              {errors.averageBuyPrice && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.averageBuyPrice.message}</p>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="ltp">LTP</Label>
               <Input id="ltp" type="number" step="0.01" placeholder="₹0.00" {...register('ltp', { valueAsNumber: true })} />
-              {errors.ltp && <p className="text-xs text-rose-400">{errors.ltp.message}</p>}
+              {errors.ltp && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.ltp.message}</p>}
             </div>
           </div>
 
@@ -175,7 +175,7 @@ export function StockModal({ open, onClose, onSave, asset, owners, defaultOwnerI
               </div>
               <div className="flex flex-col text-right">
                 <span className="text-muted-foreground text-xs">Auto-Computed Present Value</span>
-                <span className="font-mono text-emerald-400">
+                <span className="font-mono text-emerald-700 dark:text-emerald-400">
                   ₹{((qty || 0) * (ltpVal || 0)).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                 </span>
               </div>

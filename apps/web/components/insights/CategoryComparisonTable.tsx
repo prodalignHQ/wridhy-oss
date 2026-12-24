@@ -1,5 +1,6 @@
 'use client'
 
+import { ownerColor } from '@/lib/owner-color'
 import { CategoryComparison } from '@wridhy/types'
 import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -11,15 +12,6 @@ interface CategoryComparisonTableProps {
 const formatINR = (value: string | number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(parseFloat(String(value)))
 
-const COLOR_MAP: Record<string, string> = {
-  indigo: 'bg-primary',
-  emerald: 'bg-emerald-500',
-  rose: 'bg-rose-500',
-  amber: 'bg-amber-500',
-  sky: 'bg-sky-500',
-  violet: 'bg-violet-500',
-}
-
 export function CategoryComparisonTable({ data }: CategoryComparisonTableProps) {
   if (!data || data.length === 0) {
     return (
@@ -30,7 +22,7 @@ export function CategoryComparisonTable({ data }: CategoryComparisonTableProps) 
   }
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full overflow-x-auto" role="region" aria-label="Category comparison" tabIndex={0}>
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="border-b border-border">
@@ -50,7 +42,7 @@ export function CategoryComparisonTable({ data }: CategoryComparisonTableProps) 
               <tr key={item.id} className="hover:bg-muted/50 transition-colors group">
                 <td className="py-4 px-4 whitespace-nowrap">
                   <div className="flex items-center gap-3">
-                    <div className={cn("w-2 h-2 rounded-full", COLOR_MAP[item.color || ''] || 'bg-card')} />
+                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: ownerColor(item.color) }} />
                     <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
                       {item.name}
                     </span>
@@ -65,9 +57,9 @@ export function CategoryComparisonTable({ data }: CategoryComparisonTableProps) 
                 <td className="py-4 px-4 text-right whitespace-nowrap">
                   <div className={cn(
                     "inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full",
-                    isIncrease ? "text-rose-400 bg-rose-500/10" : 
+                    isIncrease ? "text-rose-700 dark:text-rose-400 bg-rose-500/10" : 
                     isNoChange ? "text-muted-foreground bg-muted" : 
-                    "text-emerald-400 bg-emerald-500/10"
+                    "text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"
                   )}>
                     {isIncrease ? <ArrowUpRight size={12} /> : 
                      isNoChange ? <Minus size={12} /> : 

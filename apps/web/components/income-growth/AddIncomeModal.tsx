@@ -547,7 +547,7 @@ export function AddIncomeModal({
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button
+                    <Button aria-label="Previous year"
                       type="button"
                       variant="outline"
                       size="icon"
@@ -557,7 +557,7 @@ export function AddIncomeModal({
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
                     </Button>
-                    <Button
+                    <Button aria-label="Next year"
                       type="button"
                       variant="outline"
                       size="icon"

@@ -286,7 +286,7 @@ export function ProfileDetailsTab({
           </div>
           <p className="text-xs text-muted-foreground truncate mt-0.5">{email}</p>
           {profile?.createdAt && (
-            <p className="text-2xs text-muted-foreground/80 mt-1">
+            <p className="text-2xs text-muted-foreground mt-1">
               Member since {new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
             </p>
           )}
@@ -355,7 +355,7 @@ export function ProfileDetailsTab({
         </div>
 
         {error && (
-          <p className="text-xs text-rose-500">{error}</p>
+          <p className="text-xs text-rose-700 dark:text-rose-400">{error}</p>
         )}
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">

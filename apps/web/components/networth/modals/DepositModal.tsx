@@ -130,7 +130,7 @@ export function DepositModal({ open, onClose, onSave, asset, owners, defaultOwne
             <div className="space-y-2">
               <Label htmlFor="name">Name / Bank</Label>
               <Input id="name" placeholder="e.g. HDFC 1Yr FD" {...register('name')} />
-              {errors.name && <p className="text-xs text-rose-400">{errors.name.message}</p>}
+              {errors.name && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.name.message}</p>}
             </div>
           </div>
 
@@ -165,13 +165,13 @@ export function DepositModal({ open, onClose, onSave, asset, owners, defaultOwne
             <div className="space-y-2">
               <Label htmlFor="investedAmount">Invested Amount (₹)</Label>
               <Input id="investedAmount" type="number" step="0.01" placeholder="0.00" {...register('investedAmount', { valueAsNumber: true })} />
-              {errors.investedAmount && <p className="text-xs text-rose-400">{errors.investedAmount.message}</p>}
+              {errors.investedAmount && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.investedAmount.message}</p>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="presentAmount">Present Value (₹)</Label>
               <Input id="presentAmount" type="number" step="0.01" placeholder="0.00" {...register('presentAmount', { valueAsNumber: true })} />
-              {errors.presentAmount && <p className="text-xs text-rose-400">{errors.presentAmount.message}</p>}
+              {errors.presentAmount && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.presentAmount.message}</p>}
             </div>
           </div>
 

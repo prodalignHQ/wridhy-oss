@@ -20,14 +20,14 @@ export interface PickerCategory {
 }
 
 const CATEGORY_COLORS = [
-  '#6366f1',
-  '#ec4899',
-  '#f59e0b',
-  '#10b981',
-  '#06b6d4',
-  '#8b5cf6',
-  '#ef4444',
-  '#84cc16',
+  '#2E7D55',
+  '#4A6DB0',
+  '#B4503A',
+  '#00919C',
+  '#B9801F',
+  '#94589A',
+  '#7A8450',
+  '#6E786C',
 ]
 
 const CATEGORY_TYPES: Array<{ value: 'expense' | 'investment' | 'income' | 'transfer'; label: string }> = [
@@ -81,7 +81,7 @@ export function CategoryPicker({
   const [isCreating, setIsCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [newType, setNewType] = useState<'expense' | 'investment' | 'income' | 'transfer'>('expense')
-  const [newColor, setNewColor] = useState('#6366f1')
+  const [newColor, setNewColor] = useState('#2E7D55')
   const [creating, setCreating] = useState(false)
 
   const categories = providedCategories ?? fetchedCategories
@@ -117,7 +117,7 @@ export function CategoryPicker({
   const openCreateForm = (initialName = '') => {
     setNewName(initialName)
     setNewType(typeTab !== 'all' ? typeTab : 'expense')
-    setNewColor(CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length] ?? '#6366f1')
+    setNewColor(CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length] ?? '#2E7D55')
     setIsCreating(true)
   }
 
@@ -183,7 +183,7 @@ export function CategoryPicker({
           trigger
         ) : category ? (
           <div className="flex items-center gap-1.5">
-            <CategoryBadge name={category.name} color={category.color ?? '#6366f1'} />
+            <CategoryBadge name={category.name} color={category.color ?? '#2E7D55'} />
             {category.type && category.type !== 'expense' && (
               <span
                 className={cn(
@@ -210,7 +210,7 @@ export function CategoryPicker({
         {isCreating ? (
           <form onSubmit={(e) => void handleCreateCategory(e)} className="space-y-2.5">
             <div className="flex items-center gap-1.5">
-              <button
+              <button aria-label="Back to categories"
                 type="button"
                 onClick={() => setIsCreating(false)}
                 className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
@@ -323,7 +323,7 @@ export function CategoryPicker({
                 onClick={() => setTypeTab('investment')}
                 className={cn(
                   'flex-1 py-1 px-1 rounded transition-colors text-center font-medium cursor-pointer',
-                  typeTab === 'investment' ? 'bg-background text-emerald-600 dark:text-emerald-300 shadow-xs' : 'text-muted-foreground hover:text-emerald-500'
+                  typeTab === 'investment' ? 'bg-background text-emerald-600 dark:text-emerald-300 shadow-xs' : 'text-muted-foreground hover:text-emerald-700 dark:hover:text-emerald-400'
                 )}
               >
                 Investments
@@ -333,7 +333,7 @@ export function CategoryPicker({
                 onClick={() => setTypeTab('income')}
                 className={cn(
                   'flex-1 py-1 px-1 rounded transition-colors text-center font-medium cursor-pointer',
-                  typeTab === 'income' ? 'bg-background text-sky-600 dark:text-sky-300 shadow-xs' : 'text-muted-foreground hover:text-sky-500'
+                  typeTab === 'income' ? 'bg-background text-sky-600 dark:text-sky-300 shadow-xs' : 'text-muted-foreground hover:text-sky-700 dark:hover:text-sky-400'
                 )}
               >
                 Income
@@ -422,7 +422,7 @@ export function CategoryPicker({
                 )
               })}
               {filtered.length === 0 && !trimmedSearch && (
-                <p className="text-xs text-muted-foreground/70 px-2 py-2">No categories found</p>
+                <p className="text-xs text-muted-foreground px-2 py-2">No categories found</p>
               )}
             </div>
 

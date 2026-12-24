@@ -55,18 +55,19 @@ export function YearOverviewChart({ data }: YearOverviewChartProps) {
             align="right"
             iconType="circle"
             wrapperStyle={{ paddingBottom: '20px', fontSize: '12px' }}
+            formatter={(name) => <span className="text-muted-foreground">{name}</span>}
           />
           <Bar
             name="Income"
             dataKey="income"
-            fill="var(--chart-2)"
+            fill="var(--viz-1)"
             radius={[4, 4, 0, 0]}
             barSize={20}
           />
           <Bar
             name="Spend"
             dataKey="spend"
-            fill="var(--chart-1)"
+            fill="var(--viz-5)"
             radius={[4, 4, 0, 0]}
             barSize={20}
           />

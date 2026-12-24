@@ -69,9 +69,9 @@ export function SpendOverviewCard({ summary, month }: { summary: DashboardSummar
           </Link>
         </div>
 
-        <div className="h-48 w-full [--spend:#2a78d6] [--income:#008300] dark:[--spend:#3987e5]" aria-hidden="true">
+        <div className="h-48 w-full" aria-hidden="true">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={trend} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barGap={2}>
+            <BarChart accessibilityLayer={false} data={trend} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barGap={2}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis
                 dataKey="month"
@@ -108,8 +108,8 @@ export function SpendOverviewCard({ summary, month }: { summary: DashboardSummar
                 wrapperStyle={{ fontSize: '11px', paddingBottom: '8px' }}
                 formatter={(name) => <span className="text-muted-foreground">{name}</span>}
               />
-              <Bar name="Spend" dataKey="spend" fill="var(--spend)" radius={[4, 4, 0, 0]} maxBarSize={18} />
-              <Bar name="Income" dataKey="income" fill="var(--income)" radius={[4, 4, 0, 0]} maxBarSize={18} />
+              <Bar name="Spend" dataKey="spend" fill="var(--viz-5)" radius={[4, 4, 0, 0]} maxBarSize={18} />
+              <Bar name="Income" dataKey="income" fill="var(--viz-1)" radius={[4, 4, 0, 0]} maxBarSize={18} />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -67,7 +67,7 @@ function getInitials(name: string): string {
 }
 
 const colorMap: Record<string, string> = {
-  indigo: 'bg-primary/20 text-primary border-primary/30',
+  indigo: 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 border-indigo-500/30',
   emerald: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
   rose: 'bg-rose-500/20 text-rose-700 dark:text-rose-400 border-rose-500/30',
   amber: 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30',
@@ -341,10 +341,10 @@ export function HouseholdTab() {
             className="relative group bg-card border-border rounded-xl p-4 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-primary/30"
           >
             {!owner.isDefault && !owner.isMember && (
-              <Button
+              <Button aria-label={`Remove ${owner.name}`}
                 variant="ghost"
                 size="icon"
-                className="absolute top-2 right-2 h-7 w-7 text-muted-foreground hover:text-rose-400 hover:bg-rose-950/20 opacity-0 group-hover:opacity-100 transition-all rounded-full shrink-0"
+                className="absolute top-2 right-2 h-7 w-7 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-950/20 opacity-0 group-hover:opacity-100 transition-all rounded-full shrink-0"
                 onClick={(e) => {
                   e.preventDefault()
                   setOwnerToDelete(owner)
@@ -372,7 +372,7 @@ export function HouseholdTab() {
                 </Button>
                 <TooltipProvider>
                   <Tooltip>
-                    <TooltipTrigger className="h-7 w-7 flex items-center justify-center text-muted-foreground/40 cursor-default">
+                    <TooltipTrigger aria-label="This is you" className="h-7 w-7 flex items-center justify-center text-muted-foreground cursor-default">
                       <Lock size={13} />
                     </TooltipTrigger>
                     <TooltipContent side="top">This is you</TooltipContent>
@@ -401,7 +401,7 @@ export function HouseholdTab() {
                   <h3 className="font-semibold text-foreground text-sm tracking-tight truncate group-hover/name:text-primary transition-colors">
                     {owner.name}
                   </h3>
-                  <Pencil className="h-3 w-3 text-muted-foreground/70 group-hover/name:text-primary transition-colors shrink-0" />
+                  <Pencil className="h-3 w-3 text-muted-foreground group-hover/name:text-primary transition-colors shrink-0" />
                 </button>
               ) : (
                 <h3 className="font-semibold text-foreground text-sm tracking-tight truncate">{owner.name}</h3>
@@ -467,7 +467,7 @@ export function HouseholdTab() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setOwnerToUnlink(owner)}
-                    className="h-7 text-2xs text-muted-foreground hover:text-rose-500"
+                    className="h-7 text-2xs text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400"
                   >
                     Leave household
                   </Button>
@@ -478,7 +478,7 @@ export function HouseholdTab() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setOwnerToUnlink(owner)}
-                    className="h-7 text-2xs text-muted-foreground hover:text-rose-500"
+                    className="h-7 text-2xs text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400"
                   >
                     Remove access
                   </Button>
@@ -514,7 +514,7 @@ export function HouseholdTab() {
             <div className="space-y-2">
               <Label htmlFor="household-add-name">Name</Label>
               <Input id="household-add-name" placeholder="e.g. Priya" className="bg-background border-border" {...register('name')} />
-              {errors.name && <p className="text-rose-400 text-xs">{errors.name.message}</p>}
+              {errors.name && <p className="text-rose-700 dark:text-rose-400 text-xs">{errors.name.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="household-add-notes">Notes</Label>
@@ -524,7 +524,7 @@ export function HouseholdTab() {
                 className="bg-background border-border"
                 {...register('notes')}
               />
-              {errors.notes && <p className="text-rose-400 text-xs">{errors.notes.message}</p>}
+              {errors.notes && <p className="text-rose-700 dark:text-rose-400 text-xs">{errors.notes.message}</p>}
             </div>
             <DialogFooter className="pt-2">
               <Button type="button" variant="ghost" onClick={() => setIsAddOpen(false)}>Cancel</Button>
@@ -546,7 +546,7 @@ export function HouseholdTab() {
           <div className="flex items-center gap-2 pt-2">
             <Input readOnly value={inviteDialog?.inviteUrl ?? ''} className="bg-background border-border text-xs font-mono" />
             <Button type="button" variant="outline" size="icon" onClick={handleCopyInvite}>
-              {copiedInvite ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+              {copiedInvite ? <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> : <Copy className="h-4 w-4" />}
             </Button>
           </div>
           <DialogFooter className="pt-2">
@@ -586,7 +586,7 @@ export function HouseholdTab() {
                 className="bg-background border-border"
                 autoFocus
               />
-              {editError && <p className="text-rose-400 text-xs">{editError}</p>}
+              {editError && <p className="text-rose-700 dark:text-rose-400 text-xs">{editError}</p>}
             </div>
             <DialogFooter className="pt-2">
               <Button
@@ -621,7 +621,7 @@ export function HouseholdTab() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-muted text-foreground hover:bg-secondary hover:text-white border-border">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="bg-muted text-foreground hover:bg-secondary border-border">Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={onUnlinkConfirm} className="bg-rose-500 hover:bg-rose-600 text-white">
               {ownerToUnlink?.isCurrentUser ? 'Leave Household' : 'Remove Access'}
             </AlertDialogAction>
@@ -639,7 +639,7 @@ export function HouseholdTab() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-muted text-foreground hover:bg-secondary hover:text-white border-border">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="bg-muted text-foreground hover:bg-secondary border-border">Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={onDeleteConfirm} className="bg-rose-500 hover:bg-rose-600 text-white">
               Confirm Remove
             </AlertDialogAction>

@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { ASSET_TAG_COLORS, ASSET_TAG_LABELS, resolveAssetTag } from '@wridhy/utils'
 
 const colorMap: Record<string, string> = {
-  indigo: 'bg-primary/10 text-primary border-primary/20',
+  indigo: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
   emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
   amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
@@ -125,7 +125,7 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
           >
             <div className="flex items-center gap-2">
               <Badge variant="outline" className={`text-2xs leading-none px-1.5 py-0.5 border-border ${
-                asset.type === 'fixed_deposit' ? 'text-blue-400' :
+                asset.type === 'fixed_deposit' ? 'text-blue-700 dark:text-blue-400' :
                 asset.type === 'recurring_deposit' ? 'text-amber-700 dark:text-amber-400' : 'text-purple-700 dark:text-purple-400'
               }`}>
                 {TYPE_LABELS[asset.type] || asset.type}
@@ -152,7 +152,7 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
               {asset.metadata.accountNumber ? (
                 <span className="text-xs font-mono text-muted-foreground">{asset.metadata.accountNumber}</span>
               ) : (
-                <span className="text-xs text-muted-foreground/70 italic">No A/c</span>
+                <span className="text-xs text-muted-foreground italic">No A/c</span>
               )}
               {asset.metadata.interestRate ? (
                 <span className="text-2xs text-muted-foreground">{asset.metadata.interestRate}% Interest</span>
@@ -201,11 +201,11 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
               />
             ) : (
               <div className="text-right flex flex-col">
-                <span className="font-mono text-sm text-emerald-400">
+                <span className="font-mono text-sm text-emerald-700 dark:text-emerald-400">
                   {formatINR(present)}
                 </span>
                 {earned > 0 && (
-                  <span className="font-mono text-2xs text-emerald-500/70">
+                  <span className="font-mono text-2xs text-emerald-700 dark:text-emerald-400">
                     +{formatINR(earned)}
                   </span>
                 )}
@@ -226,20 +226,20 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
                   ) : null}
                 </>
               ) : (
-                <span className="text-sm text-muted-foreground/70">—</span>
+                <span className="text-sm text-muted-foreground">—</span>
               )}
             </div>
 
             <span className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity justify-end">
-              <button
+              <button aria-label={`Edit ${asset.name}`}
                 onClick={() => setEditAsset(asset)}
                 className="p-1 text-muted-foreground hover:text-foreground/90 rounded"
               >
                 <Pencil size={13} />
               </button>
-              <button
+              <button aria-label={`Delete ${asset.name}`}
                 onClick={() => setDeleteId(asset.id)}
-                className="p-1 text-muted-foreground hover:text-rose-400 rounded"
+                className="p-1 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 rounded"
               >
                 <Trash2 size={13} />
               </button>
@@ -258,11 +258,11 @@ export function DepositsTable({ assets, onAdd, onDelete, owners, defaultOwnerId,
             {formatINR(subtotalInvested)}
           </span>
           <div className="text-right flex flex-col">
-            <span className="font-mono text-sm font-semibold text-emerald-400">
+            <span className="font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400">
               {formatINR(subtotalPresent)}
             </span>
             {totalEarned >= 0 && (
-               <span className="font-mono text-2xs font-semibold text-emerald-500/70">
+               <span className="font-mono text-2xs font-semibold text-emerald-700 dark:text-emerald-400">
                  +{formatINR(totalEarned)} earned
                </span>
             )}

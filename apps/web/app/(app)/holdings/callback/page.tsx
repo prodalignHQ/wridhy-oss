@@ -49,7 +49,7 @@ export default function HoldingsCallbackPage() {
   if (lost) {
     return (
       <div className="mx-auto max-w-md py-24 text-center space-y-4">
-        <AlertCircle className="mx-auto h-8 w-8 text-amber-500" />
+        <AlertCircle className="mx-auto h-8 w-8 text-amber-700 dark:text-amber-400" />
         <p className="text-sm font-medium">This sign-in can’t be continued</p>
         <p className="text-xs text-muted-foreground">It was already used, or it took too long. Start the sign-in again from Settings → Connectors → Investments.</p>
         <Button onClick={() => leave('/networth')}>Back to Net Worth</Button>

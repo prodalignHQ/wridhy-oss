@@ -97,7 +97,7 @@ export function SavingsModal({ open, onClose, onSave, asset, owners, defaultOwne
           <div className="space-y-2">
             <Label htmlFor="name">Bank Name</Label>
             <Input id="name" placeholder="e.g. HDFC Bank" {...register('name')} />
-            {errors.name && <p className="text-xs text-rose-400">{errors.name.message}</p>}
+            {errors.name && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.name.message}</p>}
           </div>
 
           <div className="space-y-2">
@@ -123,7 +123,7 @@ export function SavingsModal({ open, onClose, onSave, asset, owners, defaultOwne
           <div className="space-y-2">
             <Label htmlFor="currentBalance">Current Balance (₹)</Label>
             <Input id="currentBalance" type="number" step="0.01" placeholder="0.00" {...register('currentBalance', { valueAsNumber: true })} />
-            {errors.currentBalance && <p className="text-xs text-rose-400">{errors.currentBalance.message}</p>}
+            {errors.currentBalance && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.currentBalance.message}</p>}
           </div>
 
           {owners && owners.length > 0 && (

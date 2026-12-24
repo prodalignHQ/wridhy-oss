@@ -197,7 +197,7 @@ export default function SyncPage({ params }: { params: Promise<{ providerId: str
       {phase === 'done' && result && (
         <Card className="p-4 space-y-2 text-sm">
           <div className="flex items-center gap-2 font-medium text-foreground">
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Done
+            <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> Done
           </div>
           <p className="text-muted-foreground">
             Read {result.ordersFound} {name} order{result.ordersFound === 1 ? '' : 's'}: {result.enriched} attached to a transaction

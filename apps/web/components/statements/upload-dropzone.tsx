@@ -54,7 +54,7 @@ export function UploadDropzone({ onFileSelect, selectedFile, onClear, accept, de
             {(selectedFile.size / 1024).toFixed(1)} KB
           </p>
         </div>
-        <button
+        <button aria-label="Remove file"
           onClick={onClear}
           className="w-8 h-8 rounded-full hover:bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground/90 transition-colors"
         >
@@ -94,7 +94,7 @@ export function UploadDropzone({ onFileSelect, selectedFile, onClear, accept, de
       <p className="text-sm text-muted-foreground">
         {description ?? 'Supports CSV, PDF and Excel statement files'}
       </p>
-      <p className="text-xs text-muted-foreground/70 mt-3">or click to browse</p>
+      <p className="text-xs text-muted-foreground mt-3">or click to browse</p>
 
       <input
         ref={inputRef}

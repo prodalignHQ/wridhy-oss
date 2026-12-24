@@ -106,7 +106,7 @@ function RuleRow({
       </div>
 
       {/* Arrow */}
-      <ArrowRight className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />
+      <ArrowRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
 
       {/* Category */}
       <div className="w-36 flex items-center gap-2">
@@ -126,16 +126,16 @@ function RuleRow({
       {/* Actions */}
       <div className="flex items-center gap-2">
         {isSystem && (
-          <span className="text-2xs px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground/80 uppercase tracking-wider">
+          <span className="text-2xs px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground uppercase tracking-wider">
             Default
           </span>
         )}
-        <Switch
+        <Switch aria-label="Rule is active"
           checked={rule.isActive}
           onCheckedChange={(checked) => onToggle(rule, checked)}
           className="data-[state=checked]:bg-primary"
         />
-        <Button
+        <Button aria-label="Edit rule"
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-muted-foreground hover:text-foreground/80"
@@ -144,10 +144,10 @@ function RuleRow({
         >
           <Edit2 size={14} />
         </Button>
-        <Button
+        <Button aria-label="Delete rule"
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-muted-foreground hover:text-rose-400"
+          className="h-8 w-8 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400"
           onClick={() => onDelete(rule)}
           title="Delete Rule"
         >
@@ -215,7 +215,7 @@ export default function RulesPage() {
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false)
   const [categoryName, setCategoryName] = useState('')
   const [categoryType, setCategoryType] = useState<'expense' | 'investment' | 'income' | 'transfer'>('expense')
-  const [categoryColor, setCategoryColor] = useState('#6366f1')
+  const [categoryColor, setCategoryColor] = useState('#2E7D55')
   const [categoryLoading, setCategoryLoading] = useState(false)
 
   // Category deletion state
@@ -231,14 +231,14 @@ export default function RulesPage() {
   const [deletingCategory, setDeletingCategory] = useState(false)
 
   const PRESET_COLORS = [
-    '#6366f1', // Indigo
-    '#10b981', // Emerald
-    '#f43f5e', // Rose
-    '#f59e0b', // Amber
-    '#0ea5e9', // Sky
-    '#8b5cf6', // Violet
-    '#ec4899', // Pink
-    '#71717a', // Zinc
+    '#2E7D55', // Forest
+    '#4A6DB0', // Slate blue
+    '#B4503A', // Brick
+    '#00919C', // Teal
+    '#B9801F', // Ochre
+    '#94589A', // Plum
+    '#7A8450', // Olive
+    '#6E786C', // Stone
   ]
 
 
@@ -462,7 +462,7 @@ export default function RulesPage() {
         <TabsContent value="my-rules" className="mt-4 space-y-3">
           {userRules.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center border border-dashed border-border rounded-xl">
-              <Sliders className="w-10 h-10 text-muted-foreground/70 mb-3" />
+              <Sliders className="w-10 h-10 text-muted-foreground mb-3" />
               <h3 className="text-foreground/80 font-medium mb-1">No custom rules yet</h3>
               <p className="text-sm text-muted-foreground max-w-sm mb-4">
                 Create rules like &quot;description contains NETFLIX → Subscriptions&quot; to auto-categorize transactions
@@ -552,12 +552,12 @@ export default function RulesPage() {
                 )}
                 {isProtected ? (
                   <span title="Core category (required for accounting & reports)">
-                    <Lock className="w-3 h-3 text-muted-foreground/70" />
+                    <Lock className="w-3 h-3 text-muted-foreground" />
                   </span>
                 ) : (
-                  <button
+                  <button aria-label={`Delete category ${cat.name}`}
                     onClick={() => handleInitiateDeleteCategory(cat)}
-                    className="hover:text-rose-400 transition-colors ml-1"
+                    className="hover:text-rose-700 dark:hover:text-rose-400 transition-colors ml-1"
                     title={cat.isSystem ? 'Delete default category' : 'Delete category'}
                   >
                     <X className="w-3 h-3" />
@@ -812,7 +812,7 @@ export default function RulesPage() {
         <DialogContent className="max-w-md bg-card border-border text-foreground">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Trash2 className="w-5 h-5 text-rose-400" />
+              <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400" />
               Delete Category
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
@@ -865,7 +865,7 @@ export default function RulesPage() {
                         value={categoryRemapTargetId}
                         onValueChange={(val) => setCategoryRemapTargetId(val || '')}
                       >
-                        <SelectTrigger className="w-full bg-background border-border">
+                        <SelectTrigger aria-label="Target category" className="w-full bg-background border-border">
                           <SelectValue placeholder="Select target category" />
                         </SelectTrigger>
                         <SelectContent className="max-h-60">

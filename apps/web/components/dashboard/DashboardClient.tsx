@@ -163,7 +163,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
 
           {accounts.length > 0 && (
             <Link href="/statements">
-              <Button size="sm" className="bg-primary hover:bg-primary/90 text-white shadow-sm font-medium gap-1.5">
+              <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm font-medium gap-1.5">
                 <Upload size={15} />
                 Import Statement
               </Button>
@@ -176,7 +176,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
       {!summaryLoading && summary && summary.uncategorizedCount > 0 && (
         <div className="px-4 py-3 rounded-xl bg-amber-500/5 border border-amber-500/20 flex items-center justify-between gap-3 text-xs text-amber-700 dark:text-amber-300">
           <div className="flex items-center gap-2">
-            <AlertCircle size={14} className="shrink-0 text-amber-500" />
+            <AlertCircle size={14} className="shrink-0 text-amber-700 dark:text-amber-400" />
             <span>
               <strong>{summary.uncategorizedCount}</strong> uncategorized transaction
               {summary.uncategorizedCount > 1 ? 's' : ''} in {monthLabel}
@@ -204,7 +204,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
             </div>
             <Button
               onClick={() => setIsAddAccountOpen(true)}
-              className="bg-primary hover:bg-primary/90 text-white gap-2 font-medium"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2 font-medium"
             >
               <Plus size={16} />
               Add Account
@@ -280,7 +280,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
                     <div className="flex items-center gap-2 font-medium text-foreground min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: cat.color || '#3b82f6' }}
+                        style={{ backgroundColor: cat.color || 'var(--viz-other)' }}
                       />
                       <span className="truncate">{cat.name}</span>
                     </div>
@@ -304,7 +304,7 @@ export function DashboardClient({ userEmail, userName }: DashboardClientProps) {
                       className="h-full rounded-full transition-all duration-500"
                       style={{
                         width: `${Math.min(100, Math.max(2, cat.percentage))}%`,
-                        backgroundColor: cat.color || '#3b82f6',
+                        backgroundColor: cat.color || 'var(--viz-other)',
                       }}
                     />
                   </div>

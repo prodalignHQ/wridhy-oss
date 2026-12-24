@@ -59,7 +59,7 @@ function NavItem({
     "flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-300",
     isCollapsed ? "justify-center px-2" : "gap-3",
     disabled
-      ? "cursor-not-allowed text-muted-foreground/60"
+      ? "cursor-not-allowed text-muted-foreground"
       : active
         ? "bg-primary/12 text-foreground"
         : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -71,7 +71,7 @@ function NavItem({
         size={16}
         className={cn(
           "flex-shrink-0 transition-colors",
-          disabled ? "text-muted-foreground/60" : active ? "text-primary" : "text-muted-foreground"
+          disabled ? "text-muted-foreground" : active ? "text-primary" : "text-muted-foreground"
         )}
       />
       <div
@@ -81,7 +81,7 @@ function NavItem({
         )}
       >
         <span className="truncate">{label}</span>
-        {disabled && <Lock size={12} className="ml-auto text-muted-foreground/60" />}
+        {disabled && <Lock size={12} className="ml-auto text-muted-foreground" />}
       </div>
     </>
   )
@@ -222,7 +222,7 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
 
       <div className="space-y-3 border-t border-sidebar-border px-3 py-4">
         {!isEmailVerified && !isSidebarCollapsed ? (
-          <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-700 dark:text-amber-100">
+          <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-700 dark:text-amber-400 dark:text-amber-100">
             Verify your email to unlock the rest of the app.
           </div>
         ) : null}
@@ -304,6 +304,7 @@ export function Sidebar({ user, emailVerified }: SidebarProps) {
             size="icon"
             className="absolute -right-3 top-20 flex h-6 w-6 items-center justify-center rounded-full border border-sidebar-border bg-sidebar text-muted-foreground hover:text-foreground shadow-sm z-50"
             onClick={toggleSidebar}
+            aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {isSidebarCollapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
           </Button>

@@ -112,7 +112,7 @@ export function ExistingFYConfirmDialog({
               <p className="text-base font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {formatINR(combinedGross)}
               </p>
-              <p className="text-2xs text-emerald-600/80 dark:text-emerald-400/80">
+              <p className="text-2xs text-emerald-600 dark:text-emerald-400">
                 Net: {formatINR(combinedNet)}
               </p>
             </div>

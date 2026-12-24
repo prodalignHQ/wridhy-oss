@@ -131,27 +131,27 @@ function drawSummaryCards(
     {
       label: 'TOTAL SPENDINGS',
       value: formatPdfINR(metrics.totalSpend),
-      accent: [190, 18, 60] as [number, number, number],
+      accent: [139, 40, 35] as [number, number, number],
       sub: `Reg: ${formatPdfINR(metrics.regularSpend)}  |  1-Time: ${formatPdfINR(metrics.oneTimeSpend)}`,
     },
     {
       label: 'SAVINGS & INVESTMENTS',
       value: formatPdfINR(metrics.totalInvestments),
-      accent: [5, 150, 105] as [number, number, number],
+      accent: [38, 112, 75] as [number, number, number],
       sub: `Reg: ${formatPdfINR(metrics.regularInvestments)}  |  1-Time: ${formatPdfINR(metrics.oneTimeInvestments)}`,
     },
     {
       label: 'TOTAL CASH OUTFLOW',
       value: formatPdfINR(metrics.totalOutflow),
-      accent: [30, 41, 59] as [number, number, number],
+      accent: [31, 63, 50] as [number, number, number],
       sub: metrics.subtitle ?? 'Spendings + Investments',
     },
   ]
 
   cards.forEach((card, idx) => {
     const x = margin + idx * (cardWidth + gap)
-    doc.setFillColor(248, 250, 252)
-    doc.setDrawColor(226, 232, 240)
+    doc.setFillColor(250, 248, 241)
+    doc.setDrawColor(227, 222, 206)
     doc.roundedRect(x, startY, cardWidth, cardHeight, 4, 4, 'FD')
 
     // Subtle top accent bar
@@ -160,7 +160,7 @@ function drawSummaryCards(
 
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(7)
-    doc.setTextColor(100, 116, 139)
+    doc.setTextColor(90, 104, 95)
     doc.text(card.label, x + 10, startY + 16)
 
     doc.setFont(PDF_SANS, 'bold')
@@ -170,7 +170,7 @@ function drawSummaryCards(
 
     doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(6.5)
-    doc.setTextColor(100, 116, 139)
+    doc.setTextColor(90, 104, 95)
     doc.text(card.sub, x + 10, startY + 50, { maxWidth: cardWidth - 20 })
   })
 
@@ -210,8 +210,8 @@ function drawSettlement(
       head: [head],
       body: rows.map((row) => [row.from.name, row.to.name, formatPdfINR(row.amount)]),
       theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 5, textColor: [30, 41, 59] },
-      headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+      styles: { fontSize: 8, cellPadding: 5, textColor: [31, 63, 50] },
+      headStyles: { fillColor: [239, 235, 223], textColor: [23, 53, 42], fontStyle: 'bold' },
       columnStyles: { 2: { halign: 'right', fontStyle: 'bold' } },
     })
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18
@@ -223,7 +223,7 @@ function drawSettlement(
 function drawSectionHeading(doc: jsPDF, title: string, y: number, margin: number): number {
   doc.setFont(PDF_SERIF, 'bold')
   doc.setFontSize(10.5)
-  doc.setTextColor(15, 23, 42)
+  doc.setTextColor(23, 53, 42)
   // Caladea has no ₹ glyph, so a trailing "(₹…)" total is set separately in the mono face
   const [, words = title, amount] = title.match(/^(.*?) (\(₹.*\))$/) ?? []
   doc.text(words, margin, y)
@@ -233,7 +233,7 @@ function drawSectionHeading(doc: jsPDF, title: string, y: number, margin: number
     doc.text(amount, amountX, y)
   }
   doc.setFont(PDF_SANS, 'bold')
-  doc.setDrawColor(226, 232, 240)
+  doc.setDrawColor(227, 222, 206)
   doc.setLineWidth(0.75)
   doc.line(margin, y + 4, doc.internal.pageSize.getWidth() - margin, y + 4)
   return y + 14
@@ -260,18 +260,18 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
 
   const drawHeader = () => {
     // Top subtle rule
-    doc.setFillColor(15, 23, 42)
+    doc.setFillColor(23, 53, 42)
     doc.rect(0, 0, pageWidth, 6, 'F')
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(17)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text(invoice.name, margin, 36)
     doc.setFont(PDF_SANS, 'bold')
 
     doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(9)
-    doc.setTextColor(71, 85, 105)
+    doc.setTextColor(79, 95, 85)
     doc.text(
       `${formatMonth(invoice.invoiceMonth)}  ·  ${scopeLabel}`,
       margin,
@@ -281,12 +281,12 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
     // Right side status & generated date
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8)
-    doc.setTextColor(5, 150, 105)
+    doc.setTextColor(38, 112, 75)
     doc.text(invoice.status.toUpperCase(), pageWidth - margin, 34, { align: 'right' })
 
     doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(8)
-    doc.setTextColor(100, 116, 139)
+    doc.setTextColor(90, 104, 95)
     const genText = invoice.generatedAt
       ? `Generated ${formatLongDate(invoice.generatedAt)}`
       : `Updated ${formatLongDate(invoice.updatedAt)}`
@@ -296,11 +296,11 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
     const stmtNames = invoice.statements.map((s) => s.accountName).join(', ')
     if (stmtNames) {
       doc.setFontSize(7.5)
-      doc.setTextColor(100, 116, 139)
+      doc.setTextColor(90, 104, 95)
       doc.text(`Statements: ${stmtNames}`, margin, 64, { maxWidth: contentWidth })
     }
 
-    doc.setDrawColor(203, 213, 225)
+    doc.setDrawColor(208, 201, 180)
     doc.setLineWidth(0.75)
     doc.line(margin, 74, pageWidth - margin, 74)
   }
@@ -377,9 +377,9 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           ],
         ],
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 5, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [240, 249, 255], textColor: [3, 105, 161], fontStyle: 'bold' },
-        footStyles: { fillColor: [248, 250, 252], textColor: [3, 105, 161], fontStyle: 'bold' },
+        styles: { fontSize: 8, cellPadding: 5, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [236, 250, 253], textColor: [5, 90, 105], fontStyle: 'bold' },
+        footStyles: { fillColor: [250, 248, 241], textColor: [5, 90, 105], fontStyle: 'bold' },
         columnStyles: {
           1: { halign: 'right' },
           2: { halign: 'right' },
@@ -415,9 +415,9 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           ],
         ],
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 5, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
-        footStyles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontStyle: 'bold' },
+        styles: { fontSize: 8, cellPadding: 5, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [239, 235, 223], textColor: [23, 53, 42], fontStyle: 'bold' },
+        footStyles: { fillColor: [250, 248, 241], textColor: [23, 53, 42], fontStyle: 'bold' },
         columnStyles: {
           1: { halign: 'right' },
           2: { halign: 'right' },
@@ -453,9 +453,9 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           ],
         ],
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 5, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [236, 253, 245], textColor: [6, 95, 70], fontStyle: 'bold' },
-        footStyles: { fillColor: [248, 250, 252], textColor: [6, 95, 70], fontStyle: 'bold' },
+        styles: { fontSize: 8, cellPadding: 5, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [238, 251, 242], textColor: [20, 72, 46], fontStyle: 'bold' },
+        footStyles: { fillColor: [250, 248, 241], textColor: [20, 72, 46], fontStyle: 'bold' },
         columnStyles: {
           1: { halign: 'right' },
           2: { halign: 'right' },
@@ -498,8 +498,8 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
             ]
           }),
           theme: 'striped',
-          styles: { fontSize: 7.5, cellPadding: 4, textColor: [30, 41, 59] },
-          headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
+          styles: { fontSize: 7.5, cellPadding: 4, textColor: [31, 63, 50] },
+          headStyles: { fillColor: [23, 53, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
           columnStyles: {
             0: { cellWidth: 55 },
             1: { cellWidth: 'auto' },
@@ -563,9 +563,9 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           ],
         ],
         theme: 'grid',
-        styles: { fontSize: 7.5, cellPadding: 4.5, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
-        footStyles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontStyle: 'bold' },
+        styles: { fontSize: 7.5, cellPadding: 4.5, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [239, 235, 223], textColor: [23, 53, 42], fontStyle: 'bold' },
+        footStyles: { fillColor: [250, 248, 241], textColor: [23, 53, 42], fontStyle: 'bold' },
         columnStyles: {
           1: { halign: 'right' },
           2: { halign: 'right' },
@@ -607,9 +607,9 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           ],
         ],
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 4.5, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [240, 249, 255], textColor: [3, 105, 161], fontStyle: 'bold' },
-        footStyles: { fillColor: [248, 250, 252], textColor: [3, 105, 161], fontStyle: 'bold' },
+        styles: { fontSize: 8, cellPadding: 4.5, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [236, 250, 253], textColor: [5, 90, 105], fontStyle: 'bold' },
+        footStyles: { fillColor: [250, 248, 241], textColor: [5, 90, 105], fontStyle: 'bold' },
         columnStyles: {
           1: { halign: 'right' },
           2: { halign: 'right' },
@@ -653,9 +653,9 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           ],
         ],
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 4.5, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
-        footStyles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontStyle: 'bold' },
+        styles: { fontSize: 8, cellPadding: 4.5, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [239, 235, 223], textColor: [23, 53, 42], fontStyle: 'bold' },
+        footStyles: { fillColor: [250, 248, 241], textColor: [23, 53, 42], fontStyle: 'bold' },
         columnStyles: {
           1: { halign: 'right' },
           2: { halign: 'right' },
@@ -693,9 +693,9 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           ],
         ],
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 4.5, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [236, 253, 245], textColor: [6, 95, 70], fontStyle: 'bold' },
-        footStyles: { fillColor: [248, 250, 252], textColor: [6, 95, 70], fontStyle: 'bold' },
+        styles: { fontSize: 8, cellPadding: 4.5, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [238, 251, 242], textColor: [20, 72, 46], fontStyle: 'bold' },
+        footStyles: { fillColor: [250, 248, 241], textColor: [20, 72, 46], fontStyle: 'bold' },
         columnStyles: {
           1: { halign: 'right' },
           2: { halign: 'right' },
@@ -730,8 +730,8 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           formatPdfINR(c.total),
         ]),
         theme: 'grid',
-        styles: { fontSize: 7.5, cellPadding: 4, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+        styles: { fontSize: 7.5, cellPadding: 4, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [239, 235, 223], textColor: [23, 53, 42], fontStyle: 'bold' },
         columnStyles: {
           2: { halign: 'right' },
           3: { halign: 'right' },
@@ -772,8 +772,8 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
           ]
         }),
         theme: 'striped',
-        styles: { fontSize: 7, cellPadding: 3.5, textColor: [30, 41, 59] },
-        headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
+        styles: { fontSize: 7, cellPadding: 3.5, textColor: [31, 63, 50] },
+        headStyles: { fillColor: [23, 53, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
         columnStyles: {
           0: { cellWidth: 50 },
           1: { cellWidth: 'auto' },
@@ -791,13 +791,13 @@ export async function exportInvoicePdf(options: InvoicePdfExportOptions): Promis
   const exportStamp = format(new Date(), 'dd MMM yyyy, HH:mm')
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i)
-    doc.setDrawColor(226, 232, 240)
+    doc.setDrawColor(227, 222, 206)
     doc.setLineWidth(0.5)
     doc.line(margin, pageHeight - 32, pageWidth - margin, pageHeight - 32)
 
     doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(7.5)
-    doc.setTextColor(148, 163, 184)
+    doc.setTextColor(90, 104, 95)
     doc.text(`Exported ${exportStamp}`, margin, pageHeight - 18)
     doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, pageHeight - 18, { align: 'right' })
   }

@@ -195,7 +195,7 @@ export function SalaryProrationCalculator({ owners, onSyncToIncomeGrowth }: Sala
 
         <div className="flex flex-wrap items-center gap-2">
           <Select value={financialYear} onValueChange={(val) => { if (val) setFinancialYear(val); }}>
-            <SelectTrigger className="h-8 text-xs w-[140px]">
+            <SelectTrigger aria-label="Financial year" className="h-8 text-xs w-[140px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -209,7 +209,7 @@ export function SalaryProrationCalculator({ owners, onSyncToIncomeGrowth }: Sala
 
           {owners.length > 0 && (
             <Select value={ownerId} onValueChange={(val) => { if (val) setOwnerId(val); }}>
-              <SelectTrigger className="h-8 text-xs w-[130px]">
+              <SelectTrigger aria-label="Household member" className="h-8 text-xs w-[130px]">
                 <SelectValue placeholder="Member" />
               </SelectTrigger>
               <SelectContent>

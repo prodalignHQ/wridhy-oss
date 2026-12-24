@@ -120,7 +120,7 @@ export function MutualFundModal({ open, onClose, onSave, asset, owners, defaultO
           <div className="space-y-2">
             <Label htmlFor="name">Fund Name</Label>
             <Input id="name" placeholder="e.g. Parag Parikh Flexi Cap" {...register('name')} />
-            {errors.name && <p className="text-xs text-rose-400">{errors.name.message}</p>}
+            {errors.name && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.name.message}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -164,13 +164,13 @@ export function MutualFundModal({ open, onClose, onSave, asset, owners, defaultO
             <div className="space-y-2">
               <Label htmlFor="investedAmount">Invested Amount (₹)</Label>
               <Input id="investedAmount" type="number" step="0.01" placeholder="0.00" {...register('investedAmount', { valueAsNumber: true })} />
-              {errors.investedAmount && <p className="text-xs text-rose-400">{errors.investedAmount.message}</p>}
+              {errors.investedAmount && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.investedAmount.message}</p>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="presentAmount">Present Value (₹)</Label>
               <Input id="presentAmount" type="number" step="0.01" placeholder="0.00" {...register('presentAmount', { valueAsNumber: true })} />
-              {errors.presentAmount && <p className="text-xs text-rose-400">{errors.presentAmount.message}</p>}
+              {errors.presentAmount && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.presentAmount.message}</p>}
             </div>
           </div>
 

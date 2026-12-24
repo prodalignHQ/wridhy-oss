@@ -32,12 +32,12 @@ const formatINR = (value: string | number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(parseFloat(String(value)))
 
 const COLOR_MAP: Record<string, string> = {
-  indigo: 'bg-primary',
-  emerald: 'bg-emerald-500',
-  rose: 'bg-rose-500',
-  amber: 'bg-amber-500',
-  sky: 'bg-sky-500',
-  violet: 'bg-violet-500',
+  indigo: 'bg-indigo-600',
+  emerald: 'bg-emerald-600',
+  rose: 'bg-rose-600',
+  amber: 'bg-amber-600',
+  sky: 'bg-sky-600',
+  violet: 'bg-violet-600',
 }
 
 // ─── Insights Page ────────────────────────────────────────────────────────────
@@ -131,10 +131,10 @@ export default function InsightsPage() {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <div className="w-14 h-14 rounded-2xl bg-rose-500/10 flex items-center justify-center mb-4">
-          <AlertCircle size={26} className="text-rose-500" />
+          <AlertCircle size={26} className="text-rose-700 dark:text-rose-400" />
         </div>
         <p className="text-sm font-semibold text-foreground mb-1">Failed to load insights</p>
-        <p className="text-xs text-muted-foreground/70 mb-4">{error}</p>
+        <p className="text-xs text-muted-foreground mb-4">{error}</p>
         <Button variant="outline" onClick={() => window.location.reload()}>Try Again</Button>
       </div>
     )
@@ -192,7 +192,7 @@ export default function InsightsPage() {
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all border whitespace-nowrap',
                   selectedOwners.includes(owner.id)
-                    ? 'border-primary bg-primary/10 text-primary shadow-[0_0_10px_rgba(99,102,241,0.1)]'
+                    ? 'border-primary bg-primary/10 text-primary shadow-sm'
                     : 'border-border bg-muted/50 text-muted-foreground hover:text-foreground/90 hover:border-muted-foreground/30'
                 )}
               >
@@ -222,7 +222,7 @@ export default function InsightsPage() {
                 <>
                   Aligned with <strong className="text-foreground font-medium">{monthlyData.reconciliation.invoiceName}</strong>
                   {monthlyData.reconciliation.statementNames?.length ? ` (${monthlyData.reconciliation.statementNames.join(', ')})` : ''}
-                  <span className="hidden md:inline text-muted-foreground/70 ml-1.5">— credit card statement cycle is counted in this invoice month.</span>
+                  <span className="hidden md:inline text-muted-foreground ml-1.5">— credit card statement cycle is counted in this invoice month.</span>
                 </>
               ) : monthlyData?.reconciliation?.statementCount ? (
                 <>

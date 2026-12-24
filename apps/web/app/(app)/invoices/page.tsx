@@ -1,5 +1,6 @@
 'use client'
 
+import { ownerColor } from '@/lib/owner-color'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
@@ -386,7 +387,7 @@ function InvoicesContent() {
 
               {monthOptions.length > 0 ? (
                 <Select value={newInvoiceMonth} onValueChange={handleMonthChange}>
-                  <SelectTrigger className="w-64 border-border bg-background text-sm font-medium text-foreground">
+                  <SelectTrigger aria-label="Month" className="w-64 border-border bg-background text-sm font-medium text-foreground">
                     <SelectValue placeholder="Select month" />
                   </SelectTrigger>
                   <SelectContent className="border-border bg-card">
@@ -530,6 +531,7 @@ function InvoicesContent() {
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Input
+                  aria-label="Draft name"
                   value={newInvoiceName}
                   onChange={(e) => {
                     setNewInvoiceName(e.target.value)
@@ -595,7 +597,7 @@ function InvoicesContent() {
           {filteredPastInvoices.length === 0 && (pastSearch.trim() || statusFilter === 'generated') ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/30 py-16 text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                <History size={24} className="text-muted-foreground/70" />
+                <History size={24} className="text-muted-foreground" />
               </div>
               <p className="text-base font-semibold text-foreground">No invoices found</p>
               <p className="mt-1 max-w-sm text-xs text-muted-foreground">
@@ -712,7 +714,7 @@ function InvoicesContent() {
                             >
                               <span
                                 className="h-2 w-2 rounded-full shrink-0"
-                                style={{ backgroundColor: owner.color ?? '#71717a' }}
+                                style={{ backgroundColor: ownerColor(owner.color) }}
                               />
                               <span className="font-medium">{owner.name}</span>
                               <span className="font-mono text-muted-foreground tabular-nums">

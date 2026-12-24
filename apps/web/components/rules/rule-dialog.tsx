@@ -426,7 +426,7 @@ export function RuleDialog({
               </div>
             ) : !formMatchValue.trim() ? (
               <div className="py-8 flex flex-col items-center justify-center text-center px-4">
-                <Search className="w-6 h-6 text-muted-foreground/50 mb-2" />
+                <Search className="w-6 h-6 text-muted-foreground mb-2" />
                 <p className="text-xs text-muted-foreground">
                   Enter a match value to preview matching transactions
                 </p>

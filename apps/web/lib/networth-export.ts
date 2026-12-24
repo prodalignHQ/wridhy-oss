@@ -67,12 +67,12 @@ export function formatPdfGain(gain: number, inv: number): string {
 }
 
 const OWNER_PDF_COLORS: Record<string, [number, number, number]> = {
-  indigo: [99, 102, 241],
-  emerald: [16, 185, 129],
-  rose: [244, 63, 94],
-  amber: [245, 158, 11],
-  sky: [14, 165, 233],
-  violet: [139, 92, 246],
+  indigo: [77, 109, 168],
+  emerald: [54, 127, 89],
+  rose: [181, 67, 59],
+  amber: [145, 101, 7],
+  sky: [33, 122, 141],
+  violet: [120, 96, 156],
 }
 
 function getOwnerName(ownerId: string | null | undefined, owners: NetWorthExportOptions['owners']): string {
@@ -229,25 +229,25 @@ function drawLiquidityCards(
   const w = (contentWidth - gap * 2) / 3
   const dot = radius > 4 ? 3 : 2.5
   const cards = [
-    { label: `${opts.prefix ?? ''}EASY TO LIQUIDATE ASSETS`, value: opts.liquidAssets, dotColor: [16, 185, 129], valueColor: [5, 150, 105] },
-    { label: `${opts.prefix ?? ''}DEBT`, value: opts.debt, dotColor: [244, 63, 94], valueColor: [225, 29, 72] },
+    { label: `${opts.prefix ?? ''}EASY TO LIQUIDATE ASSETS`, value: opts.liquidAssets, dotColor: [54, 127, 89], valueColor: [38, 112, 75] },
+    { label: `${opts.prefix ?? ''}DEBT`, value: opts.debt, dotColor: [181, 67, 59], valueColor: [165, 51, 46] },
     {
       label: `${opts.prefix ?? ''}EASY TO LIQUIDATE NET WORTH`,
       value: opts.liquidNetWorth,
-      dotColor: [99, 102, 241],
-      valueColor: opts.liquidNetWorth >= 0 ? [15, 23, 42] : [225, 29, 72],
+      dotColor: [77, 109, 168],
+      valueColor: opts.liquidNetWorth >= 0 ? [23, 53, 42] : [165, 51, 46],
     },
   ]
   cards.forEach((c, i) => {
     const cx = x + (w + gap) * i
-    doc.setFillColor(248, 250, 252)
-    doc.setDrawColor(226, 232, 240)
+    doc.setFillColor(250, 248, 241)
+    doc.setDrawColor(227, 222, 206)
     doc.roundedRect(cx, y, w, height, radius, radius, 'FD')
     doc.setFillColor(c.dotColor[0], c.dotColor[1], c.dotColor[2])
     doc.circle(cx + radius * 2.5, y + height * 0.3, dot, 'F')
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(labelSize)
-    doc.setTextColor(100, 116, 139)
+    doc.setTextColor(90, 104, 95)
     doc.text(c.label, cx + radius * 2.5 + 8, y + height * 0.3 + 3)
     doc.setFontSize(valueSize)
     doc.setTextColor(c.valueColor[0], c.valueColor[1], c.valueColor[2])
@@ -288,12 +288,12 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
   const hasAnyItems = assets.length > 0 || liabilities.length > 0
 
   if (!hasAnyItems) {
-    doc.setFillColor(248, 250, 252)
-    doc.setDrawColor(226, 232, 240)
+    doc.setFillColor(250, 248, 241)
+    doc.setDrawColor(227, 222, 206)
     doc.roundedRect(margin, currentY, pageWidth - margin * 2, 40, 4, 4, 'FD')
     doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(8.5)
-    doc.setTextColor(100, 116, 139)
+    doc.setTextColor(90, 104, 95)
     doc.text(emptyMessage, margin + 16, currentY + 24)
     return
   }
@@ -308,11 +308,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text(`1. Mutual Funds (${mfAssets.length})`, margin, currentY)
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
-    doc.setTextColor(5, 150, 105)
+    doc.setTextColor(38, 112, 75)
     doc.text(`Subtotal: ${formatPdfCurrency(mfTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
     const mfHead = ['Fund Name', 'Category / Folio', 'Tag', 'Invested', 'Present Value', 'Gain / Loss', 'Liquidity']
@@ -337,7 +337,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       body: mfRows,
       theme: 'striped',
       headStyles: {
-        fillColor: [30, 41, 59],
+        fillColor: [31, 63, 50],
         textColor: [255, 255, 255],
         fontSize: 7.5,
         fontStyle: 'bold',
@@ -372,11 +372,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text(`2. Stocks & Direct Equities (${stockAssets.length})`, margin, currentY)
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
-    doc.setTextColor(5, 150, 105)
+    doc.setTextColor(38, 112, 75)
     doc.text(`Subtotal: ${formatPdfCurrency(stockTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
     const stockHead = ['Stock Name', 'Qty', 'Avg Price', 'LTP', 'Invested', 'Present Value', 'Gain / Loss', 'Liquidity']
@@ -408,7 +408,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       body: stockRows,
       theme: 'striped',
       headStyles: {
-        fillColor: [30, 41, 59],
+        fillColor: [31, 63, 50],
         textColor: [255, 255, 255],
         fontSize: 7.5,
         fontStyle: 'bold',
@@ -444,11 +444,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text(`3. Fixed Deposits & PPF (${depositAssets.length})`, margin, currentY)
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
-    doc.setTextColor(5, 150, 105)
+    doc.setTextColor(38, 112, 75)
     doc.text(`Subtotal: ${formatPdfCurrency(depositTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
     const depHead = ['Deposit Name / Type', 'Account #', 'Rate', 'Invested', 'Maturity Date', 'Maturity Amt', 'Present Value', 'Liquidity']
@@ -471,7 +471,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       body: depRows,
       theme: 'striped',
       headStyles: {
-        fillColor: [30, 41, 59],
+        fillColor: [31, 63, 50],
         textColor: [255, 255, 255],
         fontSize: 7.5,
         fontStyle: 'bold',
@@ -507,11 +507,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text(`4. Savings Bank Accounts (${savingsAssets.length})`, margin, currentY)
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
-    doc.setTextColor(5, 150, 105)
+    doc.setTextColor(38, 112, 75)
     doc.text(`Subtotal: ${formatPdfCurrency(savingsTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
     const savHead = ['Bank / Account Name', 'Account #', 'Balance (INR)', 'Liquidity']
@@ -528,7 +528,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       body: savRows,
       theme: 'striped',
       headStyles: {
-        fillColor: [30, 41, 59],
+        fillColor: [31, 63, 50],
         textColor: [255, 255, 255],
         fontSize: 7.5,
         fontStyle: 'bold',
@@ -560,11 +560,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text(`5. Real Estate & Other Assets (${genericAssets.length})`, margin, currentY)
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
-    doc.setTextColor(5, 150, 105)
+    doc.setTextColor(38, 112, 75)
     doc.text(`Subtotal: ${formatPdfCurrency(genericTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
     const genHead = ['Asset Name', 'Category', 'Comments', 'Valuation (INR)', 'Liquidity']
@@ -582,7 +582,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       body: genRows,
       theme: 'striped',
       headStyles: {
-        fillColor: [30, 41, 59],
+        fillColor: [31, 63, 50],
         textColor: [255, 255, 255],
         fontSize: 7.5,
         fontStyle: 'bold',
@@ -615,11 +615,11 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text(`6. Liabilities & Loans (${liabilities.length})`, margin, currentY)
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8.5)
-    doc.setTextColor(225, 29, 72)
+    doc.setTextColor(165, 51, 46)
     doc.text(`Subtotal: ${formatPdfCurrency(liabTotal)}`, pageWidth - margin, currentY, { align: 'right' })
 
     const liabHead = ['Liability / Loan Name', 'Type', 'Interest Rate', 'Monthly EMI', 'Outstanding Amount']
@@ -638,7 +638,7 @@ function renderDetailedHoldings(params: DetailedHoldingsParams) {
       body: liabRows,
       theme: 'striped',
       headStyles: {
-        fillColor: [159, 18, 57], // Rose-900
+        fillColor: [108, 29, 26],
         textColor: [255, 255, 255],
         fontSize: 7.5,
         fontStyle: 'bold',
@@ -687,15 +687,15 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   // ═══════════════════════════════════════════════════════════════════════════
 
   // Top Accent Bar
-  doc.setFillColor(99, 102, 241) // Indigo-500
+  doc.setFillColor(77, 109, 168)
   doc.rect(0, 0, pageWidth, 4, 'F')
 
   // Header Banner Background
-  doc.setFillColor(15, 23, 42) // Slate-900
+  doc.setFillColor(23, 53, 42)
   doc.roundedRect(margin, 24, contentWidth, 68, 6, 6, 'F')
 
   // Brand Badge
-  doc.setFillColor(99, 102, 241) // Indigo
+  doc.setFillColor(77, 109, 168)
   doc.roundedRect(margin + 14, 38, 70, 18, 4, 4, 'F')
   doc.setTextColor(255, 255, 255)
   doc.setFont(PDF_SANS, 'bold')
@@ -712,7 +712,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   // Scope Pill & Subtitle
   doc.setFontSize(8.5)
   doc.setFont(PDF_SANS, 'normal')
-  doc.setTextColor(148, 163, 184) // Slate-400
+  doc.setTextColor(163, 176, 166) // light sage, readable on the dark banner
   doc.text(`Scope: ${scopeLabel}`, margin + 14, 75)
   doc.text(`Statement Date: ${dateStr}`, pageWidth - margin - 14, 51, { align: 'right' })
   doc.text(`Generated: ${timestampStr}`, pageWidth - margin - 14, 75, { align: 'right' })
@@ -724,45 +724,45 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   const cardHeight = 64
 
   // Card 1: Total Assets
-  doc.setFillColor(248, 250, 252) // Slate-50
-  doc.setDrawColor(226, 232, 240) // Slate-200
+  doc.setFillColor(250, 248, 241)
+  doc.setDrawColor(227, 222, 206)
   doc.roundedRect(margin, cardY, cardWidth, cardHeight, 5, 5, 'FD')
-  doc.setFillColor(16, 185, 129) // Emerald dot
+  doc.setFillColor(54, 127, 89)
   doc.circle(margin + 14, cardY + 18, 3, 'F')
   doc.setFont(PDF_SANS, 'bold')
   doc.setFontSize(8)
-  doc.setTextColor(100, 116, 139) // Slate-500
+  doc.setTextColor(90, 104, 95)
   doc.text(isMultiMember ? 'COMBINED TOTAL ASSETS' : 'TOTAL ASSETS', margin + 22, cardY + 21)
   doc.setFontSize(13)
-  doc.setTextColor(5, 150, 105) // Emerald-600
+  doc.setTextColor(38, 112, 75)
   doc.text(formatPdfCurrency(data.totalAssets), margin + 14, cardY + 45)
 
   // Card 2: Total Liabilities
   const card2X = margin + cardWidth + cardGap
-  doc.setFillColor(248, 250, 252)
+  doc.setFillColor(250, 248, 241)
   doc.roundedRect(card2X, cardY, cardWidth, cardHeight, 5, 5, 'FD')
-  doc.setFillColor(244, 63, 94) // Rose dot
+  doc.setFillColor(181, 67, 59)
   doc.circle(card2X + 14, cardY + 18, 3, 'F')
   doc.setFont(PDF_SANS, 'bold')
   doc.setFontSize(8)
-  doc.setTextColor(100, 116, 139)
+  doc.setTextColor(90, 104, 95)
   doc.text(isMultiMember ? 'COMBINED LIABILITIES' : 'TOTAL LIABILITIES', card2X + 22, cardY + 21)
   doc.setFontSize(13)
-  doc.setTextColor(225, 29, 72) // Rose-600
+  doc.setTextColor(165, 51, 46)
   doc.text(formatPdfCurrency(data.totalLiabilities), card2X + 14, cardY + 45)
 
   // Card 3: Net Worth
   const card3X = margin + (cardWidth + cardGap) * 2
-  doc.setFillColor(248, 250, 252)
+  doc.setFillColor(250, 248, 241)
   doc.roundedRect(card3X, cardY, cardWidth, cardHeight, 5, 5, 'FD')
-  doc.setFillColor(99, 102, 241) // Indigo dot
+  doc.setFillColor(77, 109, 168)
   doc.circle(card3X + 14, cardY + 18, 3, 'F')
   doc.setFont(PDF_SANS, 'bold')
   doc.setFontSize(8)
-  doc.setTextColor(100, 116, 139)
+  doc.setTextColor(90, 104, 95)
   doc.text(isMultiMember ? 'COMBINED NET WORTH' : 'NET WORTH', card3X + 22, cardY + 21)
   doc.setFontSize(13)
-  doc.setTextColor(data.netWorth >= 0 ? 15 : 225, data.netWorth >= 0 ? 23 : 29, data.netWorth >= 0 ? 42 : 72)
+  doc.setTextColor(data.netWorth >= 0 ? 23 : 165, data.netWorth >= 0 ? 53 : 51, data.netWorth >= 0 ? 42 : 46)
   doc.text(formatPdfCurrency(data.netWorth), card3X + 14, cardY + 45)
 
   // ─── Liquidity Row: Easy to liquidate assets | Debt | Easy to liquidate net worth ──
@@ -805,18 +805,18 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
 
   const allocY = 252
   doc.setFillColor(255, 255, 255)
-  doc.setDrawColor(226, 232, 240)
+  doc.setDrawColor(227, 222, 206)
   doc.roundedRect(margin, allocY, contentWidth, 72, 5, 5, 'FD')
 
   doc.setFont(PDF_SERIF, 'bold')
   doc.setFontSize(9.5)
-  doc.setTextColor(15, 23, 42)
+  doc.setTextColor(23, 53, 42)
   doc.text(isMultiMember ? 'Combined Asset Allocation Split' : 'Asset Allocation Split', margin + 14, allocY + 18)
   doc.setFont(PDF_SANS, 'bold')
 
   doc.setFont(PDF_SANS, 'normal')
   doc.setFontSize(8)
-  doc.setTextColor(100, 116, 139)
+  doc.setTextColor(90, 104, 95)
   doc.text(
     `${eqPct.toFixed(0)}% Equity  |  ${debtPct.toFixed(0)}% Debt  |  ${cashPct.toFixed(0)}% Cash${mixedTotal > 0 ? `  |  ${mixedPct.toFixed(0)}% Mixed` : ''}`,
     pageWidth - margin - 14,
@@ -831,7 +831,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   const barHeight = 10
 
   // Background bar
-  doc.setFillColor(241, 245, 249)
+  doc.setFillColor(239, 235, 223)
   doc.roundedRect(barX, barY, barWidth, barHeight, 3, 3, 'F')
 
   let currentBarX = barX
@@ -844,18 +844,18 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     }
   }
 
-  drawSegment(eqPct, 99, 102, 241) // Indigo
-  drawSegment(debtPct, 245, 158, 11) // Amber
-  drawSegment(cashPct, 16, 185, 129) // Emerald
-  drawSegment(mixedPct, 168, 85, 247) // Purple
+  drawSegment(eqPct, 77, 109, 168) // Equity
+  drawSegment(debtPct, 145, 101, 7) // Debt
+  drawSegment(cashPct, 54, 127, 89) // Cash
+  drawSegment(mixedPct, 144, 88, 132) // Mixed
 
   // Allocation Legend Chips
   const legendY = allocY + 54
   const splits = [
-    { label: 'Equity', val: equityTotal, pct: eqPct, color: [99, 102, 241] },
-    { label: 'Debt', val: debtTotal, pct: debtPct, color: [245, 158, 11] },
-    { label: 'Cash', val: cashTotal, pct: cashPct, color: [16, 185, 129] },
-    ...(mixedTotal > 0 ? [{ label: 'Mixed', val: mixedTotal, pct: mixedPct, color: [168, 85, 247] }] : []),
+    { label: 'Equity', val: equityTotal, pct: eqPct, color: [77, 109, 168] },
+    { label: 'Debt', val: debtTotal, pct: debtPct, color: [145, 101, 7] },
+    { label: 'Cash', val: cashTotal, pct: cashPct, color: [54, 127, 89] },
+    ...(mixedTotal > 0 ? [{ label: 'Mixed', val: mixedTotal, pct: mixedPct, color: [144, 88, 132] }] : []),
   ]
 
   let chipX = margin + 14
@@ -865,7 +865,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     // Measured and drawn in the same face, so the chips never overlap
     doc.setFont(PDF_MONO, 'normal')
     doc.setFontSize(7.5)
-    doc.setTextColor(71, 85, 105)
+    doc.setTextColor(79, 95, 85)
     doc.text(`${s.label}: ${formatPdfCurrency(s.val)} (${s.pct.toFixed(1)}%)`, chipX + 9, legendY)
     chipX += doc.getTextWidth(`${s.label}: ${formatPdfCurrency(s.val)} (${s.pct.toFixed(1)}%)`) + 16
   })
@@ -904,7 +904,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     body: categoryRows,
     theme: 'grid',
     headStyles: {
-      fillColor: [15, 23, 42],
+      fillColor: [23, 53, 42],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       fontSize: 8.5,
@@ -913,7 +913,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     bodyStyles: {
       fontSize: 8,
       cellPadding: 4,
-      textColor: [30, 41, 59],
+      textColor: [31, 63, 50],
     },
     columnStyles: {
       0: { fontStyle: 'bold', cellWidth: 180 },
@@ -925,21 +925,21 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       if (hookData.section === 'body') {
         const rowIndex = hookData.row.index
         if (rowIndex === 5) {
-          hookData.cell.styles.fillColor = [240, 253, 244] // Emerald-50
+          hookData.cell.styles.fillColor = [238, 251, 242]
           hookData.cell.styles.fontStyle = 'bold'
-          if (hookData.column.index === 2) hookData.cell.styles.textColor = [5, 150, 105]
+          if (hookData.column.index === 2) hookData.cell.styles.textColor = [38, 112, 75]
         } else if (rowIndex === 6) {
-          hookData.cell.styles.fillColor = [255, 241, 242] // Rose-50
+          hookData.cell.styles.fillColor = [254, 244, 243]
           hookData.cell.styles.fontStyle = 'bold'
-          if (hookData.column.index === 2) hookData.cell.styles.textColor = [225, 29, 72]
+          if (hookData.column.index === 2) hookData.cell.styles.textColor = [165, 51, 46]
         } else if (rowIndex === 7) {
-          hookData.cell.styles.fillColor = [238, 242, 255] // Indigo-50
+          hookData.cell.styles.fillColor = [243, 247, 254]
           hookData.cell.styles.fontStyle = 'bold'
-          if (hookData.column.index === 2) hookData.cell.styles.textColor = [67, 56, 202]
+          if (hookData.column.index === 2) hookData.cell.styles.textColor = [52, 79, 129]
         } else if (rowIndex === 10) {
-          hookData.cell.styles.fillColor = [238, 242, 255] // Indigo-50
+          hookData.cell.styles.fillColor = [243, 247, 254]
           hookData.cell.styles.fontStyle = 'bold'
-          if (hookData.column.index === 2) hookData.cell.styles.textColor = [67, 56, 202]
+          if (hookData.column.index === 2) hookData.cell.styles.textColor = [52, 79, 129]
         }
       }
     },
@@ -953,7 +953,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
   if (isMultiMember) {
     if (nextSectionY > pageHeight - 160) {
       doc.addPage()
-      doc.setFillColor(99, 102, 241)
+      doc.setFillColor(77, 109, 168)
       doc.rect(0, 0, pageWidth, 3, 'F')
       nextSectionY = 40
     } else {
@@ -962,7 +962,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(9.5)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text('Individual Member Net Worth Overview', margin, nextSectionY)
     doc.setFont(PDF_SANS, 'bold')
 
@@ -991,7 +991,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       body: memberOverviewRows,
       theme: 'grid',
       headStyles: {
-        fillColor: [15, 23, 42],
+        fillColor: [23, 53, 42],
         textColor: [255, 255, 255],
         fontStyle: 'bold',
         fontSize: 8,
@@ -1000,7 +1000,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       bodyStyles: {
         fontSize: 7.5,
         cellPadding: 3.5,
-        textColor: [30, 41, 59],
+        textColor: [31, 63, 50],
       },
       columnStyles: {
         0: { fontStyle: 'bold', cellWidth: 110 },
@@ -1008,17 +1008,17 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
         2: { halign: 'right', fontStyle: 'bold', cellWidth: 85 },
         3: { halign: 'right', fontStyle: 'bold', cellWidth: 85 },
         4: { halign: 'right', cellWidth: 45 },
-        5: { halign: 'center', fontSize: 7, textColor: [100, 116, 139], cellWidth: 113 },
+        5: { halign: 'center', fontSize: 7, textColor: [90, 104, 95], cellWidth: 113 },
       },
       didParseCell: (hookData) => {
         if (hookData.section === 'body') {
           const isTotalRow = hookData.row.index === memberOverviewRows.length - 1
           if (isTotalRow) {
-            hookData.cell.styles.fillColor = [238, 242, 255]
+            hookData.cell.styles.fillColor = [243, 247, 254]
             hookData.cell.styles.fontStyle = 'bold'
-            if (hookData.column.index === 1) hookData.cell.styles.textColor = [5, 150, 105]
-            if (hookData.column.index === 2) hookData.cell.styles.textColor = [225, 29, 72]
-            if (hookData.column.index === 3) hookData.cell.styles.textColor = [67, 56, 202]
+            if (hookData.column.index === 1) hookData.cell.styles.textColor = [38, 112, 75]
+            if (hookData.column.index === 2) hookData.cell.styles.textColor = [165, 51, 46]
+            if (hookData.column.index === 3) hookData.cell.styles.textColor = [52, 79, 129]
           }
         }
       },
@@ -1042,7 +1042,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
 
     doc.setFont(PDF_SERIF, 'bold')
     doc.setFontSize(8.5)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(23, 53, 42)
     doc.text('Recent Snapshot Trajectory', margin, nextSectionY + 14)
     doc.setFont(PDF_SANS, 'bold')
 
@@ -1053,8 +1053,8 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       body: historyData,
       theme: 'plain',
       headStyles: {
-        fillColor: [241, 245, 249],
-        textColor: [71, 85, 105],
+        fillColor: [239, 235, 223],
+        textColor: [79, 95, 85],
         fontStyle: 'bold',
         fontSize: 7.5,
         cellPadding: 3.5,
@@ -1062,7 +1062,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       bodyStyles: {
         fontSize: 7.5,
         cellPadding: 3,
-        textColor: [51, 65, 85],
+        textColor: [31, 63, 50],
       },
       columnStyles: isMultiMember
         ? { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right', fontStyle: 'bold' } }
@@ -1086,19 +1086,19 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
 
   const drawSubsequentHeader = () => {
     if (!claimPage()) return
-    doc.setFillColor(99, 102, 241)
+    doc.setFillColor(77, 109, 168)
     doc.rect(0, 0, pageWidth, 3, 'F')
 
     doc.setFont(PDF_SANS, 'bold')
     doc.setFontSize(8)
-    doc.setTextColor(100, 116, 139)
+    doc.setTextColor(90, 104, 95)
     doc.text('WRIDHY NET WORTH STATEMENT', margin, 24)
 
     doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(7.5)
     doc.text(`${scopeLabel} | As of ${dateStr}`, pageWidth - margin, 24, { align: 'right' })
 
-    doc.setDrawColor(226, 232, 240)
+    doc.setDrawColor(227, 222, 206)
     doc.line(margin, 28, pageWidth - margin, 28)
   }
 
@@ -1106,7 +1106,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     // Member-by-Member Detailed Portfolio Breakdowns
     for (const m of memberMetrics) {
       doc.addPage()
-      const memberColor = OWNER_PDF_COLORS[m.member.color] || [99, 102, 241]
+      const memberColor = OWNER_PDF_COLORS[m.member.color] || [77, 109, 168]
       const [r, g, b] = memberColor
 
       // This page opens with the member banner
@@ -1119,14 +1119,14 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
 
         doc.setFont(PDF_SANS, 'bold')
         doc.setFontSize(8)
-        doc.setTextColor(100, 116, 139)
+        doc.setTextColor(90, 104, 95)
         doc.text(`WRIDHY NET WORTH STATEMENT — ${m.member.name.toUpperCase()}${m.member.isCurrentUser ? ' (SELF)' : ''}`, margin, 24)
 
         doc.setFont(PDF_SANS, 'normal')
         doc.setFontSize(7.5)
         doc.text(`Individual Portfolio Breakdown | As of ${dateStr}`, pageWidth - margin, 24, { align: 'right' })
 
-        doc.setDrawColor(226, 232, 240)
+        doc.setDrawColor(227, 222, 206)
         doc.line(margin, 28, pageWidth - margin, 28)
       }
 
@@ -1137,7 +1137,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       // Member Header Banner
       const bannerY = 22
       const bannerH = 58
-      doc.setFillColor(15, 23, 42) // Slate-900
+      doc.setFillColor(23, 53, 42)
       doc.roundedRect(margin, bannerY, contentWidth, bannerH, 6, 6, 'F')
 
       // Member Color Accent Chip
@@ -1153,7 +1153,7 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
 
       doc.setFont(PDF_SANS, 'normal')
       doc.setFontSize(8)
-      doc.setTextColor(148, 163, 184)
+      doc.setTextColor(163, 176, 166)
       doc.text(`Individual Portfolio Breakdown | Share of Combined Net Worth: ${m.shareOfNetWorth.toFixed(1)}%`, margin + 26, bannerY + 44)
       doc.text(`Statement Date: ${dateStr}`, pageWidth - margin - 14, bannerY + 26, { align: 'right' })
       doc.text(`Generated: ${timestampStr}`, pageWidth - margin - 14, bannerY + 44, { align: 'right' })
@@ -1165,45 +1165,45 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
       const mCardHeight = 44
 
       // Card 1: Assets
-      doc.setFillColor(248, 250, 252)
-      doc.setDrawColor(226, 232, 240)
+      doc.setFillColor(250, 248, 241)
+      doc.setDrawColor(227, 222, 206)
       doc.roundedRect(margin, mCardY, mCardWidth, mCardHeight, 4, 4, 'FD')
-      doc.setFillColor(16, 185, 129)
+      doc.setFillColor(54, 127, 89)
       doc.circle(margin + 12, mCardY + 14, 2.5, 'F')
       doc.setFont(PDF_SANS, 'bold')
       doc.setFontSize(7.5)
-      doc.setTextColor(100, 116, 139)
+      doc.setTextColor(90, 104, 95)
       doc.text('TOTAL ASSETS', margin + 18, mCardY + 16)
       doc.setFontSize(11)
-      doc.setTextColor(5, 150, 105)
+      doc.setTextColor(38, 112, 75)
       doc.text(formatPdfCurrency(m.totalAssets), margin + 12, mCardY + 34)
 
       // Card 2: Liabilities
       const mCard2X = margin + mCardWidth + mCardGap
-      doc.setFillColor(248, 250, 252)
+      doc.setFillColor(250, 248, 241)
       doc.roundedRect(mCard2X, mCardY, mCardWidth, mCardHeight, 4, 4, 'FD')
-      doc.setFillColor(244, 63, 94)
+      doc.setFillColor(181, 67, 59)
       doc.circle(mCard2X + 12, mCardY + 14, 2.5, 'F')
       doc.setFont(PDF_SANS, 'bold')
       doc.setFontSize(7.5)
-      doc.setTextColor(100, 116, 139)
+      doc.setTextColor(90, 104, 95)
       doc.text('TOTAL LIABILITIES', mCard2X + 18, mCardY + 16)
       doc.setFontSize(11)
-      doc.setTextColor(225, 29, 72)
+      doc.setTextColor(165, 51, 46)
       doc.text(formatPdfCurrency(m.totalLiabilities), mCard2X + 12, mCardY + 34)
 
       // Card 3: Net Worth
       const mCard3X = margin + (mCardWidth + mCardGap) * 2
-      doc.setFillColor(248, 250, 252)
+      doc.setFillColor(250, 248, 241)
       doc.roundedRect(mCard3X, mCardY, mCardWidth, mCardHeight, 4, 4, 'FD')
       doc.setFillColor(r, g, b)
       doc.circle(mCard3X + 12, mCardY + 14, 2.5, 'F')
       doc.setFont(PDF_SANS, 'bold')
       doc.setFontSize(7.5)
-      doc.setTextColor(100, 116, 139)
+      doc.setTextColor(90, 104, 95)
       doc.text('NET WORTH', mCard3X + 18, mCardY + 16)
       doc.setFontSize(11)
-      doc.setTextColor(m.netWorth >= 0 ? 15 : 225, m.netWorth >= 0 ? 23 : 29, m.netWorth >= 0 ? 42 : 72)
+      doc.setTextColor(m.netWorth >= 0 ? 23 : 165, m.netWorth >= 0 ? 53 : 51, m.netWorth >= 0 ? 42 : 46)
       doc.text(formatPdfCurrency(m.netWorth), mCard3X + 12, mCardY + 34)
 
       // Liquidity row for Member
@@ -1260,9 +1260,9 @@ export async function exportNetWorthPdf(options: NetWorthExportOptions) {
     doc.setPage(i)
     doc.setFont(PDF_SANS, 'normal')
     doc.setFontSize(7.5)
-    doc.setTextColor(148, 163, 184) // Slate-400
+    doc.setTextColor(90, 104, 95)
 
-    doc.setDrawColor(226, 232, 240)
+    doc.setDrawColor(227, 222, 206)
     doc.line(margin, pageHeight - 22, pageWidth - margin, pageHeight - 22)
 
     doc.text('Generated by Wridhy | Confidential Personal Financial Statement', margin, pageHeight - 12)

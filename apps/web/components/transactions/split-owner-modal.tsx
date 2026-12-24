@@ -29,12 +29,12 @@ interface SplitOwnerModalProps {
 // ─── Color Pill ───────────────────────────────────────────────────────────────
 
 const COLOR_MAP: Record<string, string> = {
-  indigo: 'bg-primary',
-  emerald: 'bg-emerald-500',
-  rose: 'bg-rose-500',
-  amber: 'bg-amber-500',
-  sky: 'bg-sky-500',
-  violet: 'bg-violet-500',
+  indigo: 'bg-indigo-600',
+  emerald: 'bg-emerald-600',
+  rose: 'bg-rose-600',
+  amber: 'bg-amber-600',
+  sky: 'bg-sky-600',
+  violet: 'bg-violet-600',
 }
 
 function OwnerInitialCircle({ owner }: { owner: SplitOwnerModalOwner }) {
@@ -185,7 +185,7 @@ export function SplitOwnerModal({
           <Button
             onClick={handleSave}
             disabled={isSaving || selectedIds.size === 0}
-            className="bg-primary hover:bg-primary text-white"
+            className="bg-primary hover:bg-primary text-primary-foreground"
           >
             {isSaving ? 'Saving…' : 'Save'}
           </Button>

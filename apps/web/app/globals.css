@@ -4,6 +4,134 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Tailwind's hue scales, retuned to the Forest palette. Every hue shares one
+ * lightness ramp, so contrast is predictable (DESIGN.md: Accessibility):
+ * text on light surfaces uses 700, text on dark surfaces uses 400, and 500/600
+ * take white text.
+ */
+@theme {
+  --color-emerald-50: #eefbf2;
+  --color-emerald-100: #dbf4e4;
+  --color-emerald-200: #c1e7cf;
+  --color-emerald-300: #a2d8b7;
+  --color-emerald-400: #83c49e;
+  --color-emerald-500: #367f59;
+  --color-emerald-600: #26704b;
+  --color-emerald-700: #1c5e3d;
+  --color-emerald-800: #14482e;
+  --color-emerald-900: #0c3420;
+  --color-emerald-950: #062013;
+
+  --color-amber-50: #fef6e8;
+  --color-amber-100: #fbead1;
+  --color-amber-200: #f3d8b0;
+  --color-amber-300: #e7c38c;
+  --color-amber-400: #d5ab67;
+  --color-amber-500: #916507;
+  --color-amber-600: #805800;
+  --color-amber-700: #6a4801;
+  --color-amber-800: #523701;
+  --color-amber-900: #3c2700;
+  --color-amber-950: #261700;
+
+  --color-rose-50: #fef4f3;
+  --color-rose-100: #fee7e3;
+  --color-rose-200: #ffcfc9;
+  --color-rose-300: #ffb3a9;
+  --color-rose-400: #fd8f83;
+  --color-rose-500: #b5433b;
+  --color-rose-600: #a5332e;
+  --color-rose-700: #8b2823;
+  --color-rose-800: #6c1d1a;
+  --color-rose-900: #4f1310;
+  --color-rose-950: #340a08;
+
+  --color-sky-50: #ecfafd;
+  --color-sky-100: #d7f2f9;
+  --color-sky-200: #bae5f0;
+  --color-sky-300: #99d4e3;
+  --color-sky-400: #77bfd1;
+  --color-sky-500: #217a8d;
+  --color-sky-600: #066c7e;
+  --color-sky-700: #055a69;
+  --color-sky-800: #004552;
+  --color-sky-900: #00313b;
+  --color-sky-950: #011f26;
+
+  --color-indigo-50: #f3f7fe;
+  --color-indigo-100: #e4edfe;
+  --color-indigo-200: #cbddfe;
+  --color-indigo-300: #afcafb;
+  --color-indigo-400: #93b3ed;
+  --color-indigo-500: #4d6da8;
+  --color-indigo-600: #405f99;
+  --color-indigo-700: #344f81;
+  --color-indigo-800: #273c64;
+  --color-indigo-900: #1a2b49;
+  --color-indigo-950: #0f1a2f;
+
+  --color-blue-50: #f1f8fe;
+  --color-blue-100: #deeffe;
+  --color-blue-200: #c0e1fd;
+  --color-blue-300: #a2cff5;
+  --color-blue-400: #84b9e6;
+  --color-blue-500: #3973a2;
+  --color-blue-600: #2a6592;
+  --color-blue-700: #20547b;
+  --color-blue-800: #174060;
+  --color-blue-900: #0f2e46;
+  --color-blue-950: #071c2d;
+
+  --color-violet-50: #f8f5fe;
+  --color-violet-100: #f0e8ff;
+  --color-violet-200: #e2d5fa;
+  --color-violet-300: #d1bff0;
+  --color-violet-400: #bda6e0;
+  --color-violet-500: #78609c;
+  --color-violet-600: #6b528d;
+  --color-violet-700: #594377;
+  --color-violet-800: #44335c;
+  --color-violet-900: #312443;
+  --color-violet-950: #1e152b;
+
+  --color-purple-50: #fff3fb;
+  --color-purple-100: #fce5f6;
+  --color-purple-200: #f3d0ea;
+  --color-purple-300: #e7b8dc;
+  --color-purple-400: #d59ec8;
+  --color-purple-500: #905884;
+  --color-purple-600: #814a76;
+  --color-purple-700: #6c3c62;
+  --color-purple-800: #542e4c;
+  --color-purple-900: #3c2036;
+  --color-purple-950: #271222;
+
+  --color-stone-50: #f7f7f5;
+  --color-stone-100: #ecede9;
+  --color-stone-200: #dcddd7;
+  --color-stone-300: #c8cac2;
+  --color-stone-400: #b2b4ab;
+  --color-stone-500: #6e6f66;
+  --color-stone-600: #606159;
+  --color-stone-700: #4f5149;
+  --color-stone-800: #3d3e38;
+  --color-stone-900: #2b2c27;
+  --color-stone-950: #1a1b18;
+
+  --color-zinc-50: #f6f7f6;
+  --color-zinc-100: #ebedeb;
+  --color-zinc-200: #daddda;
+  --color-zinc-300: #c6cac6;
+  --color-zinc-400: #afb4b0;
+  --color-zinc-500: #6a706b;
+  --color-zinc-600: #5d625d;
+  --color-zinc-700: #4c514d;
+  --color-zinc-800: #3a3e3b;
+  --color-zinc-900: #292c2a;
+  --color-zinc-950: #191b19;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -26,6 +154,13 @@
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+  --color-viz-4: var(--viz-4);
+  --color-viz-5: var(--viz-5);
+  --color-viz-6: var(--viz-6);
+  --color-viz-other: var(--viz-other);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -77,148 +212,193 @@
   color-scheme: light;
 
   /* Core backgrounds & surfaces */
-  --background: #F4F5F7;
-  --foreground: #1A1B1E;
-  --surface-container-lowest: #FFFFFF;
-  --surface-container-low: #F9FAFB;
-  --surface-container: #EDEFF2;
-  --surface-container-high: #E4E7EC;
-  --surface-container-highest: #D8DCE3;
+  --background: #F6F3EA;
+  --foreground: #17352A;
+  --surface-container-lowest: #FFFDF8;
+  --surface-container-low: #FAF8F1;
+  --surface-container: #EFEBDF;
+  --surface-container-high: #E8E3D4;
+  --surface-container-highest: #DDD7C5;
 
   /* Cards & popovers */
-  --card: #FFFFFF;
-  --card-foreground: #1A1B1E;
-  --popover: #FFFFFF;
-  --popover-foreground: #1A1B1E;
+  --card: #FCFAF4;
+  --card-foreground: #17352A;
+  --popover: #FFFDF8;
+  --popover-foreground: #17352A;
 
-  /* Primary = deep midnight navy */
-  --primary: #051635;
-  --primary-foreground: #FFFFFF;
-  --primary-container: #1C2B4B;
-  --on-primary-container: #D9E2FF;
+  /* Primary = deep forest green (soft sage in dark) */
+  --primary: #17352A;
+  --primary-foreground: #F6F3EA;
+  --primary-container: #2F6B4F;
+  --on-primary-container: #EEF7F1;
 
   /* Secondary */
-  --secondary: #E5E7EB;
-  --secondary-foreground: #1F2937;
+  --secondary: #E8E3D4;
+  --secondary-foreground: #17352A;
 
   /* Muted */
-  --muted: #EDEFF2;
-  --muted-foreground: #45464E;
+  --muted: #EFEBDF;
+  --muted-foreground: #4F5F55;
 
   /* Accent / hover */
-  --accent: #E4E7EC;
-  --accent-foreground: #1A1B1E;
+  --accent: #E8E3D4;
+  --accent-foreground: #17352A;
 
-  /* Borders & inputs */
-  --border: #D0D5DD;
-  --input: #D0D5DD;
-  --outline: #75777F;
-  --outline-variant: #D0D5DD;
-  --ring: #051635;
+  /* Borders are decorative; inputs and focus rings keep 3:1 against surfaces */
+  --border: #DDD7C5;
+  --input: #7D877B;
+  --outline: #6E786C;
+  --outline-variant: #DDD7C5;
+  --ring: #1F5C42;
 
   /* Semantic status */
-  --destructive: #BA1A1A;
+  --destructive: #A3302A;
   --destructive-foreground: #FFFFFF;
-  --error-container: #FFDAD6;
-  --on-error-container: #93000A;
-  --success: #236B4E;
+  --error-container: #F9E0DB;
+  --on-error-container: #7C201A;
+  --success: #2A6449;
   --on-success: #FFFFFF;
-  --success-container: #E3F2EB;
-  --on-success-container: #164A35;
+  --success-container: #E0EEE5;
+  --on-success-container: #1B4633;
 
   /* Bank & physical card accents */
   --icici-crimson: #9A2526;
   --on-icici-crimson: #FFFFFF;
-  --card-obsidian: #1A1E29;
+  --card-obsidian: #16241D;
   --on-card-obsidian: #F8FAFC;
   --card-ruby: #5C1B2A;
   --on-card-ruby: #FFF5F7;
 
-  /* Charts */
-  --chart-1: #051635;
-  --chart-2: #236B4E;
-  --chart-3: #BA1A1A;
-  --chart-4: #4B5563;
-  --chart-5: #1C2B4B;
+  /* Charts: a fixed, colour-blind-checked order. See DESIGN.md before reordering */
+  --viz-1: #2E7D55;
+  --viz-2: #4A6DB0;
+  --viz-3: #B4503A;
+  --viz-4: #00919C;
+  --viz-5: #B9801F;
+  --viz-6: #94589A;
+  --viz-other: #7D877B;
+  --chart-1: var(--primary);
+  --chart-2: var(--viz-1);
+  --chart-3: var(--viz-3);
+  --chart-4: var(--viz-other);
+  --chart-5: var(--viz-5);
+
+  /* Household member colours, readable as text */
+  --owner-indigo: var(--color-indigo-700);
+  --owner-emerald: var(--color-emerald-700);
+  --owner-rose: var(--color-rose-700);
+  --owner-amber: var(--color-amber-700);
+  --owner-sky: var(--color-sky-700);
+  --owner-violet: var(--color-violet-700);
 
   --radius: 0.625rem;
 
   /* Sidebar */
-  --sidebar: #F4F5F7;
-  --sidebar-foreground: #1A1B1E;
-  --sidebar-primary: #051635;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EDEFF2;
-  --sidebar-accent-foreground: #1A1B1E;
-  --sidebar-border: #D0D5DD;
-  --sidebar-ring: #051635;
+  --sidebar: #EFEBDF;
+  --sidebar-foreground: #17352A;
+  --sidebar-primary: #17352A;
+  --sidebar-primary-foreground: #F6F3EA;
+  --sidebar-accent: #E8E3D4;
+  --sidebar-accent-foreground: #17352A;
+  --sidebar-border: #DDD7C5;
+  --sidebar-ring: #1F5C42;
 }
 
 .dark {
   color-scheme: dark;
 
   /* Core backgrounds & surfaces */
-  --background: #121316;
-  --foreground: #F1F3F5;
-  --surface-container-lowest: #0E0F11;
-  --surface-container-low: #181A1E;
-  --surface-container: #1F2127;
-  --surface-container-high: #272A31;
-  --surface-container-highest: #30343D;
+  --background: #0F1612;
+  --foreground: #ECE8DA;
+  --surface-container-lowest: #0B110E;
+  --surface-container-low: #141D18;
+  --surface-container: #1D2821;
+  --surface-container-high: #233027;
+  --surface-container-highest: #2B3A30;
 
   /* Cards & popovers */
-  --card: #181A1E;
-  --card-foreground: #F1F3F5;
-  --popover: #1F2127;
-  --popover-foreground: #F1F3F5;
+  --card: #18221C;
+  --card-foreground: #ECE8DA;
+  --popover: #1D2821;
+  --popover-foreground: #ECE8DA;
 
-  /* Primary */
-  --primary: #B7C6EE;
-  --primary-foreground: #121A2E;
-  --primary-container: #1C2B4B;
-  --on-primary-container: #D9E2FF;
+  /* Primary = deep forest green (soft sage in dark) */
+  --primary: #93C4A6;
+  --primary-foreground: #0F1612;
+  --primary-container: #21402F;
+  --on-primary-container: #D5EBDD;
 
   /* Secondary */
-  --secondary: #2B303A;
-  --secondary-foreground: #E2E6EE;
+  --secondary: #233027;
+  --secondary-foreground: #ECE8DA;
 
   /* Muted */
-  --muted: #1F2127;
-  --muted-foreground: #A1A7B3;
+  --muted: #1D2821;
+  --muted-foreground: #A3B0A6;
 
   /* Accent / hover */
-  --accent: #272A31;
-  --accent-foreground: #F1F3F5;
+  --accent: #233027;
+  --accent-foreground: #ECE8DA;
 
-  /* Borders & inputs */
-  --border: #2E323B;
-  --input: #2E323B;
-  --outline: #6E7582;
-  --outline-variant: #2E323B;
-  --ring: #B7C6EE;
+  /* Borders are decorative; inputs and focus rings keep 3:1 against surfaces */
+  --border: #2B3A30;
+  --input: #637566;
+  --outline: #7A8C7D;
+  --outline-variant: #2B3A30;
+  --ring: #93C4A6;
 
   /* Semantic status */
-  --destructive: #FFB4AB;
-  --destructive-foreground: #690005;
-  --error-container: #93000A;
-  --on-error-container: #FFDAD6;
+  --destructive: #F0A299;
+  --destructive-foreground: #450D09;
+  --error-container: #7C201A;
+  --on-error-container: #FBDDD8;
+  --success: #8CCAA6;
+  --on-success: #0F1612;
+  --success-container: #1E3A2B;
+  --on-success-container: #CBE8D6;
 
-  /* Charts */
-  --chart-1: #B7C6EE;
-  --chart-2: #236B4E;
-  --chart-3: #FFB4AB;
-  --chart-4: #C4C9D4;
-  --chart-5: #D9E2FF;
+  /* Charts: a fixed, colour-blind-checked order. See DESIGN.md before reordering */
+  --viz-1: #3F9A6D;
+  --viz-2: #5B83D4;
+  --viz-3: #CF6248;
+  --viz-4: #009FB0;
+  --viz-5: #B98A1C;
+  --viz-6: #B065B6;
+  --viz-other: #7A8C7D;
+  --chart-1: var(--primary);
+  --chart-2: var(--viz-1);
+  --chart-3: var(--viz-3);
+  --chart-4: var(--viz-other);
+  --chart-5: var(--viz-5);
+
+  /* Household member colours, readable as text */
+  --owner-indigo: var(--color-indigo-400);
+  --owner-emerald: var(--color-emerald-400);
+  --owner-rose: var(--color-rose-400);
+  --owner-amber: var(--color-amber-400);
+  --owner-sky: var(--color-sky-400);
+  --owner-violet: var(--color-violet-400);
 
   /* Sidebar */
-  --sidebar: #0E0F11;
-  --sidebar-foreground: #F1F3F5;
-  --sidebar-primary: #B7C6EE;
-  --sidebar-primary-foreground: #121A2E;
-  --sidebar-accent: #1F2127;
-  --sidebar-accent-foreground: #F1F3F5;
-  --sidebar-border: #2E323B;
-  --sidebar-ring: #B7C6EE;
+  --sidebar: #0B110E;
+  --sidebar-foreground: #ECE8DA;
+  --sidebar-primary: #93C4A6;
+  --sidebar-primary-foreground: #0F1612;
+  --sidebar-accent: #1D2821;
+  --sidebar-accent-foreground: #ECE8DA;
+  --sidebar-border: #2B3A30;
+  --sidebar-ring: #93C4A6;
+}
+
+/* Printed-paper surfaces stay light in both themes, so people's colours stay at their light steps there */
+.on-paper {
+  --owner-indigo: var(--color-indigo-700);
+  --owner-emerald: var(--color-emerald-700);
+  --owner-rose: var(--color-rose-700);
+  --owner-amber: var(--color-amber-700);
+  --owner-sky: var(--color-sky-700);
+  --owner-violet: var(--color-violet-700);
+  --viz-other: #7D877B;
 }
 
 @layer base {
@@ -228,7 +408,7 @@
     @apply font-serif font-bold;
   }
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
@@ -242,6 +422,18 @@
 /* Chart axes and labels are figures and dates, so they use the mono face (DESIGN.md) */
 .recharts-wrapper text {
   font-family: var(--font-mono);
+}
+
+/* Honour the system's reduced-motion setting */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ─── Wridhy Utilities ───────────────────────────────────────────────────── */

@@ -139,7 +139,7 @@ export function AccountsTab() {
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="hover:text-rose-500"
+                        className="hover:text-rose-700 dark:hover:text-rose-400"
                         aria-label={`Delete ${account.accountName}`}
                         title="Delete account"
                         onClick={() => setAccountToDelete(account)}

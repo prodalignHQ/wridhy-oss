@@ -1,103 +1,134 @@
 ---
 name: "Wealth Ledger"
-description: "Editorial wealth-tracking design system pairing authoritative serif headings, crisp geometric sans body copy, and Geist Mono tabular numerals across neutral cool-gray light and charcoal dark surfaces."
+description: "Editorial wealth-tracking design system pairing authoritative serif headings, crisp geometric sans body copy, and Geist Mono tabular numerals on a calm Forest palette: ivory paper and deep green in light, green-black and soft sage in dark."
 ---
 
 ## Overview
 
-Wealth Ledger is a calm, high-trust personal wealth management system designed for clarity and financial confidence. It pairs clean neutral cool-gray and charcoal surfaces with deep midnight navy and soft periwinkle actions, tactile card surfaces, and disciplined typographic hierarchy so balances, credit utilization, and account credentials scan effortlessly at a glance.
+Wealth Ledger is a calm, high-trust personal wealth management system designed for clarity and financial confidence. It pairs warm ivory and green-black surfaces with deep forest and soft sage actions, sand-toned neutrals, tactile card surfaces, and disciplined typographic hierarchy so balances, credit utilization, and account credentials scan effortlessly at a glance.
 
-- **Style:** Modern Editorial Fintech — neutral architectural surfaces, crisp hairline borders, and tactile physical card metaphors for credit cards alongside structured ledger cards for savings accounts.
+- **Style:** Modern Editorial Fintech — quiet, old-money private bank surfaces, crisp hairline borders, and tactile physical card metaphors for credit cards alongside structured ledger cards for savings accounts.
 - **Audience:** Individuals tracking personal savings, salary accounts, and credit cards in INR across Indian banking institutions.
 - **Emotional Tone:** Composed, transparent, and trustworthy — never flashy, never cluttered.
 
 ## Colors
 
-The palette pairs a deep midnight navy primary (`#051635`) on a neutral cool-gray light ground (`#F4F5F7`) with pure white card surfaces, and a soft periwinkle primary (`#B7C6EE`) on a calm charcoal dark ground (`#121316`) with layered slate-charcoal containers. Semantic status colors communicate credential sync (`success`) and alert states (`error`) without decorative noise.
+**Forest.** Ivory paper (`#F6F3EA`) with deep forest ink and actions (`#17352A`) in light; green-black (`#0F1612`) with soft sage actions (`#93C4A6`) in dark. Sand-toned neutrals carry the surfaces, and colour is saved for meaning: money in, money out, status and who paid. Nothing is neon, and nothing is pure black on pure white.
+
+The tokens live in `apps/web/app/globals.css`; use the token (`bg-card`, `text-muted-foreground`, `var(--viz-1)`), never the hex. The landing site keeps its own copy in `apps/landing/app/globals.css`.
 
 ```yaml
 colors:
-  success: "#236B4E"
-  on-success: "#FFFFFF"
-  success-container: "#E3F2EB"
-  on-success-container: "#164A35"
   icici-crimson: "#9A2526"
   on-icici-crimson: "#FFFFFF"
-  card-obsidian: "#1A1E29"
+  card-obsidian: "#16241D"
   on-card-obsidian: "#F8FAFC"
   card-ruby: "#5C1B2A"
   on-card-ruby: "#FFF5F7"
+  brand-mark: "#17352A"
   light:
-    primary: "#051635"
-    on-primary: "#FFFFFF"
-    primary-container: "#1C2B4B"
-    on-primary-container: "#D9E2FF"
-    secondary: "#4B5563"
-    on-secondary: "#FFFFFF"
-    secondary-container: "#E5E7EB"
-    on-secondary-container: "#1F2937"
-    tertiary: "#374151"
-    on-tertiary: "#FFFFFF"
-    tertiary-container: "#D1D5DB"
-    on-tertiary-container: "#111827"
-    error: "#BA1A1A"
+    background: "#F6F3EA"
+    foreground: "#17352A"
+    surface-container-lowest: "#FFFDF8"
+    surface-container-low: "#FAF8F1"
+    surface-container: "#EFEBDF"
+    surface-container-high: "#E8E3D4"
+    surface-container-highest: "#DDD7C5"
+    card: "#FCFAF4"
+    popover: "#FFFDF8"
+    sidebar: "#EFEBDF"
+    primary: "#17352A"
+    on-primary: "#F6F3EA"
+    primary-container: "#2F6B4F"
+    on-primary-container: "#EEF7F1"
+    secondary: "#E8E3D4"
+    on-secondary: "#17352A"
+    muted: "#EFEBDF"
+    muted-foreground: "#4F5F55"
+    border: "#DDD7C5"
+    input: "#7D877B"
+    outline: "#6E786C"
+    ring: "#1F5C42"
+    error: "#A3302A"
     on-error: "#FFFFFF"
-    error-container: "#FFDAD6"
-    on-error-container: "#93000A"
-    background: "#F4F5F7"
-    on-background: "#1A1B1E"
-    surface: "#F4F5F7"
-    surface-dim: "#E5E7EB"
-    surface-bright: "#FFFFFF"
-    surface-container-lowest: "#FFFFFF"
-    surface-container-low: "#F9FAFB"
-    surface-container: "#EDEFF2"
-    surface-container-high: "#E4E7EC"
-    surface-container-highest: "#D8DCE3"
-    on-surface: "#1A1B1E"
-    surface-variant: "#E1E2EB"
-    on-surface-variant: "#45464E"
-    outline: "#75777F"
-    outline-variant: "#D0D5DD"
-    inverse-surface: "#1F2127"
-    inverse-on-surface: "#F1F3F5"
-    inverse-primary: "#B7C6EE"
+    error-container: "#F9E0DB"
+    on-error-container: "#7C201A"
+    success: "#2A6449"
+    on-success: "#FFFFFF"
+    success-container: "#E0EEE5"
+    on-success-container: "#1B4633"
   dark:
-    primary: "#B7C6EE"
-    on-primary: "#121A2E"
-    primary-container: "#1C2B4B"
-    on-primary-container: "#D9E2FF"
-    secondary: "#C4C9D4"
-    on-secondary: "#1A1D24"
-    secondary-container: "#2B303A"
-    on-secondary-container: "#E2E6EE"
-    tertiary: "#D1D5DB"
-    on-tertiary: "#1A1D24"
-    tertiary-container: "#2B2F38"
-    on-tertiary-container: "#E5E7EB"
-    error: "#FFB4AB"
-    on-error: "#690005"
-    error-container: "#93000A"
-    on-error-container: "#FFDAD6"
-    background: "#121316"
-    on-background: "#F1F3F5"
-    surface: "#121316"
-    surface-dim: "#0E0F11"
-    surface-bright: "#272A31"
-    surface-container-lowest: "#0E0F11"
-    surface-container-low: "#181A1E"
-    surface-container: "#1F2127"
-    surface-container-high: "#272A31"
-    surface-container-highest: "#30343D"
-    on-surface: "#F1F3F5"
-    surface-variant: "#272A31"
-    on-surface-variant: "#A1A7B3"
-    outline: "#6E7582"
-    outline-variant: "#2E323B"
-    inverse-surface: "#F1F3F5"
-    inverse-on-surface: "#181A1E"
-    inverse-primary: "#4F5E81"
+    background: "#0F1612"
+    foreground: "#ECE8DA"
+    surface-container-lowest: "#0B110E"
+    surface-container-low: "#141D18"
+    surface-container: "#1D2821"
+    surface-container-high: "#233027"
+    surface-container-highest: "#2B3A30"
+    card: "#18221C"
+    popover: "#1D2821"
+    sidebar: "#0B110E"
+    primary: "#93C4A6"
+    on-primary: "#0F1612"
+    primary-container: "#21402F"
+    on-primary-container: "#D5EBDD"
+    secondary: "#233027"
+    on-secondary: "#ECE8DA"
+    muted: "#1D2821"
+    muted-foreground: "#A3B0A6"
+    border: "#2B3A30"
+    input: "#637566"
+    outline: "#7A8C7D"
+    ring: "#93C4A6"
+    error: "#F0A299"
+    on-error: "#450D09"
+    error-container: "#7C201A"
+    on-error-container: "#FBDDD8"
+    success: "#8CCAA6"
+    on-success: "#0F1612"
+    success-container: "#1E3A2B"
+    on-success-container: "#CBE8D6"
 ```
+
+### Tailwind hues
+
+`emerald`, `amber`, `rose`, `sky`, `indigo`, `blue`, `violet`, `purple`, `stone` and `zinc` are redefined in `@theme` to sit inside the palette, so `text-rose-700` is a brick red, not the Tailwind default. Each follows one lightness ramp, which makes one rule work for every hue:
+
+| Use | Light | Dark |
+|---|---|---|
+| Coloured text and icons | `700` | `400` (`text-rose-700 dark:text-rose-400`) |
+| Solid fill under white text | `600` | `600` |
+| Tint behind coloured text | `500/10` | `500/10` |
+
+Never set text in `300` to `600`, and never fade text with an opacity modifier (`text-muted-foreground/60`). Surfaces that stay light in both themes, such as the printed invoice, take no `dark:` classes and add `on-paper` so people's colours stay readable.
+
+### Data colours
+
+Charts use `--viz-1` to `--viz-6` in that fixed order. The order was checked for colour-blind separation between neighbouring series in both themes, so add series from the start of the list and do not shuffle it. A seventh series folds into "Other" (`--viz-other`).
+
+| Token | Light | Dark | Fixed meaning |
+|---|---|---|---|
+| `viz-1` | `#2E7D55` | `#3F9A6D` | Income |
+| `viz-2` | `#4A6DB0` | `#5B83D4` | |
+| `viz-3` | `#B4503A` | `#CF6248` | |
+| `viz-4` | `#00919C` | `#009FB0` | |
+| `viz-5` | `#B9801F` | `#B98A1C` | Spending |
+| `viz-6` | `#94589A` | `#B065B6` | |
+| `viz-other` | `#7D877B` | `#7A8C7D` | Everything else, or no colour set |
+
+- **Household members** are stored as a hue name. Turn it into a colour with `ownerColor()` (`apps/web/lib/owner-color.ts`), never by using the name as a CSS colour.
+- **Category colours** are each household's own data. The swatches offered in the pickers follow the palette; colours already stored are left as chosen.
+- **The logo badge** is flat: an ivory (`#F6F3EA`) mark on forest green (`#17352A`), the same in light and dark. Bank brand colours are likewise left alone.
+
+## Accessibility
+
+The bar is WCAG 2.1 AA in both themes.
+
+- **Contrast:** text 4.5:1; input borders and focus rings 3:1. `border` is decoration only, so anything a person must find to use it takes `input` or `ring`.
+- **Colour is never the only signal.** Amounts carry a sign, changes an arrow, chart series a legend, and the liabilities line is dashed.
+- **Every control has a name.** An icon-only button, switch or select takes an `aria-label` that says what it acts on (`Delete HDFC Savings`). A `title` alone is not enough.
+- **Keyboard:** focus is always visible (`ring`), and a region that scrolls sideways is focusable and named.
+- **Motion** stops for people who ask for less of it (`prefers-reduced-motion`).
 
 ## Typography
 
@@ -226,7 +257,7 @@ rounded:
 
 ## Motion & Micro-interaction
 
-Interactions are crisp and immediate. Buttons and filter tabs transition background and border colors within 120ms, while hover elevation on account cards uses a subtle `transform` lift without layout shifts.
+Interactions are crisp and immediate. Buttons and filter tabs transition background and border colors within 120ms, while hover elevation on account cards uses a subtle `transform` lift without layout shifts. Nothing loops or draws attention to itself, and `prefers-reduced-motion` turns movement off.
 
 ```yaml
 motion:

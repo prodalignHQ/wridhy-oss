@@ -1,5 +1,6 @@
 'use client'
 
+import { ownerColor } from '@/lib/owner-color'
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import {
@@ -299,7 +300,7 @@ export default function IncomeGrowthPage() {
               label="Cumulative Gross"
               value={formatINR(summary?.totalCumulativeGross ?? 0)}
               subLabel={`Total Tax Paid: ${formatINR(summary?.totalCumulativeTax ?? 0)}`}
-              icon={<TrendingUp className="h-4 w-4 text-emerald-500" />}
+              icon={<TrendingUp className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />}
             />
           </div>
 
@@ -360,9 +361,9 @@ export default function IncomeGrowthPage() {
                               <span
                                 className="inline-block text-2xs font-medium px-2 py-0.5 rounded-full border"
                                 style={{
-                                  borderColor: `${record.owner.color}40`,
-                                  backgroundColor: `${record.owner.color}15`,
-                                  color: record.owner.color,
+                                  borderColor: `color-mix(in srgb, ${ownerColor(record.owner.color)} 35%, transparent)`,
+                                  backgroundColor: `color-mix(in srgb, ${ownerColor(record.owner.color)} 10%, transparent)`,
+                                  color: ownerColor(record.owner.color),
                                 }}
                               >
                                 {record.owner.name}
@@ -377,7 +378,7 @@ export default function IncomeGrowthPage() {
 
                         <td className="py-3.5 px-4 font-mono text-muted-foreground">
                           {formatINR(record.taxPaidNumber)}
-                          <span className="text-2xs ml-1.5 text-muted-foreground/75">
+                          <span className="text-2xs ml-1.5 text-muted-foreground">
                             ({record.effectiveTaxRate.toFixed(1)}%)
                           </span>
                         </td>
@@ -409,7 +410,7 @@ export default function IncomeGrowthPage() {
                               </span>
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/60 text-2xs">Baseline</span>
+                            <span className="text-muted-foreground text-2xs">Baseline</span>
                           )}
                         </td>
 
@@ -432,13 +433,13 @@ export default function IncomeGrowthPage() {
                               {record.notes}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/40 text-2xs">—</span>
+                            <span className="text-muted-foreground text-2xs">—</span>
                           )}
                         </td>
 
                         <td className="py-3.5 px-4 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            <Button
+                            <Button aria-label={`Edit income for ${record.financialYear}`}
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 text-muted-foreground hover:text-foreground"
@@ -449,7 +450,7 @@ export default function IncomeGrowthPage() {
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                             </Button>
-                            <Button
+                            <Button aria-label={`Delete income for ${record.financialYear}`}
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 text-muted-foreground hover:text-destructive"

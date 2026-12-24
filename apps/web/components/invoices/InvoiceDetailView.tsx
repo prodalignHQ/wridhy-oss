@@ -620,8 +620,8 @@ export function InvoiceDetailView({
           {invoice.status === 'draft' ? 'Draft' : 'Generated'}
         </span>
         {invoice.status === 'draft' ? (
-          <span className="inline-flex items-center gap-1 text-muted-foreground/80">
-            <CheckCircle2 size={12} className="text-emerald-500" />
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <CheckCircle2 size={12} className="text-emerald-700 dark:text-emerald-400" />
             {savingDraft ? 'Saving...' : 'Auto-saved'}
           </span>
         ) : invoice.generatedAt ? (
@@ -635,6 +635,7 @@ export function InvoiceDetailView({
           <div className="flex flex-wrap items-center gap-2.5">
             {invoice.status === 'draft' ? (
               <Input
+                aria-label="Invoice name"
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
                 onBlur={handleTitleBlur}
@@ -817,6 +818,7 @@ export function InvoiceDetailView({
               />
               <Input
                 value={search}
+                aria-label="Search transactions"
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search merchant, account, or member..."
                 className="h-9 border-border bg-card/60 pl-8 text-xs text-foreground"
@@ -861,7 +863,7 @@ export function InvoiceDetailView({
               value={categoryFilter}
               onValueChange={(value) => setCategoryFilter(value ?? 'all')}
             >
-              <SelectTrigger className="h-9 w-[150px] border-border bg-card/60 text-xs text-foreground/90">
+              <SelectTrigger aria-label="Filter by category" className="h-9 w-[150px] border-border bg-card/60 text-xs text-foreground/90">
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
               <SelectContent className="border-border bg-card">
@@ -941,12 +943,12 @@ export function InvoiceDetailView({
           {filteredTransactions.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/30 py-16 text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                <Receipt size={24} className="text-muted-foreground/70" />
+                <Receipt size={24} className="text-muted-foreground" />
               </div>
               <p className="text-sm font-semibold text-muted-foreground">
                 No matching transactions
               </p>
-              <p className="mt-1 text-xs text-muted-foreground/70">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Adjust your filters or add more statements to this invoice.
               </p>
             </div>
@@ -1062,11 +1064,11 @@ export function InvoiceDetailView({
                           <div className="flex items-center gap-1.5">
                             <CategoryBadge
                               name={transaction.category.name}
-                              color={transaction.category.color ?? '#6366f1'}
+                              color={transaction.category.color ?? 'var(--viz-other)'}
                             />
                           </div>
                         ) : (
-                          <span className="text-xs text-rose-500">Uncategorized</span>
+                          <span className="text-xs text-rose-700 dark:text-rose-400">Uncategorized</span>
                         )}
                       </td>
                       <td className="px-4 py-3.5 align-middle">
@@ -1110,7 +1112,7 @@ export function InvoiceDetailView({
                         <span
                           className={
                             transaction.type === 'credit'
-                              ? 'text-emerald-500 font-medium'
+                              ? 'text-emerald-700 dark:text-emerald-400 font-medium'
                               : 'text-foreground font-medium'
                           }
                         >
@@ -1129,7 +1131,7 @@ export function InvoiceDetailView({
                       colSpan={5}
                     >
                       Sub-total{' '}
-                      <span className="normal-case font-normal text-muted-foreground/75 ml-1.5">
+                      <span className="normal-case font-normal text-muted-foreground ml-1.5">
                         (Avg: {formatINR(filteredAverage)})
                       </span>
                     </td>
@@ -1137,7 +1139,7 @@ export function InvoiceDetailView({
                       <span
                         className={cn(
                           'text-sm font-bold',
-                          filteredTotal < 0 ? 'text-foreground' : 'text-emerald-500'
+                          filteredTotal < 0 ? 'text-foreground' : 'text-emerald-700 dark:text-emerald-400'
                         )}
                       >
                         {filteredTotal < 0 ? '−' : '+'}
@@ -1212,7 +1214,7 @@ export function InvoiceDetailView({
             <Button
               onClick={() => void handleApplyToSelectedRows()}
               disabled={applyingCategoryChange}
-              className="bg-primary text-white hover:bg-primary"
+              className="bg-primary text-primary-foreground hover:bg-primary"
             >
               {applyingCategoryChange ? 'Applying...' : 'Yes'}
             </Button>
@@ -1255,7 +1257,7 @@ export function InvoiceDetailView({
             <Button
               onClick={() => void handleApplyOwnersToSelectedRows()}
               disabled={applyingOwnerChange}
-              className="bg-primary text-white hover:bg-primary"
+              className="bg-primary text-primary-foreground hover:bg-primary"
             >
               {applyingOwnerChange ? 'Applying...' : 'Yes'}
             </Button>

@@ -24,12 +24,12 @@ interface OwnerPickerProps {
 }
 
 const COLOR_MAP: Record<string, { bg: string; text: string }> = {
-  indigo: { bg: 'bg-primary', text: 'text-indigo-50' },
-  emerald: { bg: 'bg-emerald-500', text: 'text-emerald-50' },
-  rose: { bg: 'bg-rose-500', text: 'text-rose-50' },
-  amber: { bg: 'bg-amber-500', text: 'text-amber-50' },
-  sky: { bg: 'bg-sky-500', text: 'text-sky-50' },
-  violet: { bg: 'bg-violet-500', text: 'text-violet-50' },
+  indigo: { bg: 'bg-indigo-600', text: 'text-indigo-50' },
+  emerald: { bg: 'bg-emerald-600', text: 'text-emerald-50' },
+  rose: { bg: 'bg-rose-600', text: 'text-rose-50' },
+  amber: { bg: 'bg-amber-600', text: 'text-amber-50' },
+  sky: { bg: 'bg-sky-600', text: 'text-sky-50' },
+  violet: { bg: 'bg-violet-600', text: 'text-violet-50' },
 }
 
 function getInitials(name: string): string {
