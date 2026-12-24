@@ -23,9 +23,9 @@ devdocs/guides/02-doc/scripts/run.sh check              # pages and images agree
 
 `run.sh` does everything: a fresh `wridhy_docs` database (never the one in `apps/api/.env`),
 a production build of the web app, both servers, the screenshots, and it stops the servers again.
-A page with `app: 'standalone'` is captured from the single-file app instead (needs Bun). It is built
-from a temporary copy without the browser-sync page, which currently breaks that build.
-It refuses to start if port 3000 or 3001 is taken. `KEEP_BUILD=1` skips the build while you
+A page with `app: 'standalone'` is captured from the single-file app instead (needs Bun), built
+from a temporary copy. It refuses to start if a port it needs is taken; `STANDALONE_PORT=3100` moves
+the standalone app off 3000. `KEEP_BUILD=1` skips the build while you
 are working on a capture script.
 
 ## The plan
@@ -90,7 +90,8 @@ Copy `scripts/pages/import-statement.mjs`. A page exports:
 
 | Field | Meaning |
 |---|---|
-| `app` | `'standalone'`: the downloaded app, with no sign-in. Omit for the server |
+| `app` | `'standalone'`: the downloaded app. Omit for the server |
+| `signUp` | Standalone only. `false` if the page's own steps create the account |
 | `seed` | `'fresh'`: a brand-new account. `'demo'`: a year of sample data |
 | `start` | The path to open after signing in |
 | `sources` | Files and folders whose changes can change these screenshots (used by `stale`) |

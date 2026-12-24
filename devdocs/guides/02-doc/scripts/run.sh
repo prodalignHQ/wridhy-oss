@@ -4,12 +4,14 @@
 # run.sh stale            list pages whose screens changed since they were captured
 # run.sh check            check the pages and their images agree
 # KEEP_BUILD=1 skips rebuilding the web app (only if apps/web has not changed)
+# STANDALONE_PORT=3100 captures the standalone pages there, if something of yours is on 3000
 set -e
 SRC=$(cd "$(dirname "$0")" && pwd)
 export REPO=$(git -C "$SRC" rev-parse --show-toplevel)
 export WORK=${MANUAL_WORK:-/tmp/wridhy-manual}
 DB=wridhy_docs
 # A database of its own: capturing drops and recreates it, and never touches yours
+export STANDALONE_PORT=${STANDALONE_PORT:-3000}
 export DB_TYPE=postgresql
 export DATABASE_URL=postgres://momoney:momoney_dev@localhost:5432/$DB
 
@@ -23,8 +25,19 @@ for page in "$@"; do
   [ -f "$SRC/pages/$page.mjs" ] || { echo "No capture script for '$page' in $SRC/pages"; exit 1; }
 done
 
+# Pages with app: 'standalone' are captured from the single-file app people download
+standalone_pages=""
+server_pages=""
+for page in "$@"; do
+  if grep -q "app: 'standalone'" "$SRC/pages/$page.mjs"; then standalone_pages="$standalone_pages $page"
+  else server_pages="$server_pages $page"; fi
+done
+
 docker info >/dev/null 2>&1 || { echo "Start Docker first"; exit 1; }
-for port in 3000 3001; do
+ports=""
+[ -z "$server_pages" ] || ports="3000 3001"
+[ -z "$standalone_pages" ] || ports="$ports $STANDALONE_PORT"
+for port in $ports; do
   ! lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null || { echo "Port $port is in use: stop what is on it first"; exit 1; }
 done
 
@@ -64,11 +77,6 @@ cp "$SRC"/pages/*.mjs "$WORK"/pages/
   venv/bin/python gmail/lock.py
 )
 
-# Pages with app: 'standalone' are captured from the single-file app people download
-standalone_pages=""
-for page in "$@"; do
-  grep -q "app: 'standalone'" "$SRC/pages/$page.mjs" && standalone_pages="$standalone_pages $page"
-done
 build_standalone() {
   [ -n "$KEEP_BUILD" ] && [ -x "$WORK/standalone-src/dist/wridhy" ] && return
   command -v bun >/dev/null || { echo "Install Bun to capture the standalone app"; exit 1; }
@@ -76,16 +84,13 @@ build_standalone() {
   (cd "$REPO" && git ls-files -co --exclude-standard | grep -v -e '^docs/media/' -e '^apps/landing/' -e 'skills/' \
     | while IFS= read -r f; do if [ -e "$f" ]; then printf '%s\n' "$f"; fi; done \
     | rsync -a --files-from=- . "$WORK/standalone-src/")
-  # The static export fails on the browser-sync page, so it is left out of this copy.
-  # Remove this line once the app's own build works.
-  rm -rf "$WORK/standalone-src/apps/web/app/(app)/sync"
   (cd "$WORK/standalone-src" && pnpm install >"$WORK/standalone.log" 2>&1 && pnpm run build:binary >>"$WORK/standalone.log" 2>&1) \
     || { echo "Standalone build failed: see $WORK/standalone.log"; exit 1; }
 }
 [ -z "$standalone_pages" ] || build_standalone
 
 fresh
-[ -n "$KEEP_BUILD" ] || (cd "$REPO" && NEXT_PUBLIC_API_URL=http://localhost:3001 pnpm --filter web build)
+[ -n "$KEEP_BUILD" ] || [ -z "$server_pages" ] || (cd "$REPO" && NEXT_PUBLIC_API_URL=http://localhost:3001 pnpm --filter web build)
 
 api=""
 web=""
@@ -118,11 +123,11 @@ for page in $standalone_pages; do
   rm -rf "$WORK/home"; mkdir -p "$WORK/home"
   stop_servers; api=""; web=""
   set -m
-  (cd "$WORK/home" && exec env -i HOME="$WORK/home" PATH=/nonexistent "$WORK/standalone-src/dist/wridhy") >"$WORK/app.log" 2>&1 &
+  (cd "$WORK/home" && exec env -i HOME="$WORK/home" PATH=/nonexistent PORT=$STANDALONE_PORT "$WORK/standalone-src/dist/wridhy") >"$WORK/app.log" 2>&1 &
   api=$!
   set +m
   tries=0
-  until curl -sf -o /dev/null http://localhost:3000/health; do
+  until curl -sf -o /dev/null http://localhost:$STANDALONE_PORT/health; do
     tries=$((tries + 1)); [ $tries -lt 60 ] || { echo "The app did not start: see $WORK/app.log"; exit 1; }; sleep 1
   done
   if (cd "$WORK" && node capture.mjs "$page"); then node "$SRC/manual.mjs" record "$page"; else failed="$failed $page"; fi

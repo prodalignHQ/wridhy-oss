@@ -9,9 +9,9 @@ const USER = { name: 'Pran', email: 'demo@wridhy.io', password: 'password123' }
 
 const id = process.argv[2]
 const { default: page } = await import(`./pages/${id}.mjs`)
-// The standalone app serves everything from one port and has no sign-in
+// The standalone app serves everything from one port, and starts with no account
 const standalone = page.app === 'standalone'
-const BASE = 'http://localhost:3000'
+const BASE = `http://localhost:${standalone ? process.env.STANDALONE_PORT || 3000 : 3000}`
 const API = standalone ? BASE : 'http://localhost:3001'
 const out = `${process.env.REPO}/docs/manual/images/${id}`
 
@@ -105,6 +105,12 @@ function xlsx(fileName, rows) {
   return fileName
 }
 
+/** For Better Auth's routes, which do not wrap their answer */
+async function api0(path, body) {
+  const res = await p.request.post(API + path, { data: body, headers: { origin: BASE } })
+  if (!res.ok()) throw new Error(`${path}: ${res.status()} ${await res.text()}`)
+}
+
 /** Set something up through the API, when the page is not about doing it */
 async function api(path, body, method = 'POST') {
   const res = await p.request.fetch(API + path, { method, data: body, headers: { origin: BASE } })
@@ -130,10 +136,10 @@ async function importSample() {
 }
 
 const t = {
-  p, go, click, shot, xlsx, settle, api, importSample,
+  user: USER, p, go, click, shot, xlsx, settle, api, importSample,
   /** Open the settings window on one of its tabs */
   async settings(tab) {
-    await click(p.getByText(standalone ? 'Local User' : USER.email).first())
+    await click(p.getByText(USER.email).first())
     await click(p.getByRole('dialog').getByRole('button', { name: tab, exact: true }))
   },
   button: (name, exact) => p.getByRole('button', { name, exact }).first(),
@@ -147,6 +153,8 @@ try {
     await p.locator('input[type=password]').fill(USER.password)
     await p.locator('button[type=submit]').click()
     await p.waitForURL('**/dashboard')
+  } else if (page.signUp !== false) {
+    await api0('/api/auth/sign-up/email', USER)
   }
 
   // A page with `stills` writes its own files elsewhere

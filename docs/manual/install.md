@@ -4,9 +4,9 @@ summary: Download one file, run it, and know where your data is.
 order: 1
 ---
 
-Wridhy is a single file you run on your own computer. There is no installer and no sign-up, and it opens in your web browser. No coding is needed, though on macOS and Linux you type a couple of commands the first time.
+Wridhy is a single file you run on your own computer. There is no installer, and it opens in your web browser. You create an account on the first visit, which stays on your computer. No coding is needed, though on macOS and Linux you type a couple of commands the first time.
 
-**Read this before you start.** While Wridhy is running, other devices on the same network can open it, and it asks for no password. Anyone who does can see and change your data. Run it only on a network you trust, such as your home, turn on your computer's firewall, and close Wridhy when you are done.
+**Read this before you start.** While Wridhy is running, other devices on the same network can open it. They need a password to see your data, but the connection is not encrypted, and they can create accounts of their own. Run it only on a network you trust, such as your home, turn on your computer's firewall, and close Wridhy when you are done.
 
 ## 1. Download
 
@@ -51,25 +51,39 @@ chmod +x wridhy-linux-x64
 ./wridhy-linux-x64
 ```
 
-## 3. Your first screen
+## 3. Create your account
 
 Your browser opens by itself. If it does not, look in the terminal window for the line **Running at** and open that address. It is usually `http://localhost:3000`.
 
-![The empty Dashboard on first run, inviting you to connect your first account](images/install/01-first-screen.png)
+Enter your name, email and a password of at least 8 characters, then choose **Sign up**. No email is sent. The email is only what you sign in with.
+
+![The Create an account screen with Sign up outlined](images/install/01-create-account.png)
+
+**Do this straight away, and remember the password.**
+
+### Updating from a version without accounts
+
+The screen says **Wridhy now asks you to sign in**. Create your account the same way: everything you entered before stays, and belongs to that account. Until you do, anyone on your network who gets there first can claim it.
+
+## 4. Your first screen
+
+![The empty Dashboard on first run, inviting you to connect your first account](images/install/02-first-screen.png)
 
 Keep the terminal window open: it is Wridhy. To stop Wridhy, click that window and press `Ctrl + C`.
 
-## 4. Put your name on it
+Your name is at the bottom of the sidebar. Choose it to change your details. **Logout**, under it, signs you out.
 
-Choose **Local User** at the bottom of the sidebar, type your name, and choose **Save Changes**.
-
-![The Profile window for Local User](images/install/02-profile.png)
+![The Profile window](images/install/03-profile.png)
 
 ## If something goes wrong
 
 ### The browser shows nothing
 
 Check that the terminal window is still open, and use the address after **Running at**. If another program already uses port 3000, Wridhy picks the next free one, such as 3001.
+
+### I forgot my password
+
+Reset it from the terminal: see [backup, update and troubleshooting](backup-and-update.md#5-reset-a-forgotten-password).
 
 ### macOS says the file cannot be opened
 
@@ -79,6 +93,6 @@ Run the `chmod` and `xattr` lines above again, with the exact file name.
 
 Read the last lines in the terminal. Wridhy also writes a log file, described in [backup, update and troubleshooting](backup-and-update.md).
 
-### I am a developer, or want partner logins
+### I want my partner to sign in too
 
-Running Wridhy as a server, with sign-in, is covered in the [developer setup guide](../installation-developers.md).
+See [sharing with your household](household.md#4-give-your-partner-their-own-login).

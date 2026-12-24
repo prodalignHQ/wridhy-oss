@@ -43,15 +43,23 @@ Open **Analysis** to see each person's share, and **Settle Up** for who pays who
 
 ## 4. Give your partner their own login
 
-**This needs Wridhy running as a server.** The downloaded app has no sign-in, so ignore **Link Profile** there. A developer can set up the server with the [developer guide](../installation-developers.md).
+With their own login, your partner can see and change **everything** in your household: accounts, transactions, invoices, net worth, salary and income. Only an admin can give one.
 
-On a server, your partner first creates their own account. You then choose **Link Profile** on their card.
+On **Household**, choose **Link Profile** on their card.
 
 ![A person's card with Link Profile outlined](images/household/07-link-profile.png)
 
-Send the link to them only. Whoever accepts it can see and change everything in your household. It works once and expires in 7 days.
+Under **New profile**, enter their email and a password, then choose **Create and link**. Let them type the password themselves: changing it later needs the [reset command](backup-and-update.md#5-reset-a-forgotten-password).
 
-![The invitation link window](images/household/08-invite-link.png)
+![The window for creating a partner's login, with Create and link outlined](images/household/08-new-login.png)
+
+If they already have an account here with nothing in it, choose **Existing profile** and then **Link** beside their name.
+
+They sign in on your computer after you choose **Logout**. From another device on your home network, they open your computer's network address with the same port, such as `http://192.168.1.20:3000`, while Wridhy is running.
+
+**Running Wridhy as a server?** **Link Profile** gives you an invitation link instead. Your partner creates their account, then opens the link. Send it to them only: it works once and expires in 7 days.
+
+**Remove access** on their card takes the login out of your household again. What they added stays.
 
 ## 5. Add more admins
 
@@ -61,13 +69,17 @@ Once someone has their own login, an admin can choose **Make admin** on their ca
 
 ## If something goes wrong
 
-### "Merging households is not supported yet"
+### "An account with this email already exists. Link it instead."
 
-Your partner's account already has its own data or members. They need an account with nothing in it to join yours.
+Use **Existing profile**, or a different email.
+
+### "Merging households is not supported yet", or their account is not listed
+
+Their account already has its own data or members. Only an empty account can join yours.
 
 ### "This household invite link is invalid or expired"
 
-Links work once, for 7 days. Make a new one with **Link Profile**.
+Server installs only. Links work once, for 7 days. Make a new one with **Link Profile**.
 
 ### A split is wrong
 

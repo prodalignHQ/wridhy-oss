@@ -1,6 +1,6 @@
 // Screenshots for docs/manual/household.md
 export default {
-  seed: 'fresh',
+  app: 'standalone',
   start: '/transactions',
   sources: ['apps/web/components/profile', 'apps/web/components/transactions', 'apps/web/components/invoices', 'apps/web/app/(app)/invoices', 'apps/web/app/(app)/link-household', 'apps/api/src/routes/owners.ts'],
   async run({ p, go, click, shot, button, dialog, settings, importSample }) {
@@ -18,7 +18,13 @@ export default {
     const link = dialog().getByRole('button', { name: /Link Profile/ }).first()
     await shot('07-link-profile', { marks: [link], frame: dialog() })
     await click(link)
-    await shot('08-invite-link', { frame: dialog() })
+    const form = dialog()
+    await form.locator('#link-email').fill('rori@wridhy.io')
+    await form.locator('#link-password').fill('password123')
+    await shot('08-new-login', { marks: [form.getByRole('button', { name: 'Create and link' })], frame: form })
+    // Close it without creating the login
+    await p.keyboard.press('Escape')
+    await form.getByText('Link Rori to a Profile').waitFor({ state: 'hidden' })
 
     await go('/transactions')
     const popover = () => p.locator('[data-slot=popover-content]').last()
