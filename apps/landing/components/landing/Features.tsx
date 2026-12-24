@@ -1,50 +1,48 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronDown } from "lucide-react"
+import { Plus } from "lucide-react"
+import { LazyVideo, Reveal } from "@/components/landing/motion"
 import { categories } from "@/lib/features"
 import { CURRENT_VERSION } from "@/lib/version"
 import { cn } from "@/lib/utils"
 
 export default function Features() {
   const [categoryId, setCategoryId] = useState(categories[0].id)
-  const [openId, setOpenId] = useState<string | null>(
-    categories[0].features[0].id,
-  )
+  const [openId, setOpenId] = useState<string | null>(null)
   const category = categories.find((c) => c.id === categoryId) ?? categories[0]
 
-  const selectCategory = (id: string) => {
-    setCategoryId(id)
-    setOpenId(categories.find((c) => c.id === id)?.features[0].id ?? null)
-  }
-
   return (
-    <section
-      id="features"
-      className="scroll-mt-16 border-t border-border/70 py-12 sm:py-16"
-    >
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Explore features
-        </h2>
+    <section id="features" className="scroll-mt-16 bg-[var(--tint)] px-6 py-28 sm:py-40">
+      <div className="mx-auto max-w-2xl">
+        <Reveal>
+          <h2 className="display h-section">A closer look</h2>
+        </Reveal>
 
         <div
-          role="tablist"
+          role="group"
           aria-label="Feature categories"
-          className="mt-6 flex flex-wrap gap-2"
+          className="rail -mx-6 mt-10 border-b border-[var(--line)] px-6"
         >
           {categories.map((c) => (
             <button
               key={c.id}
-              role="tab"
               type="button"
-              aria-selected={c.id === categoryId}
-              onClick={() => selectCategory(c.id)}
+              aria-pressed={c.id === categoryId}
+              onClick={(e) => {
+                setCategoryId(c.id)
+                setOpenId(null)
+                e.currentTarget.scrollIntoView({
+                  behavior: "smooth",
+                  block: "nearest",
+                  inline: "center",
+                })
+              }}
               className={cn(
-                "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+                "shrink-0 border-b-2 pt-1 pb-3 text-sm font-bold whitespace-nowrap transition-colors duration-300",
                 c.id === categoryId
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:bg-surface hover:text-foreground",
+                  ? "border-[var(--ink)]"
+                  : "border-transparent text-[var(--soft)]",
               )}
             >
               {c.title}
@@ -52,82 +50,67 @@ export default function Features() {
           ))}
         </div>
 
-        <p className="mt-4 text-sm text-muted-foreground">{category.blurb}</p>
+        <p key={category.id} className="fade-up mt-6 text-[var(--soft)]">
+          {category.blurb}
+        </p>
 
-        <div role="tabpanel" className="mt-4 space-y-3">
+        <ul key={`${category.id}-list`} className="fade-up mt-4">
           {category.features.map((feature) => {
             const open = openId === feature.id
             return (
-              <article
-                key={feature.id}
-                className="overflow-hidden rounded-xl border border-border bg-card"
-              >
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  onClick={() => setOpenId(open ? null : feature.id)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface/50"
-                >
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-semibold text-foreground">
-                      {feature.title}
-                    </span>
-                    {feature.since === CURRENT_VERSION && (
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                        New in v{feature.since}
-                      </span>
-                    )}
-                  </span>
-                  <ChevronDown
-                    size={18}
-                    className={cn(
-                      "shrink-0 text-muted-foreground transition-transform",
-                      open && "rotate-180",
-                    )}
-                  />
-                </button>
-
-                {open && (
-                  <div className="space-y-4 border-t border-border p-4">
-                    <p className="text-base leading-relaxed text-muted-foreground">
-                      {feature.description}
-                      {feature.links && (
-                        <>
-                          {" See: "}
-                          {feature.links.map((link, idx) => (
-                            <span key={link.label}>
-                              {idx > 0 && " / "}
-                              <a
-                                href={link.href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
-                              >
-                                {link.label}
-                              </a>
-                            </span>
-                          ))}
-                        </>
+              <li key={feature.id} className="border-b border-[var(--line)]">
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`feature-${feature.id}`}
+                    onClick={() => setOpenId(open ? null : feature.id)}
+                    className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                  >
+                    <span>
+                      <span className="font-serif text-xl">{feature.title}</span>
+                      {feature.since === CURRENT_VERSION && (
+                        <span className="eyebrow ml-3 !text-[var(--sage-ink)]">New</span>
                       )}
-                    </p>
-                    <div className="overflow-hidden rounded-lg border border-border">
-                      <video
-                        src={feature.video}
-                        aria-label={feature.title}
-                        autoPlay
-                        controls
-                        loop
-                        muted
-                        playsInline
-                        className="block h-auto w-full"
-                      />
+                    </span>
+                    <Plus
+                      size={18}
+                      strokeWidth={1.5}
+                      className={cn(
+                        "shrink-0 transition-transform duration-500",
+                        open && "rotate-45",
+                      )}
+                    />
+                  </button>
+                </h3>
+
+                <div id={`feature-${feature.id}`} className={cn("fold", open && "open")}>
+                  <div>
+                    <div className="space-y-5 pb-6">
+                      <p className="leading-relaxed text-[var(--soft)]">
+                        {feature.description}
+                        {feature.links?.map((link) => (
+                          <a
+                            key={link.label}
+                            href={link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-3 block text-sm font-bold text-[var(--ink)] underline underline-offset-4"
+                          >
+                            {link.label}
+                          </a>
+                        ))}
+                      </p>
+                      <div className="card overflow-hidden !rounded-xl">
+                        {open && <LazyVideo src={feature.video} label={feature.title} />}
+                      </div>
                     </div>
                   </div>
-                )}
-              </article>
+                </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
       </div>
     </section>
   )

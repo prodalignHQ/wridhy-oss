@@ -2,73 +2,52 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-caladea), Georgia, serif;
-  --font-heading: var(--font-caladea), Georgia, serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  /* Smallest type step: badges, chart ticks and dense table metadata (DESIGN.md) */
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 0.875rem;
-  --color-border: var(--border);
-  --color-border-subtle: var(--border-subtle);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-surface: var(--surface);
-  --color-surface-hover: var(--surface-hover);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-accent-green: var(--accent-green);
-  --color-accent-green-bg: var(--accent-green-bg);
-  --color-accent-amber: var(--accent-amber);
-  --color-accent-amber-bg: var(--accent-amber-bg);
-}
-
-/* Palette from DESIGN.md, shared with the web app */
+/*
+ * Forest, the same theme as the web app (DESIGN.md): deep forest green on
+ * ivory, green (--sage) for savings, sand (--clay) for spending. The whole
+ * palette is the two blocks of variables below.
+ */
 :root {
-  --background: #F4F5F7;
-  --foreground: #1A1B1E;
-  --surface: #EDEFF2;
-  --surface-hover: #E4E7EC;
-  --card: #FFFFFF;
-  --card-foreground: #1A1B1E;
-  --primary: #051635;
-  --primary-foreground: #FFFFFF;
-  --muted: #EDEFF2;
-  --muted-foreground: #45464E;
-  --border: #D0D5DD;
-  --border-subtle: #E1E2EB;
-  --accent-green: #236B4E;
-  --accent-green-bg: #E3F2EB;
-  --accent-amber: #b45309;
-  --accent-amber-bg: #fef3c7;
+  color-scheme: light;
+  --paper: #f6f3ea;
+  --tint: #ece7d8;
+  --sheet: #fcfaf4;
+  --ink: #17352a;
+  --soft: #55645a;
+  --line: rgba(23, 53, 42, 0.14);
+  --sage: #2f6b4f;
+  --sage-ink: #2f6b4f;
+  --clay: #bb9a5e;
 }
 
 .dark {
-  --background: #121316;
-  --foreground: #F1F3F5;
-  --surface: #181A1E;
-  --surface-hover: #1F2127;
-  --card: #181A1E;
-  --card-foreground: #F1F3F5;
-  --primary: #B7C6EE;
-  --primary-foreground: #121A2E;
-  --muted: #1F2127;
-  --muted-foreground: #A1A7B3;
-  --border: #2E323B;
-  --border-subtle: #272A31;
-  --accent-green: #34d399;
-  --accent-green-bg: rgba(16, 185, 129, 0.12);
-  --accent-amber: #fbbf24;
-  --accent-amber-bg: rgba(245, 158, 11, 0.12);
+  color-scheme: dark;
+  --paper: #0f1612;
+  --tint: #131c17;
+  --sheet: #18221c;
+  --ink: #ece8da;
+  --soft: #a0aca2;
+  --line: rgba(236, 232, 218, 0.13);
+  --sage: #6fae8a;
+  --sage-ink: #93c4a6;
+  --clay: #d1b57c;
+}
+
+@theme inline {
+  --font-sans: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-caladea), Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--sheet);
+  --color-surface: var(--tint);
+  --color-muted: var(--tint);
+  --color-muted-foreground: var(--soft);
+  --color-border: var(--line);
+  --color-primary: var(--ink);
 }
 
 @layer base {
-  /* Page titles and section headings (DESIGN.md: headline-lg / headline-md) */
   h1,
   h2 {
     @apply font-serif font-bold;
@@ -82,19 +61,260 @@
     -webkit-font-smoothing: antialiased;
   }
   body {
-    @apply bg-background text-foreground selection:bg-primary/15 selection:text-foreground;
+    @apply bg-background text-foreground selection:bg-primary/15;
+    overflow-x: clip;
   }
 }
 
-/* Tabular figures for financial numbers */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+@layer components {
+  /* The calculator trades sage and clay for a clearer green and red */
+  .money {
+    --sage: #1f8a4c;
+    --clay: #d0453b;
+  }
+  .dark .money {
+    --sage: #4cc47e;
+    --clay: #f2705f;
+  }
+
+  /* ── Type ───────────────────────────────────────────── */
+  .display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  .display em {
+    display: block;
+    color: var(--sage-ink);
+  }
+  .h-hero {
+    font-size: clamp(2.75rem, 10vw, 5.25rem);
+  }
+  .h-section {
+    font-size: clamp(2rem, 6.5vw, 3.25rem);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+
+  /* ── Surfaces & buttons ─────────────────────────────── */
+  .card {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      opacity 200ms ease;
+  }
+  .btn:hover {
+    border-color: var(--ink);
+  }
+  .btn-solid {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  .btn-solid:hover {
+    opacity: 0.88;
+  }
+  :is(a, button, input):focus-visible {
+    outline: 2px solid var(--sage);
+    outline-offset: 3px;
+  }
+
+  /* ── Gentle entrances ───────────────────────────────── */
+  .fade-up {
+    animation: fade-up 0.9s cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  @media (scripting: enabled) {
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(16px);
+      transition:
+        opacity 0.9s ease,
+        transform 0.9s cubic-bezier(0.2, 0, 0, 1);
+      transition-delay: var(--delay, 0ms);
+    }
+    [data-reveal].is-in {
+      opacity: 1;
+      transform: none;
+    }
+    .strike {
+      background-size: 0% 1px;
+    }
+  }
+  /* A background, not a pseudo-element, so every wrapped line gets struck */
+  .strike {
+    background: linear-gradient(var(--clay), var(--clay)) 0 56% / 100% 1px no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition: background-size 1.2s 0.5s ease;
+  }
+  .is-in .strike {
+    background-size: 100% 1px;
+  }
+
+  /* ── Scroll-lit text ────────────────────────────────── */
+  .lit > span {
+    opacity: clamp(0.22, calc(var(--p, 1) * (var(--n) + 6) - var(--i)), 1);
+    transition: opacity 300ms ease;
+  }
+
+  /* ── Sliders & buckets ──────────────────────────────── */
+  .range {
+    appearance: none;
+    width: 100%;
+    height: 40px;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--c) var(--v), var(--line) var(--v));
+  }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -10px;
+    border: 2px solid var(--c);
+    border-radius: 999px;
+    background: var(--sheet);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+  .range::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line);
+  }
+  .range::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--c);
+  }
+  .range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--c);
+    border-radius: 999px;
+    background: var(--sheet);
+  }
+  /* A coin drops into the savings bucket and stays */
+  .drop-in {
+    animation: drop-in 0.5s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  /* Drops into the spending bucket, rests, then fades away */
+  .experience {
+    animation: experience 5s both;
+  }
+
+  /* ── Category tabs ──────────────────────────────────── */
+  .rail {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── Accordion ──────────────────────────────────────── */
+  .fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 0.45s cubic-bezier(0.2, 0, 0, 1),
+      visibility 0.45s;
+  }
+  .fold.open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+  .fold > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* ── Mobile menu ────────────────────────────────────── */
+  .menu {
+    background: var(--paper);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.35s ease,
+      visibility 0.35s;
+  }
+  .menu.open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-delay: 0ms !important;
+      transition-delay: 0ms !important;
+    }
+  }
 }
 
-/* Subtle paper texture border style */
-.editorial-border {
-  border-width: 1px;
-  border-color: var(--border);
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes experience {
+  0% {
+    opacity: 0;
+    transform: translateY(-5rem);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes drop-in {
+  from {
+    transform: translateY(-6rem);
+  }
 }
 
 /* Reduced motion preference */

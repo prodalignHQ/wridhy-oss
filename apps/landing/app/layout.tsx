@@ -24,9 +24,9 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Wridhy",
+  title: "Wridhy · Your income grew. Did your savings?",
   description:
-    "Wridhy is a financial command centre that helps you track your long-term spending patterns, net worth and financial health. 100% offline • Self-hosted • Zero telemetry.",
+    "A financial command centre for your long-term spending patterns, net worth and financial health. 100% offline • Self-hosted • Zero telemetry.",
 }
 
 export default function RootLayout({
