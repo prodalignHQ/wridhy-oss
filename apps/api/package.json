@@ -26,6 +26,7 @@
     "dotenv": "^17.3.1",
     "drizzle-orm": "^0.45.1",
     "hono": "^4.7.4",
+    "pdfjs-dist": "5.4.296",
     "zod": "^3.24.2"
   },
   "devDependencies": {

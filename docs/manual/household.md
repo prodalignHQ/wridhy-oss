@@ -53,6 +53,12 @@ Send the link to them only. Whoever accepts it can see and change everything in 
 
 ![The invitation link window](images/household/08-invite-link.png)
 
+## 5. Add more admins
+
+Whoever created the household is its admin. Admins can invite and remove people and manage connectors.
+
+Once someone has their own login, an admin can choose **Make admin** on their card. All admins are equal, so a new admin can also remove you. **Remove admin** turns them back into an ordinary member. A household always keeps at least one admin.
+
 ## If something goes wrong
 
 ### "Merging households is not supported yet"

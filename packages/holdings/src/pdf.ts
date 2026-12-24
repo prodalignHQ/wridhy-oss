@@ -20,6 +20,8 @@ export async function pdfToText(data: Uint8Array, password?: string): Promise<st
     if (e?.name === 'PasswordException' || /password/i.test(String(e?.message ?? ''))) {
       throw new HoldingsPasswordError()
     }
+    // The message below is all the user sees, so keep the cause in the log
+    console.error('[holdings] could not read PDF:', err)
     throw new HoldingsParseError('The attachment is not a readable PDF.')
   }
 }

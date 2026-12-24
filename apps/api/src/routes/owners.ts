@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { randomBytes } from 'node:crypto'
 import { db, financialAccounts } from '@wridhy/db'
 import { owners, ownerLinkInvites, transactionOwners, users, gmailConnections, householdMembers } from '@wridhy/db'
-import { linkAccountToOwner, listLinkableAccounts, acceptInvite, removeMember, HouseholdError } from '@wridhy/db/household'
+import { linkAccountToOwner, listLinkableAccounts, acceptInvite, removeMember, setMemberRole, HouseholdError } from '@wridhy/db/household'
 import { isTrustedOrigin } from '@wridhy/db/origins'
 import { createAccount, isLocalInstall } from '@wridhy/db/local-account'
 import { createMiddleware } from 'hono/factory'
@@ -461,6 +461,24 @@ ownersRoute.delete('/:id/membership', async (c) => {
 
   try {
     await removeMember(memberUserId)
+  } catch (err) {
+    return householdErrorResponse(c, err)
+  }
+  return c.json({ success: true, data: null })
+})
+
+const roleSchema = z.object({ role: z.enum(['admin', 'member']) })
+
+ownersRoute.patch('/:id/role', zValidator('json', roleSchema), async (c) => {
+  if (c.get('householdRole') !== 'admin') {
+    return c.json(
+      { success: false, error: { code: 'FORBIDDEN', message: 'Only a household admin can change roles.' } },
+      403
+    )
+  }
+
+  try {
+    await setMemberRole(c.get('householdId'), c.req.param('id'), c.req.valid('json').role)
   } catch (err) {
     return householdErrorResponse(c, err)
   }

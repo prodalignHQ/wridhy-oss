@@ -91,6 +91,7 @@ export function HouseholdTab() {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [ownerToDelete, setOwnerToDelete] = useState<Owner | null>(null)
   const [ownerToUnlink, setOwnerToUnlink] = useState<Owner | null>(null)
+  const [roleChange, setRoleChange] = useState<{ owner: Owner; role: 'admin' | 'member' } | null>(null)
   const [ownerToEdit, setOwnerToEdit] = useState<Owner | null>(null)
   const [editName, setEditName] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
@@ -217,7 +218,7 @@ export function HouseholdTab() {
         method: 'PATCH',
         body: JSON.stringify({ name: trimmed }),
       })
-      setOwners((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
+      setOwners((prev) => prev.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)))
       toast.success('Name updated successfully')
       setOwnerToEdit(null)
     } catch (err: any) {
@@ -273,6 +274,23 @@ export function HouseholdTab() {
     }
   }
 
+  const onRoleConfirm = async () => {
+    if (!roleChange) return
+    try {
+      await apiClient.fetch(`/v1/owners/${roleChange.owner.id}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role: roleChange.role }),
+      })
+      toast.success('Role updated')
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to update role')
+    } finally {
+      setRoleChange(null)
+      fetchOwners()
+    }
+  }
+
+  const adminCount = owners.filter((o) => o.role === 'admin').length
   const isAdmin = owners.some((o) => o.isCurrentUser && o.role === 'admin')
   const memberCount = owners.filter((o) => o.isMember).length
 
@@ -467,6 +485,22 @@ export function HouseholdTab() {
                   <span className="text-2xs text-muted-foreground">No login</span>
                 )}
 
+                {owner.role === 'admin' && memberCount > 1 && (
+                  <Badge variant="outline" className="text-2xs">Admin</Badge>
+                )}
+
+                {isAdmin && owner.isMember && memberCount > 1 && (owner.role !== 'admin' || adminCount > 1) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRoleChange({ owner, role: owner.role === 'admin' ? 'member' : 'admin' })}
+                    className="h-7 text-2xs text-muted-foreground hover:text-foreground"
+                  >
+                    {owner.role === 'admin' ? 'Remove admin' : 'Make admin'}
+                  </Button>
+                )}
+
                 {owner.isCurrentUser && memberCount > 1 && (
                   <Button
                     type="button"
@@ -632,6 +666,34 @@ export function HouseholdTab() {
             <AlertDialogCancel className="bg-muted text-foreground hover:bg-secondary border-border">Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={onUnlinkConfirm} className="bg-rose-500 hover:bg-rose-600 text-white">
               {ownerToUnlink?.isCurrentUser ? 'Leave Household' : 'Remove Access'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Role Change Confirmation */}
+      <AlertDialog open={!!roleChange} onOpenChange={() => setRoleChange(null)}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {roleChange?.role === 'admin'
+                ? `Make ${roleChange.owner.name} an admin?`
+                : roleChange?.owner.isCurrentUser
+                  ? 'Stop being an admin?'
+                  : `Remove ${roleChange?.owner.name} as admin?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              {roleChange?.role === 'admin'
+                ? 'Admins can invite and remove members, including you, change who is an admin and manage connectors.'
+                : roleChange?.owner.isCurrentUser
+                  ? 'You will stay in the household as a member. Only another admin can make you an admin again.'
+                  : 'They will stay in the household as a member.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-muted text-foreground hover:bg-secondary border-border">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={onRoleConfirm}>
+              {roleChange?.role === 'admin' ? 'Make Admin' : 'Remove Admin'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

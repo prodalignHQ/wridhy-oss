@@ -131,6 +131,7 @@ gmailRoute.get('/status', async (c) => {
         .from(householdMembers)
         .innerJoin(users, eq(users.id, householdMembers.userId))
         .where(and(eq(householdMembers.householdId, o.householdId!), ne(householdMembers.userId, userId)))
+        .orderBy(asc(householdMembers.joinedAt))
       return {
         ownerId: o.id,
         memberName: o.name,

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, ne, not } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, isNull, ne, not, sql } from 'drizzle-orm'
 import {
   db,
   users,
@@ -273,6 +273,40 @@ export async function linkAccountToOwner(userId: string, ownerId: string) {
     // Sharing their Gmail stays their own choice
     await moveIntoOwner(userId, ownerId, false, tx)
     await tx.delete(ownerLinkInvites).where(and(eq(ownerLinkInvites.ownerId, ownerId), isNull(ownerLinkInvites.acceptedAt)))
+  })
+}
+
+/**
+ * Makes a member an admin, or an ordinary member again. A household always keeps one admin.
+ * Admins are equals: any of them can change another's role, including whoever created the household.
+ */
+export async function setMemberRole(householdId: string, ownerId: string, role: HouseholdRole) {
+  await db.transaction(async (tx) => {
+    // Writing the household row first makes concurrent role changes take turns,
+    // so two admins demoting each other cannot leave the household without one
+    await tx
+      .update(households)
+      .set({ name: sql`${households.name}` })
+      .where(eq(households.id, householdId))
+
+    const members = await tx.query.householdMembers.findMany({
+      where: eq(householdMembers.householdId, householdId),
+    })
+    const member = members.find((m) => m.ownerId === ownerId)
+    if (!member) throw new HouseholdError('NOT_FOUND', 'This person has no login in this household.')
+    if (member.role === role) return
+
+    if (role === 'member') {
+      if (!members.some((m) => m.role === 'admin' && m.id !== member.id)) {
+        throw new HouseholdError('BAD_REQUEST', 'A household needs at least one admin. Make someone else an admin first.')
+      }
+      // Invites are an admin's to hand out, so theirs stop working
+      await tx
+        .delete(ownerLinkInvites)
+        .where(and(eq(ownerLinkInvites.createdByUserId, member.userId), isNull(ownerLinkInvites.acceptedAt)))
+    }
+
+    await tx.update(householdMembers).set({ role }).where(eq(householdMembers.id, member.id))
   })
 }
 

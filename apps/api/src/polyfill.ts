@@ -1,3 +1,10 @@
+// @ts-ignore: the worker ships without type declarations
+import * as pdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs'
+
+// pdf.js loads its worker with a dynamic import that `bun build --compile` cannot see, so the
+// standalone binary would have no worker. Importing it here bundles it and hands it to pdf.js.
+;(globalThis as any).pdfjsWorker = pdfWorker
+
 // Headless polyfills for pdf-parse / pdfjs-dist
 if (typeof (globalThis as any).DOMMatrix === 'undefined') {
   ;(globalThis as any).DOMMatrix = class DOMMatrix {
