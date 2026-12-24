@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useState, useEffect, useMemo } from 'react'
 import {
   Dialog,
@@ -293,12 +294,22 @@ export function AddSalaryRevisionModal({
                 disabled={isEditing}
               >
                 <SelectTrigger id="salarySource" className="h-9 text-xs">
-                  <SelectValue placeholder="Select employer" />
+                  {/* Rendered here because the shared Select flattens an item to plain text, unmasking the CTC */}
+                  <SelectValue placeholder="Select employer">
+                    {(id: string) => {
+                      const source = salarySources.find((s) => s.id === id)
+                      return source ? (
+                        <MaskAmounts text={`${source.companyName} — ${source.role} (Current: ${formatINR(source.currentAnnualCtc)})`} />
+                      ) : (
+                        'Select employer'
+                      )
+                    }}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {salarySources.map((source) => (
                     <SelectItem key={source.id} value={source.id} className="text-xs">
-                      {source.companyName} — {source.role} (Current: {formatINR(source.currentAnnualCtc)})
+                      {source.companyName} — {source.role} (Current: <span className="font-mono">{formatINR(source.currentAnnualCtc)}</span>)
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -401,7 +412,7 @@ export function AddSalaryRevisionModal({
                 />
                 <p className="text-2xs text-muted-foreground">
                   {priorRevision
-                    ? `Date-wise baseline: ${formatINR(priorRevision.ctc)} (${typeof priorRevision.effectiveDate === 'string' ? priorRevision.effectiveDate.split('T')[0] : new Date(priorRevision.effectiveDate).toISOString().split('T')[0]})`
+                    ? <MaskAmounts text={`Date-wise baseline: ${formatINR(priorRevision.ctc)} (${typeof priorRevision.effectiveDate === 'string' ? priorRevision.effectiveDate.split('T')[0] : new Date(priorRevision.effectiveDate).toISOString().split('T')[0]})`} />
                     : 'Starting compensation (no revision before this date)'}
                 </p>
               </div>
@@ -411,7 +422,7 @@ export function AddSalaryRevisionModal({
               <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-2xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
                 <Info className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Date-wise adjustment:</strong> A subsequent revision exists on {typeof nextRevision.effectiveDate === 'string' ? nextRevision.effectiveDate.split('T')[0] : new Date(nextRevision.effectiveDate).toISOString().split('T')[0]} ({formatINR(nextRevision.ctc)}). Its hike % will be automatically recalculated date-wise against this revision upon save.
+                  <strong>Date-wise adjustment:</strong> A subsequent revision exists on {typeof nextRevision.effectiveDate === 'string' ? nextRevision.effectiveDate.split('T')[0] : new Date(nextRevision.effectiveDate).toISOString().split('T')[0]} (<span className="font-mono">{formatINR(nextRevision.ctc)}</span>). Its hike % will be automatically recalculated date-wise against this revision upon save.
                 </span>
               </div>
             )}

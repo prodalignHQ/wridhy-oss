@@ -174,7 +174,7 @@ export function SplitOwnerModal({
         {/* Equal split summary */}
         {n > 1 && (
           <div className="rounded-lg bg-muted/60 border border-border px-4 py-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-            Split equally — {formatINR(shareAmount)} each ({n} owners)
+            Split equally — <span className="font-mono">{formatINR(shareAmount)}</span> each ({n} owners)
           </div>
         )}
 

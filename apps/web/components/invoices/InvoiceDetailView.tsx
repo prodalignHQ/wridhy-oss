@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowDown,
@@ -660,7 +661,7 @@ export function InvoiceDetailView({
               {invoice.status}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground pl-1">{headerSubtitle}</p>
+          <p className="text-xs text-muted-foreground pl-1"><MaskAmounts text={headerSubtitle} /></p>
         </div>
 
         {invoice.status === 'draft' ? (
@@ -1132,7 +1133,7 @@ export function InvoiceDetailView({
                     >
                       Sub-total{' '}
                       <span className="normal-case font-normal text-muted-foreground ml-1.5">
-                        (Avg: {formatINR(filteredAverage)})
+                        (Avg: <span className="font-mono">{formatINR(filteredAverage)}</span>)
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right font-mono whitespace-nowrap tabular-nums">

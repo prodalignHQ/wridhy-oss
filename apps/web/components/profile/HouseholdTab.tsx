@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useEffect, useState } from 'react'
 import { Plus, Trash2, Lock, Pencil, Link2, Copy, Check, Mail, Loader2, CheckCircle2 } from 'lucide-react'
 import { z } from 'zod'
@@ -408,7 +409,7 @@ export function HouseholdTab() {
               )}
               {owner.notes && (
                 <p className="text-xs text-muted-foreground mt-1 italic line-clamp-2 leading-relaxed px-1">
-                  {owner.notes}
+                  <MaskAmounts text={owner.notes} />
                 </p>
               )}
 

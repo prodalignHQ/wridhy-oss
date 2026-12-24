@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useState } from 'react'
 import { Pencil, Trash2, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -122,7 +123,7 @@ export function GenericAssetTable({ assets, onAdd, onDelete, owners, defaultOwne
                 )}
               </span>
               {asset.metadata?.comments && (
-                <span className="text-2xs text-muted-foreground truncate mr-4">{asset.metadata.comments}</span>
+                <span className="text-2xs text-muted-foreground truncate mr-4"><MaskAmounts text={asset.metadata.comments} /></span>
               )}
             </div>
             

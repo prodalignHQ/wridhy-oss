@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -95,7 +96,7 @@ export function SalaryProrationCalculator({ owners, onSyncToIncomeGrowth }: Sala
       if (data.totalEarnedSalary === 0) {
         toast.info(`No salary records or revisions found overlapping with ${financialYear}`)
       } else {
-        toast.success(`Calculated earned salary: ${formatINR(data.totalEarnedSalary)}`)
+        toast.success(<MaskAmounts text={`Calculated earned salary: ${formatINR(data.totalEarnedSalary)}`} />)
       }
     } catch (err: any) {
       console.error(err)
@@ -128,7 +129,7 @@ export function SalaryProrationCalculator({ owners, onSyncToIncomeGrowth }: Sala
       })
 
       if (mode === 'add') {
-        toast.success(`Successfully added ${formatINR(result.totalEarnedSalary)} to existing ${result.financialYear} in Income Growth!`)
+        toast.success(<MaskAmounts text={`Successfully added ${formatINR(result.totalEarnedSalary)} to existing ${result.financialYear} in Income Growth!`} />)
       } else if (mode === 'overwrite') {
         toast.success(`Updated ${result.financialYear} in Income Growth with calculated salary!`)
       } else {
@@ -245,7 +246,7 @@ export function SalaryProrationCalculator({ owners, onSyncToIncomeGrowth }: Sala
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <span>
-                  <strong>{result.financialYear}</strong> already has data in Income Growth ({formatINR(result.existingIncomeRecord.grossIncome)} gross). Syncing will ask to add to the present FY to avoid double entries.
+                  <strong>{result.financialYear}</strong> already has data in Income Growth (<span className="font-mono">{formatINR(result.existingIncomeRecord.grossIncome)}</span> gross). Syncing will ask to add to the present FY to avoid double entries.
                 </span>
               </div>
             </div>

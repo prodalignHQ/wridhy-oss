@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { ownerColor } from '@/lib/owner-color'
 import { useState } from 'react'
 import { ArrowDownLeft, ChevronDown, FileSpreadsheet, TrendingUp, User, Users, Zap } from 'lucide-react'
@@ -286,7 +287,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                 {activeOwner && householdOutflow > 0
                   ? `${((totalOutflow / householdOutflow) * 100).toFixed(1)}% of household outflow`
                   : hasIncome
-                    ? `Net flow: ${netFlow >= 0 ? '+' : '−'}${formatINR(Math.abs(netFlow))}`
+                    ? <MaskAmounts text={`Net flow: ${netFlow >= 0 ? '+' : '−'}${formatINR(Math.abs(netFlow))}`} />
                     : 'Spendings + Investments'}
               </p>
             </div>
@@ -441,7 +442,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                             {(cat.oneTimeTotal ?? 0) > 0 && (
                               <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 py-0.5 text-2xs font-semibold text-amber-800">
                                 <Zap size={8} />
-                                {formatINR(cat.oneTimeTotal ?? 0)}
+                                <span className="font-mono">{formatINR(cat.oneTimeTotal ?? 0)}</span>
                               </span>
                             )}
                           </div>
@@ -498,7 +499,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                               {(cat.oneTimeTotal ?? 0) > 0 && (
                                 <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 py-0.5 text-2xs font-semibold text-amber-800">
                                   <Zap size={8} />
-                                  {formatINR(cat.oneTimeTotal ?? 0)}
+                                  <span className="font-mono">{formatINR(cat.oneTimeTotal ?? 0)}</span>
                                 </span>
                               )}
                             </div>

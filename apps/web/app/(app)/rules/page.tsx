@@ -1,5 +1,6 @@
 'use client'
 
+import { useUIStore } from '@/lib/store/ui.store'
 import { useEffect, useState, useCallback } from 'react'
 import { toast } from 'sonner'
 import {
@@ -80,6 +81,7 @@ function RuleRow({
   onDelete: (rule: Rule) => void
   onToggle: (rule: Rule, active: boolean) => void
 }) {
+  const isPrivacyMode = useUIStore((s) => s.isPrivacyMode)
   const isSystem = rule.source === 'system'
 
   return (
@@ -100,7 +102,7 @@ function RuleRow({
       <div className="flex-1 min-w-0 grid grid-cols-3 gap-2 text-sm">
         <div className="text-muted-foreground capitalize">{rule.matchField}</div>
         <div className="text-muted-foreground">{rule.matchType}</div>
-        <div className="font-mono text-foreground/80 truncate" title={rule.matchValue}>
+        <div className="font-mono text-foreground/80 truncate" title={isPrivacyMode && rule.matchField === 'amount' ? undefined : rule.matchValue}>
           {rule.matchValue}
         </div>
       </div>
@@ -170,7 +172,7 @@ function ConfirmDialog({
   onClose: () => void
   onConfirm: () => void
   title: string
-  description: string
+  description: React.ReactNode
   loading?: boolean
 }) {
   return (
@@ -587,7 +589,13 @@ export default function RulesPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteRule}
         title="Delete Rule"
-        description={`Are you sure you want to delete the rule "${deleteTarget?.matchValue}"? This cannot be undone.`}
+        description={
+          <>
+            Are you sure you want to delete the rule &quot;
+            <span className={deleteTarget?.matchField === 'amount' ? 'font-mono' : undefined}>{deleteTarget?.matchValue}</span>
+            &quot;? This cannot be undone.
+          </>
+        }
       />
 
       {/* Category Dialog */}

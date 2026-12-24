@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useState, useEffect, useMemo } from 'react'
 import {
   Dialog,
@@ -282,7 +283,7 @@ export function AddIncomeModal({
           ? `${prev}\nAdded from Salary Progress: ${sourcesSummary}`
           : `Added from Salary Progress: ${sourcesSummary}`
       )
-      toast.success(`Added ${formatINR(earnedSalary)} to present FY data!`)
+      toast.success(<MaskAmounts text={`Added ${formatINR(earnedSalary)} to present FY data!`} />)
     } else {
       setGrossIncome(String(earnedSalary))
       setSalary(String(earnedSalary))
@@ -295,7 +296,7 @@ export function AddIncomeModal({
           ? `${prev}\nCalculated from Salary Progress: ${sourcesSummary}`
           : `Calculated from Salary Progress: ${sourcesSummary}`
       )
-      toast.success(`Loaded ${formatINR(earnedSalary)} from Salary Progress!`)
+      toast.success(<MaskAmounts text={`Loaded ${formatINR(earnedSalary)} from Salary Progress!`} />)
     }
   }
 
@@ -758,6 +759,7 @@ export function AddIncomeModal({
                 Notes & Remarks
               </Label>
               <Textarea
+                data-privacy-amount={notes.includes('₹') || undefined}
                 id="notes"
                 placeholder="e.g. Promoted to Senior Lead in Oct, received 20% appraisal bonus"
                 value={notes}

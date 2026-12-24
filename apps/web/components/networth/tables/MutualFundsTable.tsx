@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useState } from 'react'
 import { Pencil, Trash2, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -138,7 +139,7 @@ export function MutualFundsTable({ assets, onAdd, onDelete, owners, defaultOwner
                 )}
               </span>
               {asset.metadata.comments && (
-                <span className="text-xs text-muted-foreground truncate">{asset.metadata.comments}</span>
+                <span className="text-xs text-muted-foreground truncate"><MaskAmounts text={asset.metadata.comments} /></span>
               )}
             </div>
             

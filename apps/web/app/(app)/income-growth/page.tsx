@@ -1,5 +1,7 @@
 'use client'
 
+import { useUIStore } from '@/lib/store/ui.store'
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { ownerColor } from '@/lib/owner-color'
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
@@ -67,6 +69,7 @@ interface IncomeGrowthResponse {
 }
 
 export default function IncomeGrowthPage() {
+  const isPrivacyMode = useUIStore((s) => s.isPrivacyMode)
   const [data, setData] = useState<IncomeGrowthResponse | null>(null)
   const [owners, setOwners] = useState<Owner[]>([])
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('all')
@@ -429,8 +432,8 @@ export default function IncomeGrowthPage() {
                                 ))}
                             </div>
                           ) : record.notes ? (
-                            <span className="text-muted-foreground text-xs truncate block" title={record.notes}>
-                              {record.notes}
+                            <span className="text-muted-foreground text-xs truncate block" title={record.notes.includes('₹') && isPrivacyMode ? undefined : record.notes}>
+                              <MaskAmounts text={record.notes} />
                             </span>
                           ) : (
                             <span className="text-muted-foreground text-2xs">—</span>
@@ -485,9 +488,9 @@ export default function IncomeGrowthPage() {
         open={!!recordToDelete}
         onOpenChange={(open) => !open && setRecordToDelete(null)}
         title={`Delete ${recordToDelete?.financialYear} Income?`}
-        description={`This will permanently remove the recorded income of ${formatINR(
+        description={<MaskAmounts text={`This will permanently remove the recorded income of ${formatINR(
           recordToDelete?.grossIncomeNumber || 0
-        )} for ${recordToDelete?.financialYear}.`}
+        )} for ${recordToDelete?.financialYear}.`} />}
         confirmLabel="Delete Record"
         destructive
         loading={isDeleting}

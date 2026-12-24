@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Search } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -241,7 +242,7 @@ export function OwnerPicker({
           <div className="border-t border-border pt-1.5 flex items-center justify-between gap-2 px-1">
             <span className="text-2xs text-muted-foreground truncate">
               {showSplitSummary
-                ? `Split ${selectedIds.size} ways · ${formatINR(parsedAmount / selectedIds.size)}`
+                ? <MaskAmounts text={`Split ${selectedIds.size} ways · ${formatINR(parsedAmount / selectedIds.size)}`} />
                 : `${selectedIds.size} selected`}
             </span>
             <Button

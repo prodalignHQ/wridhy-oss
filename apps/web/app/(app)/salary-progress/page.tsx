@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { ownerColor } from '@/lib/owner-color'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -551,7 +552,7 @@ export default function SalaryProgressPage() {
                             {source.endDate ? source.endDate.split('T')[0] : 'Present'}
                           </span>
                           {source.notes && (
-                            <span className="text-muted-foreground italic">“{source.notes}”</span>
+                            <span className="text-muted-foreground italic">“<MaskAmounts text={source.notes} />”</span>
                           )}
                         </div>
                       </div>
@@ -665,7 +666,7 @@ export default function SalaryProgressPage() {
 
                                     {rev.notes && (
                                       <p className="text-2xs text-muted-foreground italic">
-                                        “{rev.notes}”
+                                        “<MaskAmounts text={rev.notes} />”
                                       </p>
                                     )}
                                   </div>
@@ -848,7 +849,7 @@ export default function SalaryProgressPage() {
 
                           {event.notes && (
                             <p className="text-2xs text-muted-foreground italic pt-0.5">
-                              “{event.notes}”
+                              “<MaskAmounts text={event.notes} />”
                             </p>
                           )}
                         </div>

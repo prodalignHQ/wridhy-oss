@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { Info } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { TransactionEnrichment } from '@/lib/store/transactions.store'
@@ -52,7 +53,7 @@ export function OrderDetailsPopover({ enrichment }: { enrichment: TransactionEnr
             {enrichment.details.map((d, i) => (
               <div key={i} className="flex items-baseline justify-between gap-3 text-2xs">
                 <dt className="text-muted-foreground">{d.label}</dt>
-                <dd className="text-right text-foreground/90">{d.value}</dd>
+                <dd className="text-right text-foreground/90"><MaskAmounts text={d.value} /></dd>
               </div>
             ))}
           </dl>
