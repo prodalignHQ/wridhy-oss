@@ -6,10 +6,10 @@ order: 10
 
 Everything you enter is kept on your computer, in a folder named `.wridhy` in your home folder.
 
-| System | Folder |
-| --- | --- |
-| macOS and Linux | `~/.wridhy` |
-| Windows | `C:\Users\YourName\.wridhy` |
+| System          | Folder                      |
+| --------------- | --------------------------- |
+| macOS and Linux | `~/.wridhy`                 |
+| Windows         | `C:\Users\YourName\.wridhy` |
 
 On a Mac, in Finder choose **Go**, then **Go to Folder**, and type `~/.wridhy`. Very old installations may use `.momoney` instead.
 
@@ -31,7 +31,7 @@ The folder is not password protected. Anyone who has a copy can read your financ
 ## 3. Update to a new version
 
 1. Back up, as above.
-2. Download the new file from the [latest release](https://github.com/prodalignHQ/wridhy-oss/releases/latest).
+2. Download the new file from the [latest release](https://github.com/rohanrmallya/wridhy-oss/releases/latest).
 3. Replace the old file with it. Keep your `.env` file beside it.
 4. Start it, following [installing](install.md). On a Mac, run the `chmod` and `xattr` lines again.
 
@@ -53,4 +53,4 @@ Do not enter anything yet. Stop Wridhy, and check that the `.wridhy` folder is i
 
 ### Ask for help
 
-Open an [issue on GitHub](https://github.com/prodalignHQ/wridhy-oss/issues). Say your system, the version and what you did. Read a log before attaching it, and never post statements or account numbers.
+Open an [issue on GitHub](https://github.com/rohanrmallya/wridhy-oss/issues). Say your system, the version and what you did. Read a log before attaching it, and never post statements or account numbers.

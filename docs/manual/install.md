@@ -10,15 +10,15 @@ Wridhy is a single file you run on your own computer. There is no installer and 
 
 ## 1. Download
 
-Open the [latest release](https://github.com/prodalignHQ/wridhy-oss/releases/latest) and download the file for your computer.
+Open the [latest release](https://github.com/rohanrmallya/wridhy-oss/releases/latest) and download the file for your computer.
 
-| Your computer | File |
-| --- | --- |
-| Mac with Apple Silicon (M1 or newer) | `wridhy-darwin-arm64` |
-| Mac with an Intel processor | `wridhy-darwin-x64` |
-| Windows | `wridhy-windows-x64.exe` |
-| Linux, Intel or AMD | `wridhy-linux-x64` |
-| Linux, ARM | `wridhy-linux-arm64` |
+| Your computer                        | File                     |
+| ------------------------------------ | ------------------------ |
+| Mac with Apple Silicon (M1 or newer) | `wridhy-darwin-arm64`    |
+| Mac with an Intel processor          | `wridhy-darwin-x64`      |
+| Windows                              | `wridhy-windows-x64.exe` |
+| Linux, Intel or AMD                  | `wridhy-linux-x64`       |
+| Linux, ARM                           | `wridhy-linux-arm64`     |
 
 This manual describes version 1.2. Parts marked **from version 1.2** are missing if the release you downloaded is older.
 
