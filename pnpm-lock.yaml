@@ -142,6 +142,9 @@ importers:
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.2.2(react-hook-form@7.71.2(react@19.2.3))
+      '@wridhy/enrichers':
+        specifier: workspace:*
+        version: link:../../packages/enrichers
       '@wridhy/parsers':
         specifier: workspace:*
         version: link:../../packages/parsers

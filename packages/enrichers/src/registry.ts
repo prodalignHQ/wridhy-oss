@@ -8,6 +8,7 @@ import { ENRICHMENT_CATEGORIES } from './categories.js'
 import { swiggyProvider } from './providers/swiggy.provider.js'
 import { zomatoProvider } from './providers/zomato.provider.js'
 import { blinkitProvider } from './providers/blinkit.provider.js'
+import { BROWSER_PROVIDER_IDS } from './browser.js'
 
 // Add a new vendor by writing a provider and listing it here
 const providers: EnrichmentProvider[] = [swiggyProvider, zomatoProvider, blinkitProvider]
@@ -39,6 +40,11 @@ for (const provider of providers) {
     }
   }
   if (provider.source.type === 'browser') {
+    if (!BROWSER_PROVIDER_IDS.includes(provider.id as (typeof BROWSER_PROVIDER_IDS)[number])) {
+      throw new Error(
+        `Browser enrichment provider "${provider.id}" must also be listed in packages/enrichers/src/browser.ts (BROWSER_PROVIDER_IDS).`
+      )
+    }
     let origin: URL | null = null
     try {
       origin = new URL(provider.source.origin)

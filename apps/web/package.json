@@ -11,6 +11,7 @@
   "dependencies": {
     "@base-ui/react": "^1.2.0",
     "@hookform/resolvers": "^5.2.2",
+    "@wridhy/enrichers": "workspace:*",
     "@wridhy/parsers": "workspace:*",
     "@wridhy/types": "workspace:*",
     "@wridhy/utils": "workspace:*",
