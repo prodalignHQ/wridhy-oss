@@ -92,6 +92,16 @@ export interface EnrichRangeParams extends Requester {
   providerIds?: string[] | undefined
 }
 
+export interface UnmatchedOrderSummary {
+  provider: string
+  externalOrderId: string
+  vendorName: string
+  orderedAt: string
+  totalAmount: number
+  currency: string
+  paymentMethod: string | null
+}
+
 export interface EnrichRangeResult {
   providers: string[]
   /** Gmail only: the mailboxes that were read */
@@ -115,6 +125,8 @@ export interface EnrichRangeResult {
   alreadyEnriched: number
   /** Orders with no transaction in the range (kept, and matched by a later run) */
   unmatched: number
+  /** Details of the unmatched orders from this run, sorted newest first */
+  unmatchedOrders: UnmatchedOrderSummary[]
 }
 
 /**
@@ -165,6 +177,7 @@ export async function enrichHouseholdRange(params: EnrichRangeParams): Promise<E
     lowConfidence: 0,
     alreadyEnriched: 0,
     unmatched: 0,
+    unmatchedOrders: [],
   }
 
   // 1. Run each kind of source for the providers that use it
@@ -415,7 +428,20 @@ async function attachOrders(params: AttachParams): Promise<void> {
       if (match.confidence === 'low') result.lowConfidence++
     }
   }
-  result.unmatched = unmatched.filter((o) => !mergedParts.has(o)).length
+  const unmatchedOrders = unmatched.filter((o) => !mergedParts.has(o))
+  result.unmatched = unmatchedOrders.length
+  result.unmatchedOrders = unmatchedOrders
+    .slice()
+    .sort((a, b) => b.orderedAt.getTime() - a.orderedAt.getTime())
+    .map((o) => ({
+      provider: o.provider,
+      externalOrderId: o.externalOrderId,
+      vendorName: o.vendorName,
+      orderedAt: o.orderedAt.toISOString(),
+      totalAmount: Number(o.totalPaid.toFixed(2)),
+      currency: o.currency,
+      paymentMethod: o.payments.map((p) => p.method).join(', ') || null,
+    }))
 }
 
 // ─── Pushed from the user's browser ──────────────────────────────────────────
@@ -507,6 +533,7 @@ export async function pushBrowserRecords(params: PushBrowserParams): Promise<Enr
     lowConfidence: 0,
     alreadyEnriched: 0,
     unmatched: 0,
+    unmatchedOrders: [],
   }
 
   const orders = new Map<string, ParsedOrder>()

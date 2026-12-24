@@ -9,6 +9,7 @@ import { useTransactionsStore } from '@/lib/store/transactions.store'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { UnmatchedOrdersList, type UnmatchedOrderSummary } from './UnmatchedOrdersList'
 import type { EnrichmentProviderInfo } from './useEnrichmentProviders'
 
 interface EnrichResult {
@@ -24,6 +25,7 @@ interface EnrichResult {
   lowConfidence: number
   alreadyEnriched: number
   unmatched: number
+  unmatchedOrders?: UnmatchedOrderSummary[]
 }
 
 const toInputDate = (d: Date) =>
@@ -152,6 +154,9 @@ export function EnrichmentBackfillCard({
                 {result.unmatched > 0 ? ` · ${result.unmatched} with no matching transaction` : ''}
                 {result.lowConfidence > 0 ? ` · ${result.lowConfidence} less certain matches` : ''}
               </p>
+              {result.unmatchedOrders && result.unmatchedOrders.length > 0 && (
+                <UnmatchedOrdersList orders={result.unmatchedOrders} />
+              )}
               {result.needsReconnectEmails.length > 0 && (
                 <p className="text-amber-600 dark:text-amber-400">
                   Reconnect Gmail for {result.needsReconnectEmails.join(', ')} to include it.

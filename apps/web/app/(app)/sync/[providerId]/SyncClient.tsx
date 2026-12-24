@@ -8,6 +8,7 @@ import { useTransactionsStore } from '@/lib/store/transactions.store'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { UnmatchedOrdersList, type UnmatchedOrderSummary } from '@/components/enrichment/UnmatchedOrdersList'
 import type { EnrichmentProviderInfo } from '@/components/enrichment/useEnrichmentProviders'
 
 interface PushResult {
@@ -18,6 +19,7 @@ interface PushResult {
   lowConfidence: number
   alreadyEnriched: number
   unmatched: number
+  unmatchedOrders?: UnmatchedOrderSummary[]
 }
 
 const toInputDate = (d: Date) =>
@@ -215,6 +217,9 @@ export function SyncClient({ providerId }: { providerId: string }) {
             <p className="text-xs text-muted-foreground">
               Orders with no transaction yet are matched the next time you sync, after you import that statement.
             </p>
+          )}
+          {result.unmatchedOrders && result.unmatchedOrders.length > 0 && (
+            <UnmatchedOrdersList orders={result.unmatchedOrders} showProvider={false} />
           )}
           <Button size="sm" variant="outline" onClick={() => window.close()}>
             Close

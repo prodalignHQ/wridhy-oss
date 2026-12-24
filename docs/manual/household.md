@@ -41,6 +41,23 @@ Open **Analysis** to see each person's share, and **Settle Up** for who pays who
 
 ![The Settle Up section of an invoice](images/household/06-settle-up.png)
 
+### When they pay you back
+
+If you import their statements too, each repayment appears twice: leaving their account and arriving in yours. Give **both** the **Transfers** category. The money only moved within your household, so it is neither spending nor income.
+
+For example, you pay ₹30,000 of shared expenses with your credit card, and split them equally between yourself, Asha and Ravi:
+
+| Payment | What to do | How it counts |
+| --- | --- | --- |
+| The card purchases | Split between the three of you | ₹10,000 of spending each |
+| Your card bill, paid from your bank | **Transfers** | Not counted again |
+| ₹10,000 leaving Asha's account, and Ravi's | **Transfers** | Not counted |
+| ₹10,000 arriving in your account, twice | **Transfers** | Not counted |
+
+To have this done for you each month, [make a rule](categories-and-rules.md#3-manage-your-rules) that matches the text these payments show, such as a name or UPI ID, and gives them **Transfers**. You need one for each side. A rule catches every payment with that text, so change by hand any that really are income or spending, such as rent.
+
+**Settle Up** does not know that you have been paid. It is worked out from the split expenses only, so the invoice still shows what each person owed. Check your bank transactions to see whether the money has arrived.
+
 ## 4. Give your partner their own login
 
 With their own login, your partner can see and change **everything** in your household: accounts, transactions, invoices, net worth, salary and income. Only an admin can give one.
