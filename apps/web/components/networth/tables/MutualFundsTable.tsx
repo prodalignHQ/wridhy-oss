@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useState } from 'react'
 import { Pencil, Trash2, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -13,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { resolveAssetTag, ASSET_TAG_COLORS, ASSET_TAG_LABELS } from '@wridhy/utils'
 
 const colorMap: Record<string, string> = {
-  indigo: 'bg-primary/10 text-primary border-primary/20',
+  indigo: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
   emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
   amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
@@ -138,7 +139,7 @@ export function MutualFundsTable({ assets, onAdd, onDelete, owners, defaultOwner
                 )}
               </span>
               {asset.metadata.comments && (
-                <span className="text-xs text-muted-foreground truncate">{asset.metadata.comments}</span>
+                <span className="text-xs text-muted-foreground truncate"><MaskAmounts text={asset.metadata.comments} /></span>
               )}
             </div>
             
@@ -199,29 +200,29 @@ export function MutualFundsTable({ assets, onAdd, onDelete, owners, defaultOwner
                 className="h-7 text-xs bg-background text-foreground border-border text-right max-w-[100px] ml-auto font-mono"
               />
             ) : (
-              <span className="text-right font-mono text-sm text-emerald-400">
+              <span className="text-right font-mono text-sm text-emerald-700 dark:text-emerald-400">
                 {formatINR(present)}
               </span>
             )}
             <div className="text-right flex flex-col">
-              <span className={`font-mono text-sm ${gain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              <span className={`font-mono text-sm ${gain >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                 {gain >= 0 ? '+' : ''}{formatINR(gain)}
               </span>
-              <span className={`font-mono text-2xs ${gain >= 0 ? 'text-emerald-500/70' : 'text-rose-500/70'}`}>
+              <span className={`font-mono text-2xs ${gain >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                 {gain >= 0 ? '+' : ''}{gainPercent.toFixed(1)}%
               </span>
             </div>
 
             <span className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity justify-end">
-              <button
+              <button aria-label={`Edit ${asset.name}`}
                 onClick={() => setEditAsset(asset)}
                 className="p-1 text-muted-foreground hover:text-foreground/90 rounded"
               >
                 <Pencil size={13} />
               </button>
-              <button
+              <button aria-label={`Delete ${asset.name}`}
                 onClick={() => setDeleteId(asset.id)}
-                className="p-1 text-muted-foreground hover:text-rose-400 rounded"
+                className="p-1 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 rounded"
               >
                 <Trash2 size={13} />
               </button>
@@ -240,14 +241,14 @@ export function MutualFundsTable({ assets, onAdd, onDelete, owners, defaultOwner
           <span className="text-right font-mono text-sm font-semibold text-foreground/80">
             {formatINR(subtotalInvested)}
           </span>
-          <span className="text-right font-mono text-sm font-semibold text-emerald-400">
+          <span className="text-right font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400">
             {formatINR(subtotalPresent)}
           </span>
           <div className="text-right flex flex-col">
-            <span className={`font-mono text-sm font-semibold ${totalGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <span className={`font-mono text-sm font-semibold ${totalGain >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                {totalGain >= 0 ? '+' : ''}{formatINR(totalGain)}
             </span>
-            <span className={`font-mono text-2xs ${totalGain >= 0 ? 'text-emerald-500/70' : 'text-rose-500/70'}`}>
+            <span className={`font-mono text-2xs ${totalGain >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                {totalGain >= 0 ? '+' : ''}{subtotalInvested > 0 ? ((totalGain / subtotalInvested) * 100).toFixed(1) : 0}%
             </span>
           </div>

@@ -84,7 +84,7 @@ export function SkippedTransactionsDialog({
                       {txn.description}
                     </td>
                     <td className="px-3 py-2.5 text-right text-xs font-mono tabular-nums whitespace-nowrap">
-                      <span className={txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'}>
+                      <span className={txn.type === 'debit' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}>
                         {formatINR(txn.amount)}
                       </span>
                     </td>

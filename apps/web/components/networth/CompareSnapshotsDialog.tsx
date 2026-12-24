@@ -18,12 +18,12 @@ import { cn } from '@/lib/utils'
 import type { Snapshot, AggregatedSnapshotGroup, SnapshotOwner } from '@/lib/networth-compare'
 
 const AVATAR_COLOR_MAP: Record<string, string> = {
-  indigo: 'bg-primary',
-  emerald: 'bg-emerald-500',
-  rose: 'bg-rose-500',
-  amber: 'bg-amber-500',
-  sky: 'bg-sky-500',
-  violet: 'bg-violet-500',
+  indigo: 'bg-indigo-600',
+  emerald: 'bg-emerald-600',
+  rose: 'bg-rose-600',
+  amber: 'bg-amber-600',
+  sky: 'bg-sky-600',
+  violet: 'bg-violet-600',
 }
 
 interface CompareSnapshotsDialogProps {

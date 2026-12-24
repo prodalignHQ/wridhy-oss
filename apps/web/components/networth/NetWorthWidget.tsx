@@ -123,7 +123,7 @@ export function NetWorthWidget({ ownerId: propOwnerId, title = 'Personal Net Wor
           </div>
           <div className="flex items-end justify-between">
             <div className="h-8 w-32 bg-muted rounded animate-pulse" />
-            <Loader2 className="animate-spin text-muted-foreground/70 h-4 w-4" />
+            <Loader2 className="animate-spin text-muted-foreground h-4 w-4" />
           </div>
         </CardContent>
       </Card>

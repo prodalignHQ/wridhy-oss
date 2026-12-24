@@ -48,5 +48,8 @@ pnpm-debug.log*
 # Testing
 coverage/
 
+# Recorded videos waiting to be uploaded to YouTube
+devdocs/guides/01-video/uploads/
+
 # Agent working data: real statements and emails, never commit
 .for_agents/

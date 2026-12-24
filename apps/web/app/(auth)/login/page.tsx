@@ -122,7 +122,7 @@ function LoginForm() {
                 className="bg-background border-border focus-visible:ring-primary"
                 {...register('email')}
               />
-              {errors.email && <p className="text-rose-400 text-xs mt-1">{errors.email.message}</p>}
+              {errors.email && <p className="text-rose-700 dark:text-rose-400 text-xs mt-1">{errors.email.message}</p>}
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -134,11 +134,11 @@ function LoginForm() {
                 className="bg-background border-border focus-visible:ring-primary"
                 {...register('password')}
               />
-              {errors.password && <p className="text-rose-400 text-xs mt-1">{errors.password.message}</p>}
+              {errors.password && <p className="text-rose-700 dark:text-rose-400 text-xs mt-1">{errors.password.message}</p>}
             </div>
             <Button
               type="submit"
-              className="w-full bg-primary hover:bg-primary text-white"
+              className="w-full bg-primary hover:bg-primary text-primary-foreground"
               disabled={loading}
             >
               {loading ? 'Signing in...' : 'Sign in'}

@@ -2,12 +2,12 @@ import { UserPlus } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const COLOR_MAP: Record<string, { bg: string; text: string }> = {
-  indigo: { bg: "bg-primary", text: "text-indigo-50" },
-  emerald: { bg: "bg-emerald-500", text: "text-emerald-50" },
-  rose: { bg: "bg-rose-500", text: "text-rose-50" },
-  amber: { bg: "bg-amber-500", text: "text-amber-50" },
-  sky: { bg: "bg-sky-500", text: "text-sky-50" },
-  violet: { bg: "bg-violet-500", text: "text-violet-50" },
+  indigo: { bg: "bg-indigo-600", text: "text-indigo-50" },
+  emerald: { bg: "bg-emerald-600", text: "text-emerald-50" },
+  rose: { bg: "bg-rose-600", text: "text-rose-50" },
+  amber: { bg: "bg-amber-600", text: "text-amber-50" },
+  sky: { bg: "bg-sky-600", text: "text-sky-50" },
+  violet: { bg: "bg-violet-600", text: "text-violet-50" },
 }
 
 function getInitials(name: string): string {
@@ -68,7 +68,7 @@ export function OwnerAvatars({
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1 text-xs text-muted-foreground/80 hover:text-foreground transition-colors px-1.5 py-0.5 rounded-md",
+            "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded-md",
             className
           )}
         >
@@ -104,7 +104,7 @@ export function OwnerAvatars({
 
   if (owners.length === 0) {
     return (
-      <div className={cn("flex items-center gap-2 text-muted-foreground/60 hover:text-muted-foreground transition-colors", className)}>
+      <div className={cn("flex items-center gap-2 text-muted-foreground hover:text-muted-foreground transition-colors", className)}>
         <div className={cn(
           "rounded-full border border-dashed border-muted-foreground/40 flex items-center justify-center",
           size === "sm" ? "w-6 h-6" : "w-8 h-8"
@@ -134,7 +134,7 @@ export function OwnerAvatars({
       {overflow > 0 && (
         <div
           className={cn(
-            "-ml-1.5 rounded-full bg-card ring-2 ring-zinc-900 flex items-center justify-center font-semibold text-zinc-300",
+            "-ml-1.5 rounded-full bg-card ring-2 ring-zinc-900 flex items-center justify-center font-semibold text-zinc-700 dark:text-zinc-400",
             size === "sm" ? "w-6 h-6 text-2xs" : "w-8 h-8 text-xs"
           )}
         >

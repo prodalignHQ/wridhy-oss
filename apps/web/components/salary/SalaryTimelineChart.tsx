@@ -97,7 +97,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
       <div className="flex items-center justify-between pt-1 border-t border-border/40">
         <span className="text-muted-foreground">Cumulative Growth:</span>
-        <span className="font-semibold text-indigo-500">+{event?.cumulativeGrowth || 0}%</span>
+        <span className="font-semibold text-indigo-700 dark:text-indigo-400">+{event?.cumulativeGrowth || 0}%</span>
       </div>
 
       {cumulativeRate !== null && cumulativeRate !== undefined && (
@@ -148,15 +148,15 @@ export function SalaryTimelineChart({ timeline }: SalaryTimelineChartProps) {
           <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
             <defs>
               <linearGradient id="ctcGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
+                <stop offset="5%" stopColor="var(--viz-2)" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="var(--viz-2)" stopOpacity={0.0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" opacity={0.5} />
             <XAxis
               dataKey="dateLabel"
               tickLine={false}
-              stroke="hsl(var(--muted-foreground))"
+              stroke="var(--muted-foreground)"
               fontSize={11}
               dy={6}
             />
@@ -164,7 +164,7 @@ export function SalaryTimelineChart({ timeline }: SalaryTimelineChartProps) {
               yAxisId="left"
               tickLine={false}
               axisLine={false}
-              stroke="hsl(var(--muted-foreground))"
+              stroke="var(--muted-foreground)"
               fontSize={11}
               tickFormatter={(val) => formatINRShort(val)}
             />
@@ -173,13 +173,14 @@ export function SalaryTimelineChart({ timeline }: SalaryTimelineChartProps) {
               orientation="right"
               tickLine={false}
               axisLine={false}
-              stroke="#10b981"
+              stroke="var(--muted-foreground)"
               fontSize={11}
               tickFormatter={(val) => `${val}%`}
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend
               verticalAlign="top"
+              formatter={(name) => <span className="text-muted-foreground">{name}</span>}
               align="right"
               wrapperStyle={{ paddingBottom: '12px', fontSize: '12px' }}
             />
@@ -187,7 +188,7 @@ export function SalaryTimelineChart({ timeline }: SalaryTimelineChartProps) {
               yAxisId="left"
               type="monotone"
               dataKey="Annual CTC"
-              stroke="#6366f1"
+              stroke="var(--viz-2)"
               strokeWidth={2.5}
               fill="url(#ctcGradient)"
               activeDot={{ r: 6 }}
@@ -196,10 +197,10 @@ export function SalaryTimelineChart({ timeline }: SalaryTimelineChartProps) {
               yAxisId="right"
               type="monotone"
               dataKey="Cumulative Growth %"
-              stroke="#10b981"
+              stroke="var(--viz-1)"
               strokeWidth={2}
               strokeDasharray="4 4"
-              dot={{ r: 3, fill: '#10b981' }}
+              dot={{ r: 3, fill: 'var(--viz-1)' }}
             />
           </ComposedChart>
         </ResponsiveContainer>

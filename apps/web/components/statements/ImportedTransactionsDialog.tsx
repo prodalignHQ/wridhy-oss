@@ -97,7 +97,7 @@ export function ImportedTransactionsDialog({
               Loading transactions…
             </div>
           ) : error ? (
-            <div className="p-6 text-center text-xs text-rose-400">{error}</div>
+            <div className="p-6 text-center text-xs text-rose-700 dark:text-rose-400">{error}</div>
           ) : transactions.length === 0 ? (
             <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
               No transactions found for this statement. They may have been deleted after import.
@@ -145,11 +145,11 @@ export function ImportedTransactionsDialog({
                           {txn.category.name}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground/60">Uncategorized</span>
+                        <span className="text-muted-foreground">Uncategorized</span>
                       )}
                     </td>
                     <td className="px-3 py-2.5 text-right text-xs font-mono tabular-nums whitespace-nowrap">
-                      <span className={txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'}>
+                      <span className={txn.type === 'debit' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}>
                         {txn.type === 'debit' ? '-' : '+'}
                         {formatINR(txn.amount)}
                       </span>

@@ -26,8 +26,8 @@ export function AmountBadge({ amount, type, className }: AmountBadgeProps) {
       className={cn(
         "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium tabular-nums",
         isDebit
-          ? "bg-rose-500/10 text-rose-400"
-          : "bg-emerald-500/10 text-emerald-400",
+          ? "bg-rose-500/10 text-rose-700 dark:text-rose-400"
+          : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
         className
       )}
     >

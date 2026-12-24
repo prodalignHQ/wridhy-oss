@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
-import Navbar from "@/components/landing/Navbar"
 import Footer from "@/components/landing/Footer"
 import { Inline } from "@/components/landing/Inline"
+import Nav from "@/components/landing/Nav"
 import { getReleases, type Block } from "@/lib/changelog"
 import { CURRENT_VERSION } from "@/lib/version"
 
@@ -16,9 +16,9 @@ function Blocks({ blocks }: { blocks: Block[] }) {
       {blocks.map((b, i) => {
         if (b.type === "list")
           return (
-            <ul key={i} className="mt-3 list-disc space-y-2 pl-5">
+            <ul key={i} className="mt-3 list-disc space-y-2 pl-5 marker:text-[var(--sage)]">
               {b.items.map((item) => (
-                <li key={item} className="text-sm leading-relaxed text-muted-foreground">
+                <li key={item} className="text-sm leading-relaxed text-[var(--soft)]">
                   <Inline text={item} />
                 </li>
               ))}
@@ -28,13 +28,13 @@ function Blocks({ blocks }: { blocks: Block[] }) {
           return (
             <blockquote
               key={i}
-              className="mt-3 border-l-2 border-border pl-4 text-sm italic text-muted-foreground"
+              className="mt-3 border-l-2 border-[var(--sage)] pl-4 text-sm text-[var(--soft)] italic"
             >
               <Inline text={b.text} />
             </blockquote>
           )
         return (
-          <p key={i} className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <p key={i} className="mt-3 text-sm leading-relaxed text-[var(--soft)]">
             <Inline text={b.text} />
           </p>
         )
@@ -47,54 +47,48 @@ export default function ChangelogPage() {
   const releases = getReleases()
 
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground antialiased selection:bg-primary/15 selection:text-foreground">
-      <Navbar />
-      <main id="main-content" className="py-12 sm:py-16">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Changelog</h1>
-          <p className="mt-3 text-muted-foreground">
-            What changed in each version of Wridhy. Current version: v{CURRENT_VERSION}.
-          </p>
+    <div className="min-h-screen font-sans antialiased">
+      <Nav />
+      <main id="main-content" className="px-6 pt-32 pb-28 sm:pt-44 sm:pb-40">
+        <div className="mx-auto max-w-2xl">
+          <header className="fade-up text-center">
+            <p className="eyebrow">Current version · v{CURRENT_VERSION}</p>
+            <h1 className="display h-section mt-6">
+              Changelog
+              <em>What changed, and when.</em>
+            </h1>
+            <nav aria-label="Versions" className="mt-8 flex flex-wrap justify-center gap-2">
+              {releases.map((r) => (
+                <a key={r.version} href={`#v${r.version}`} className="btn">
+                  v{r.version}
+                </a>
+              ))}
+            </nav>
+          </header>
 
-          <nav aria-label="Versions" className="mt-6 flex flex-wrap gap-2">
-            {releases.map((r) => (
-              <a
-                key={r.version}
-                href={`#v${r.version}`}
-                className="rounded-full border border-border bg-card px-3 py-1 text-sm font-medium text-muted-foreground hover:bg-surface hover:text-foreground"
-              >
-                v{r.version}
-              </a>
-            ))}
-          </nav>
-
-          <div className="mt-10 space-y-14">
+          <div className="mt-20 space-y-20">
             {releases.map((r) => (
               <article
                 key={r.version}
                 id={`v${r.version}`}
-                className="scroll-mt-20 border-t border-border/70 pt-8"
+                className="scroll-mt-20 border-t border-[var(--line)] pt-10"
               >
                 <header>
-                  <h2 className="text-2xl font-bold tracking-tight">v{r.version}</h2>
-                  {r.released && (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Released {r.released}
-                    </p>
-                  )}
+                  {r.released && <p className="eyebrow">Released {r.released}</p>}
+                  <h2 className="display mt-3 text-4xl">v{r.version}</h2>
                   {r.summary && (
-                    <p className="mt-3 text-base leading-relaxed text-foreground">
+                    <p className="mt-4 text-lg leading-relaxed">
                       <Inline text={r.summary} />
                     </p>
                   )}
                 </header>
                 <Blocks blocks={r.intro} />
-                {r.sections.map((s) => (
-                  <section key={s.heading}>
+                {r.sections.map((s, i) => (
+                  <section key={`${i}-${s.heading}`}>
                     {s.level === 3 ? (
-                      <h3 className="mt-8 text-lg font-semibold">{s.heading}</h3>
+                      <h3 className="display mt-10 text-2xl text-[var(--sage-ink)]">{s.heading}</h3>
                     ) : (
-                      <h4 className="mt-5 text-base font-semibold">{s.heading}</h4>
+                      <h4 className="mt-6 text-base font-bold">{s.heading}</h4>
                     )}
                     <Blocks blocks={s.blocks} />
                   </section>

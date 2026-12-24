@@ -10,7 +10,7 @@ import { InlineInput } from './tables/InlineInput'
 import { cn } from '@/lib/utils'
 
 const colorMap: Record<string, string> = {
-  indigo: 'bg-primary/10 text-primary border-primary/20',
+  indigo: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
   emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
   amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
@@ -101,7 +101,7 @@ export function LiabilityTable({ liabilities, onAdd, onDelete, owners, defaultOw
             </div>
 
             <span className="text-xs text-muted-foreground">
-              {liability.interestRate ? `${liability.interestRate}% APR` : <span className="text-muted-foreground/70 italic">No rate</span>}
+              {liability.interestRate ? `${liability.interestRate}% APR` : <span className="text-muted-foreground italic">No rate</span>}
             </span>
 
             <span className="text-right font-mono text-sm text-muted-foreground">
@@ -123,21 +123,21 @@ export function LiabilityTable({ liabilities, onAdd, onDelete, owners, defaultOw
                 className="h-7 text-xs bg-background text-foreground border-border text-right max-w-[120px] ml-auto font-mono"
               />
             ) : (
-              <span className="text-right font-mono text-sm text-rose-400">
+              <span className="text-right font-mono text-sm text-rose-700 dark:text-rose-400">
                 {formatINR(parseFloat(liability.outstandingAmount as any))}
               </span>
             )}
 
             <span className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity justify-end">
-              <button
+              <button aria-label={`Edit ${liability.name}`}
                 onClick={() => setEditLiability(liability)}
                 className="p-1 text-muted-foreground hover:text-foreground/90 rounded"
               >
                 <Pencil size={13} />
               </button>
-              <button
+              <button aria-label={`Delete ${liability.name}`}
                 onClick={() => setDeleteId(liability.id)}
-                className="p-1 text-muted-foreground hover:text-rose-400 rounded"
+                className="p-1 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 rounded"
               >
                 <Trash2 size={13} />
               </button>
@@ -153,7 +153,7 @@ export function LiabilityTable({ liabilities, onAdd, onDelete, owners, defaultOw
           </span>
           <span />
           <span />
-          <span className="text-right font-mono text-sm font-semibold text-rose-400">
+          <span className="text-right font-mono text-sm font-semibold text-rose-700 dark:text-rose-400">
             {formatINR(subtotal)}
           </span>
           <span />

@@ -87,7 +87,7 @@ export function ExistingFYConfirmDialog({
                 {formatINR(existingGross)}
               </p>
               <p className="text-2xs text-muted-foreground">
-                Net: {formatINR(existingNet)}
+                Net: <span className="font-mono">{formatINR(existingNet)}</span>
               </p>
             </div>
 
@@ -100,7 +100,7 @@ export function ExistingFYConfirmDialog({
                 +{formatINR(newGross)}
               </p>
               <p className="text-2xs text-primary/80">
-                Net: +{formatINR(newNet)}
+                Net: <span className="font-mono">+{formatINR(newNet)}</span>
               </p>
             </div>
 
@@ -112,8 +112,8 @@ export function ExistingFYConfirmDialog({
               <p className="text-base font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {formatINR(combinedGross)}
               </p>
-              <p className="text-2xs text-emerald-600/80 dark:text-emerald-400/80">
-                Net: {formatINR(combinedNet)}
+              <p className="text-2xs text-emerald-600 dark:text-emerald-400">
+                Net: <span className="font-mono">{formatINR(combinedNet)}</span>
               </p>
             </div>
           </div>

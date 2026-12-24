@@ -12,9 +12,9 @@ export function SyncResult({ result, assetNoun = 'mutual fund', from = 'statemen
     <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs space-y-2">
       <div className="flex items-start gap-2">
         {nothing ? (
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
         ) : (
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 mt-0.5" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400 mt-0.5" />
         )}
         <p className="text-foreground font-medium">
           {nothing

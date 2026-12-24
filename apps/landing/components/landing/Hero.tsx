@@ -1,63 +1,55 @@
-import { Github, ArrowRight } from "lucide-react"
-import { WridhyLogo } from "@/components/landing/WridhyLogo"
 import Link from "next/link"
+import { ArrowRight, Github } from "lucide-react"
+import { LazyVideo } from "@/components/landing/motion"
+import { showcase } from "@/lib/features"
 import { GITHUB_URL } from "@/lib/utils"
 import { CURRENT_VERSION } from "@/lib/version"
 
 export default function Hero() {
+  const [clip] = showcase
   return (
-    <section className="py-12 sm:py-16">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="flex items-center gap-3 sm:gap-4">
-          <WridhyLogo size="lg" />
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
-            Wridhy
-          </h1>
-        </div>
-
-        <div className="mt-5 space-y-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-          <p className="text-foreground">
-            Wridhy is a financial command centre that helps you track your
-            long-term spending patterns, net worth and financial health.
-          </p>
-          <p>
-            Currently supports reading credit card statements and bank
-            statements from ICICI &amp; HDFC bank. Wridhy can also pull
-            statements directly from Gmail every month.
-          </p>
-        </div>
-
+    <section className="px-6 pt-28 pb-20 sm:pt-32 sm:pb-28">
+      <div className="fade-up mx-auto max-w-3xl text-center">
         <Link
           href="/changelog"
-          className="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface"
+          className="eyebrow inline-flex items-center gap-2 transition-colors hover:text-[var(--ink)]"
         >
-          <span className="text-primary">v{CURRENT_VERSION}</span>
-          <span className="text-muted-foreground">See what&apos;s new →</span>
+          v{CURRENT_VERSION} · See what&apos;s new <ArrowRight size={12} />
         </Link>
 
-        <p className="mt-4 text-sm font-medium text-foreground">
-          100% offline • Self-hosted • Zero telemetry
+        <h1 className="display h-hero mt-6">
+          Your income grew.
+          <em>Did your savings?</em>
+        </h1>
+
+        <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[var(--soft)]">
+          Wridhy is a financial command centre that helps you track your long-term spending
+          patterns, net worth and financial health.
         </p>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a
             href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className="btn btn-solid w-full max-w-64 sm:w-auto"
           >
-            <Github size={16} />
-            <span>GitHub</span>
-            <ArrowRight size={15} />
+            <Github size={16} /> Get it on GitHub
           </a>
-
-          <a
-            href="#setup"
-            className="inline-flex items-center justify-center rounded-lg border border-border bg-card px-5 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface"
-          >
-            Setup
+          <a href="#why" className="btn w-full max-w-64 sm:w-auto">
+            Why it exists
           </a>
         </div>
+
+        <figure className="card mt-10 overflow-hidden !rounded-2xl">
+          <LazyVideo src={clip.video} label={clip.title} />
+        </figure>
+
+        <p className="eyebrow mt-10">100% offline · Self-hosted · Zero telemetry</p>
+        <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[var(--soft)]">
+          Reads ICICI and HDFC bank and credit card statements, and can pull them from Gmail every
+          month.
+        </p>
       </div>
     </section>
   )

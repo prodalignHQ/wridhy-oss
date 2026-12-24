@@ -112,7 +112,7 @@ function SignupForm() {
                 className="bg-background border-border focus-visible:ring-primary"
                 {...register('name')}
               />
-              {errors.name && <p className="text-rose-400 text-xs mt-1">{errors.name.message}</p>}
+              {errors.name && <p className="text-rose-700 dark:text-rose-400 text-xs mt-1">{errors.name.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -123,7 +123,7 @@ function SignupForm() {
                 className="bg-background border-border focus-visible:ring-primary"
                 {...register('email')}
               />
-              {errors.email && <p className="text-rose-400 text-xs mt-1">{errors.email.message}</p>}
+              {errors.email && <p className="text-rose-700 dark:text-rose-400 text-xs mt-1">{errors.email.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
@@ -133,7 +133,7 @@ function SignupForm() {
                 className="bg-background border-border focus-visible:ring-primary"
                 {...register('password')}
               />
-              {errors.password && <p className="text-rose-400 text-xs mt-1">{errors.password.message}</p>}
+              {errors.password && <p className="text-rose-700 dark:text-rose-400 text-xs mt-1">{errors.password.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm password</Label>
@@ -144,12 +144,12 @@ function SignupForm() {
                 {...register('confirmPassword')}
               />
               {errors.confirmPassword && (
-                <p className="text-rose-400 text-xs mt-1">{errors.confirmPassword.message}</p>
+                <p className="text-rose-700 dark:text-rose-400 text-xs mt-1">{errors.confirmPassword.message}</p>
               )}
             </div>
             <Button
               type="submit"
-              className="w-full bg-primary hover:bg-primary text-white"
+              className="w-full bg-primary hover:bg-primary text-primary-foreground"
               disabled={loading}
             >
               {loading ? 'Creating account...' : 'Sign up'}

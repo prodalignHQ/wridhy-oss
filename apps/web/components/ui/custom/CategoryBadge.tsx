@@ -10,7 +10,7 @@ interface CategoryBadgeProps {
  * Pill with a colored dot and the category name.
  * Used in transaction rows and category lists.
  */
-export function CategoryBadge({ name, color = "#6366f1", className }: CategoryBadgeProps) {
+export function CategoryBadge({ name, color = "var(--viz-other)", className }: CategoryBadgeProps) {
   return (
     <span
       className={cn(

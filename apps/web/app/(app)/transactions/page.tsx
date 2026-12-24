@@ -783,7 +783,7 @@ export default function TransactionsPage() {
               setFilters({ accountId: v === 'all' || !v ? undefined : v, page: 1 })
             }
           >
-            <SelectTrigger className="w-[155px] rounded-xl border-border bg-background/70 text-foreground/85 text-xs h-9">
+            <SelectTrigger aria-label="Filter by account" className="w-[155px] rounded-xl border-border bg-background/70 text-foreground/85 text-xs h-9">
               <SelectValue placeholder="All Accounts" />
             </SelectTrigger>
             <SelectContent className="bg-card border-border">
@@ -881,7 +881,7 @@ export default function TransactionsPage() {
                     })
                   }
                 >
-                  <SelectTrigger className="w-full border-border bg-background/80 text-foreground/90 text-xs h-8">
+                  <SelectTrigger aria-label="Filter by nature" className="w-full border-border bg-background/80 text-foreground/90 text-xs h-8">
                     <SelectValue placeholder="Nature" />
                   </SelectTrigger>
                   <SelectContent className="border-border bg-card">
@@ -1046,10 +1046,10 @@ export default function TransactionsPage() {
       ) : transactions.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center rounded-2xl border border-border bg-card/30">
           <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
-            <ArrowLeftRight size={26} className="text-muted-foreground/70" />
+            <ArrowLeftRight size={26} className="text-muted-foreground" />
           </div>
           <p className="text-sm font-semibold text-muted-foreground mb-1">No transactions found</p>
-          <p className="text-xs text-muted-foreground/70 mb-3">
+          <p className="text-xs text-muted-foreground mb-3">
             {hasActiveFilters
               ? 'Try adjusting or clearing your filters'
               : 'Upload a bank statement to get started'}
@@ -1205,7 +1205,7 @@ export default function TransactionsPage() {
 
                   {/* Amount */}
                   <td className="px-4 py-3 text-right font-mono tabular-nums whitespace-nowrap text-xs font-medium">
-                    <span className={txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'}>
+                    <span className={txn.type === 'debit' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}>
                       {txn.type === 'debit' ? '-' : '+'}
                       {formatINR(txn.amount)}
                     </span>
@@ -1224,7 +1224,7 @@ export default function TransactionsPage() {
             Page {filters.page} of {totalPages} · {total.toLocaleString('en-IN')} transactions
           </p>
           <div className="flex items-center gap-2">
-            <Button
+            <Button aria-label="Previous page"
               variant="outline"
               size="sm"
               className="border-border text-foreground/80 h-8 px-2"
@@ -1233,7 +1233,7 @@ export default function TransactionsPage() {
             >
               <ChevronLeft size={14} />
             </Button>
-            <Button
+            <Button aria-label="Next page"
               variant="outline"
               size="sm"
               className="border-border text-foreground/80 h-8 px-2"
@@ -1296,7 +1296,7 @@ export default function TransactionsPage() {
             <Button
               onClick={() => void handleApplyCategoryToSelectedRows()}
               disabled={applyingCategoryChange}
-              className="bg-primary text-white hover:bg-primary"
+              className="bg-primary text-primary-foreground hover:bg-primary"
             >
               {applyingCategoryChange ? 'Applying...' : 'Yes'}
             </Button>
@@ -1342,7 +1342,7 @@ export default function TransactionsPage() {
             <Button
               onClick={() => void handleApplyOwnersToSelectedRows()}
               disabled={applyingOwnerChange}
-              className="bg-primary text-white hover:bg-primary"
+              className="bg-primary text-primary-foreground hover:bg-primary"
             >
               {applyingOwnerChange ? 'Applying...' : 'Yes'}
             </Button>

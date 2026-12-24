@@ -1,5 +1,7 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
+import { ownerColor } from '@/lib/owner-color'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
@@ -417,7 +419,7 @@ export default function SalaryProgressPage() {
                 summary?.latestHike ? `+${formatINR(summary.latestHike.hikeAmount)}` : undefined
               }
               valueColor="green"
-              icon={<TrendingUp className="h-4 w-4 text-emerald-500" />}
+              icon={<TrendingUp className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />}
             />
 
             <StatCard
@@ -532,9 +534,9 @@ export default function SalaryProgressPage() {
                             <span
                               className="text-2xs font-medium px-2 py-0.5 rounded-full border"
                               style={{
-                                borderColor: `${source.owner.color}40`,
-                                backgroundColor: `${source.owner.color}15`,
-                                color: source.owner.color,
+                                borderColor: `color-mix(in srgb, ${ownerColor(source.owner.color)} 35%, transparent)`,
+                                backgroundColor: `color-mix(in srgb, ${ownerColor(source.owner.color)} 10%, transparent)`,
+                                color: ownerColor(source.owner.color),
                               }}
                             >
                               {source.owner.name}
@@ -550,7 +552,7 @@ export default function SalaryProgressPage() {
                             {source.endDate ? source.endDate.split('T')[0] : 'Present'}
                           </span>
                           {source.notes && (
-                            <span className="text-muted-foreground/80 italic">“{source.notes}”</span>
+                            <span className="text-muted-foreground italic">“<MaskAmounts text={source.notes} />”</span>
                           )}
                         </div>
                       </div>
@@ -583,7 +585,7 @@ export default function SalaryProgressPage() {
                             <TrendingUp className="h-3 w-3" />
                             Record Hike
                           </Button>
-                          <Button
+                          <Button aria-label={`Edit ${source.companyName}`}
                             size="icon"
                             variant="ghost"
                             className="h-8 w-8 text-muted-foreground hover:text-foreground"
@@ -594,7 +596,7 @@ export default function SalaryProgressPage() {
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                           </Button>
-                          <Button
+                          <Button aria-label={`Delete ${source.companyName}`}
                             size="icon"
                             variant="ghost"
                             className="h-8 w-8 text-muted-foreground hover:text-destructive"
@@ -607,6 +609,8 @@ export default function SalaryProgressPage() {
                             variant="ghost"
                             className="h-8 w-8 text-muted-foreground"
                             onClick={() => toggleSourceExpand(source.id)}
+                            aria-label={`${isExpanded ? 'Hide' : 'Show'} salary history for ${source.companyName}`}
+                            aria-expanded={isExpanded}
                           >
                             {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                           </Button>
@@ -662,7 +666,7 @@ export default function SalaryProgressPage() {
 
                                     {rev.notes && (
                                       <p className="text-2xs text-muted-foreground italic">
-                                        “{rev.notes}”
+                                        “<MaskAmounts text={rev.notes} />”
                                       </p>
                                     )}
                                   </div>
@@ -711,7 +715,7 @@ export default function SalaryProgressPage() {
                                     </div>
 
                                     <div className="flex items-center gap-1">
-                                      <Button
+                                      <Button aria-label="Edit salary revision"
                                         variant="ghost"
                                         size="icon"
                                         className="h-7 w-7 text-muted-foreground hover:text-foreground"
@@ -723,7 +727,7 @@ export default function SalaryProgressPage() {
                                       >
                                         <Edit2 className="h-3 w-3" />
                                       </Button>
-                                      <Button
+                                      <Button aria-label="Delete salary revision"
                                         variant="ghost"
                                         size="icon"
                                         className="h-7 w-7 text-muted-foreground hover:text-destructive"
@@ -828,7 +832,7 @@ export default function SalaryProgressPage() {
                                 </span>
                               )}
 
-                              <span className="text-2xs text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded-md font-medium">
+                              <span className="text-2xs text-indigo-700 dark:text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md font-medium">
                                 {event.cumulativeGrowth}% cumulative
                               </span>
 
@@ -845,7 +849,7 @@ export default function SalaryProgressPage() {
 
                           {event.notes && (
                             <p className="text-2xs text-muted-foreground italic pt-0.5">
-                              “{event.notes}”
+                              “<MaskAmounts text={event.notes} />”
                             </p>
                           )}
                         </div>

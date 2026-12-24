@@ -34,13 +34,13 @@ interface WridhyLogoProps {
   className?: string
 }
 
-/** Brand mark badge for Wridhy using the cropped white mark on midnight navy. */
+/** Brand mark badge for Wridhy using the cropped ivory mark on forest green. */
 export function WridhyLogo({ size = "sm", className }: WridhyLogoProps) {
   const s = SIZE_CLASSES[size]
   return (
     <div
       className={cn(
-        "flex flex-shrink-0 items-center justify-center bg-[#051635] border border-white/10 shadow-xs",
+        "flex flex-shrink-0 items-center justify-center bg-[#17352A] border border-white/10 shadow-xs",
         s.container,
         className
       )}

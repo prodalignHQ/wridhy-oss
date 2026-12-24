@@ -144,13 +144,13 @@ export function GenericAssetModal({ open, onClose, onSave, asset, owners, defaul
           <div className="space-y-2">
             <Label htmlFor="name">Asset Name</Label>
             <Input id="name" placeholder="e.g. Home" {...register('name')} />
-            {errors.name && <p className="text-xs text-rose-400">{errors.name.message}</p>}
+            {errors.name && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.name.message}</p>}
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="value">Estimated Value (₹)</Label>
             <Input id="value" type="number" step="0.01" placeholder="0.00" {...register('value', { valueAsNumber: true })} />
-            {errors.value && <p className="text-xs text-rose-400">{errors.value.message}</p>}
+            {errors.value && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.value.message}</p>}
           </div>
 
           <div className="space-y-2">

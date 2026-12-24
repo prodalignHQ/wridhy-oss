@@ -48,7 +48,7 @@ export function PrivacyToggle({ isCollapsed }: { isCollapsed?: boolean }) {
                   : 'border-border bg-muted text-foreground hover:bg-secondary'
               )}
             >
-              {active ? <EyeOff className="h-4 w-4 text-amber-500" /> : <Eye className="h-4 w-4" />}
+              {active ? <EyeOff className="h-4 w-4 text-amber-700 dark:text-amber-400" /> : <Eye className="h-4 w-4" />}
             </button>
           }
         />

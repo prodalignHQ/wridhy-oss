@@ -18,7 +18,7 @@ interface ConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  description?: string
+  description?: React.ReactNode
   confirmLabel?: string
   cancelLabel?: string
   /** If set, user must type this string to confirm */
@@ -69,7 +69,7 @@ export function ConfirmDialog({
           <div className="space-y-2 py-2">
             <Label className="text-muted-foreground text-xs">
               Type{" "}
-              <code className="font-mono text-rose-400 bg-muted px-1.5 py-0.5 rounded">
+              <code className="font-mono text-rose-700 dark:text-rose-400 bg-muted px-1.5 py-0.5 rounded">
                 {confirmPhrase}
               </code>{" "}
               to confirm
@@ -97,7 +97,7 @@ export function ConfirmDialog({
             onClick={handleConfirm}
             disabled={!canConfirm || loading}
             className={cn(
-              !destructive && "bg-primary hover:bg-primary text-white"
+              !destructive && "bg-primary hover:bg-primary text-primary-foreground"
             )}
           >
             {loading ? "Processing..." : confirmLabel}

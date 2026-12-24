@@ -266,7 +266,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                     Track deposits, UPI transfers, and monthly bank statements
                   </p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
               </button>
 
               <button
@@ -286,7 +286,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                     Track card spends, billing cycles, and card statements
                   </p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
               </button>
             </div>
           </div>
@@ -327,7 +327,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                     <div className="font-semibold text-foreground">{bank.name}</div>
                     <p className="text-xs text-muted-foreground mt-0.5">{bank.tagline}</p>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                  <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                 </button>
               ))}
             </div>
@@ -652,7 +652,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
 
             <AccountHolderPicker people={people} value={ownerId} onChange={setHolder} />
 
-            {errorMsg && <p className="text-xs text-rose-500 font-medium">{errorMsg}</p>}
+            {errorMsg && <p className="text-xs text-rose-700 dark:text-rose-400 font-medium">{errorMsg}</p>}
 
             <div className="flex items-center justify-between pt-2">
               <Button
@@ -669,7 +669,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
               <Button
                 type="button"
                 onClick={handleDetailsNext}
-                className="bg-primary hover:bg-primary/90 text-white"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 Next <ArrowRight className="h-4 w-4 ml-1.5" />
               </Button>
@@ -767,7 +767,7 @@ export function AddAccountDialog({ open, onOpenChange, onSuccess }: AddAccountDi
                 type="button"
                 onClick={handleDone}
                 disabled={isSubmitting}
-                className="bg-primary hover:bg-primary/90 text-white min-w-[100px]"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[100px]"
               >
                 {isSubmitting ? (
                   <>

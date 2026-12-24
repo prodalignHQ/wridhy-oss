@@ -61,7 +61,7 @@ export function StatCard({
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {label}
         </p>
-        {icon && <div className="text-muted-foreground/60">{icon}</div>}
+        {icon && <div className="text-muted-foreground">{icon}</div>}
       </div>
 
       <p className={cn("text-3xl font-bold font-mono tabular-nums", valueColorClass)}>

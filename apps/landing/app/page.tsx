@@ -1,26 +1,26 @@
-import Navbar from "@/components/landing/Navbar"
-import Hero from "@/components/landing/Hero"
-import Philosophy from "@/components/landing/Philosophy"
-import Setup from "@/components/landing/Setup"
-import Showcase from "@/components/landing/Showcase"
-import WhatsNew from "@/components/landing/WhatsNew"
+import Action from "@/components/landing/Action"
 import Features from "@/components/landing/Features"
 import Footer from "@/components/landing/Footer"
+import Hero from "@/components/landing/Hero"
+import Nav from "@/components/landing/Nav"
+import Private from "@/components/landing/Private"
+import Setup from "@/components/landing/Setup"
+import WhatsNew from "@/components/landing/WhatsNew"
+import Why from "@/components/landing/Why"
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground antialiased selection:bg-primary/15 selection:text-foreground">
-      <Navbar />
-
+    <div className="min-h-screen font-sans antialiased">
+      <Nav />
       <main id="main-content">
         <Hero />
-        <Philosophy />
-        <Setup />
-        <Showcase />
-        <WhatsNew />
+        <Action />
+        <Why />
         <Features />
+        <WhatsNew />
+        <Private />
+        <Setup />
       </main>
-
       <Footer />
     </div>
   )

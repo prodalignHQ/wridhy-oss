@@ -1,5 +1,6 @@
 'use client'
 
+import { ownerColor } from '@/lib/owner-color'
 import {
   ComposedChart,
   Line,
@@ -43,15 +44,6 @@ interface NetWorthHistoryChartProps {
   selectedOwnerIds: string[]
 }
 
-
-const colorHexMap: Record<string, string> = {
-  indigo: '#6366f1',
-  emerald: '#10b981',
-  rose: '#f43f5e',
-  amber: '#f59e0b',
-  sky: '#0ea5e9',
-  violet: '#8b5cf6',
-}
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
@@ -147,14 +139,14 @@ export function NetWorthHistoryChart({ snapshots, owners, selectedOwnerIds }: Ne
         >
           <polyline
             points="0,80 40,60 80,45 120,55 160,30 200,20 240,25 280,10"
-            stroke="#6366f1"
+            stroke="var(--primary)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <polyline
             points="0,90 40,85 80,80 120,82 160,75 200,70 240,72 280,68"
-            stroke="#f43f5e"
+            stroke="var(--viz-3)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -162,7 +154,7 @@ export function NetWorthHistoryChart({ snapshots, owners, selectedOwnerIds }: Ne
         </svg>
         <div>
           <p className="text-muted-foreground font-medium">Not enough data to show a trend</p>
-          <p className="text-muted-foreground/70 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Save at least 2 snapshots to see your net worth over time
           </p>
         </div>
@@ -173,16 +165,16 @@ export function NetWorthHistoryChart({ snapshots, owners, selectedOwnerIds }: Ne
   return (
     <ResponsiveContainer width="100%" height={320}>
       <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid stroke="#3f3f46" strokeDasharray="3 3" vertical={false} />
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="dateLabel"
-          tick={{ fill: '#71717a', fontSize: 11 }}
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
           tickFormatter={formatINRShort}
-          tick={{ fill: '#71717a', fontSize: 11 }}
+          tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
           axisLine={false}
           tickLine={false}
           width={60}
@@ -198,27 +190,27 @@ export function NetWorthHistoryChart({ snapshots, owners, selectedOwnerIds }: Ne
           <>
             <defs>
               <linearGradient id="totalNetWorthGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <Area
               type="monotone"
               dataKey="Total Net Worth"
-              stroke="#6366f1"
+              stroke="var(--primary)"
               strokeWidth={2.5}
               fill="url(#totalNetWorthGradient)"
-              dot={{ fill: '#6366f1', r: 4, strokeWidth: 0 }}
-              activeDot={{ r: 6, fill: '#818cf8' }}
+              dot={{ fill: 'var(--primary)', r: 4, strokeWidth: 0 }}
+              activeDot={{ r: 6, fill: 'var(--primary)' }}
             />
             {activeOwners.map((owner) => (
               <Line
                 key={owner.id}
                 type="monotone"
                 dataKey={owner.name}
-                stroke={colorHexMap[owner.color] || '#6366f1'}
+                stroke={ownerColor(owner.color)}
                 strokeWidth={2}
-                dot={{ fill: colorHexMap[owner.color] || '#6366f1', r: 3, strokeWidth: 0 }}
+                dot={{ fill: ownerColor(owner.color), r: 3, strokeWidth: 0 }}
                 activeDot={{ r: 5 }}
               />
             ))}
@@ -227,33 +219,34 @@ export function NetWorthHistoryChart({ snapshots, owners, selectedOwnerIds }: Ne
           <>
             <defs>
               <linearGradient id="netWorthGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <Area
               type="monotone"
               dataKey="Net Worth"
-              stroke="#6366f1"
+              stroke="var(--primary)"
               strokeWidth={2}
               fill="url(#netWorthGradient)"
-              dot={{ fill: '#6366f1', r: 3, strokeWidth: 0 }}
-              activeDot={{ r: 5, fill: '#818cf8' }}
+              dot={{ fill: 'var(--primary)', r: 3, strokeWidth: 0 }}
+              activeDot={{ r: 5, fill: 'var(--primary)' }}
             />
             <Line
               type="monotone"
               dataKey="Assets"
-              stroke="#10b981"
+              stroke="var(--viz-1)"
               strokeWidth={2}
-              dot={{ fill: '#10b981', r: 3, strokeWidth: 0 }}
+              dot={{ fill: 'var(--viz-1)', r: 3, strokeWidth: 0 }}
               activeDot={{ r: 5 }}
             />
             <Line
               type="monotone"
               dataKey="Liabilities"
-              stroke="#f43f5e"
+              stroke="var(--viz-3)"
+              strokeDasharray="5 4"
               strokeWidth={2}
-              dot={{ fill: '#f43f5e', r: 3, strokeWidth: 0 }}
+              dot={{ fill: 'var(--viz-3)', r: 3, strokeWidth: 0 }}
               activeDot={{ r: 5 }}
             />
           </>

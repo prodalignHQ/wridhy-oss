@@ -92,7 +92,7 @@ export function DataTable<T extends Record<string, unknown>>({
                       <ArrowUpDown
                         size={12}
                         className={cn(
-                          "text-zinc-600",
+                          "text-zinc-700 dark:text-zinc-400",
                           sortKey === col.key && "text-primary"
                         )}
                       />
@@ -107,7 +107,7 @@ export function DataTable<T extends Record<string, unknown>>({
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="text-center py-16 text-zinc-500"
+                  className="text-center py-16 text-zinc-700 dark:text-zinc-400"
                 >
                   {emptyState ?? "No data to display."}
                 </TableCell>
@@ -121,7 +121,7 @@ export function DataTable<T extends Record<string, unknown>>({
                   {columns.map((col) => (
                     <TableCell
                       key={col.key}
-                      className={cn("text-zinc-300 py-2.5 text-sm", col.className)}
+                      className={cn("text-zinc-700 dark:text-zinc-400 py-2.5 text-sm", col.className)}
                     >
                       {col.render(row, i)}
                     </TableCell>
@@ -135,12 +135,12 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-1">
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-700 dark:text-zinc-400">
             Showing {(page - 1) * pageSize + 1}–
             {Math.min(page * pageSize, sorted.length)} of {sorted.length}
           </p>
           <div className="flex items-center gap-1">
-            <Button
+            <Button aria-label="Previous page"
               variant="ghost"
               size="sm"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -152,7 +152,7 @@ export function DataTable<T extends Record<string, unknown>>({
             <span className="text-xs text-muted-foreground px-2">
               {page} / {totalPages}
             </span>
-            <Button
+            <Button aria-label="Next page"
               variant="ghost"
               size="sm"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}

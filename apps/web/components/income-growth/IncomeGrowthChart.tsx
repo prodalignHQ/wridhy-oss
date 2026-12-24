@@ -135,11 +135,11 @@ export function IncomeGrowthChart({ records }: IncomeGrowthChartProps) {
         <ResponsiveContainer width="100%" height="100%">
           {viewMode === 'overview' ? (
             <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" opacity={0.5} />
               <XAxis
                 dataKey="name"
                 tickLine={false}
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--muted-foreground)"
                 fontSize={12}
                 dy={6}
               />
@@ -147,7 +147,7 @@ export function IncomeGrowthChart({ records }: IncomeGrowthChartProps) {
                 yAxisId="left"
                 tickLine={false}
                 axisLine={false}
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--muted-foreground)"
                 fontSize={11}
                 tickFormatter={(val) => formatINRShort(val)}
               />
@@ -156,78 +156,79 @@ export function IncomeGrowthChart({ records }: IncomeGrowthChartProps) {
                 orientation="right"
                 tickLine={false}
                 axisLine={false}
-                stroke="#10b981"
+                stroke="var(--muted-foreground)"
                 fontSize={11}
                 tickFormatter={(val) => `${val}%`}
               />
               <Tooltip content={<CustomTooltip />} />
               <Legend
                 verticalAlign="top"
+                formatter={(name) => <span className="text-muted-foreground">{name}</span>}
                 align="right"
                 wrapperStyle={{ paddingBottom: '12px', fontSize: '12px' }}
               />
               <Bar
                 yAxisId="left"
                 dataKey="Gross Income"
-                fill="#6366f1"
+                fill="var(--viz-2)"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={45}
               />
               <Bar
                 yAxisId="left"
                 dataKey="Net Income"
-                fill="#0ea5e9"
+                fill="var(--viz-1)"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={45}
               />
               <Bar
                 yAxisId="left"
                 dataKey="Tax Paid"
-                fill="#f43f5e"
+                fill="var(--viz-3)"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={45}
-                opacity={0.85}
               />
               <Line
                 yAxisId="right"
                 type="monotone"
                 dataKey="YoY Growth %"
-                stroke="#10b981"
+                stroke="var(--viz-5)"
                 strokeWidth={2.5}
-                dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#ffffff' }}
+                dot={{ r: 4, fill: 'var(--viz-5)', strokeWidth: 2, stroke: 'var(--card)' }}
                 activeDot={{ r: 6 }}
               />
             </ComposedChart>
           ) : (
             <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" opacity={0.5} />
               <XAxis
                 dataKey="name"
                 tickLine={false}
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--muted-foreground)"
                 fontSize={12}
                 dy={6}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--muted-foreground)"
                 fontSize={11}
                 tickFormatter={(val) => formatINRShort(val)}
               />
               <Tooltip content={<CustomTooltip />} />
               <Legend
                 verticalAlign="top"
+                formatter={(name) => <span className="text-muted-foreground">{name}</span>}
                 align="right"
                 wrapperStyle={{ paddingBottom: '12px', fontSize: '12px' }}
               />
-              <Bar dataKey="Salary" stackId="a" fill="#6366f1" radius={[0, 0, 0, 0]} maxBarSize={45} />
-              <Bar dataKey="Bonus" stackId="a" fill="#8b5cf6" radius={[0, 0, 0, 0]} maxBarSize={45} />
-              <Bar dataKey="Business" stackId="a" fill="#0ea5e9" radius={[0, 0, 0, 0]} maxBarSize={45} />
-              <Bar dataKey="Investments" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} maxBarSize={45} />
-              <Bar dataKey="Rental" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} maxBarSize={45} />
-              <Bar dataKey="Freelance" stackId="a" fill="#ec4899" radius={[0, 0, 0, 0]} maxBarSize={45} />
-              <Bar dataKey="Other" stackId="a" fill="#94a3b8" radius={[4, 4, 0, 0]} maxBarSize={45} />
+              <Bar dataKey="Salary" stackId="a" fill="var(--viz-1)" radius={[0, 0, 0, 0]} maxBarSize={45} />
+              <Bar dataKey="Bonus" stackId="a" fill="var(--viz-2)" radius={[0, 0, 0, 0]} maxBarSize={45} />
+              <Bar dataKey="Business" stackId="a" fill="var(--viz-3)" radius={[0, 0, 0, 0]} maxBarSize={45} />
+              <Bar dataKey="Investments" stackId="a" fill="var(--viz-4)" radius={[0, 0, 0, 0]} maxBarSize={45} />
+              <Bar dataKey="Rental" stackId="a" fill="var(--viz-5)" radius={[0, 0, 0, 0]} maxBarSize={45} />
+              <Bar dataKey="Freelance" stackId="a" fill="var(--viz-6)" radius={[0, 0, 0, 0]} maxBarSize={45} />
+              <Bar dataKey="Other" stackId="a" fill="var(--viz-other)" radius={[4, 4, 0, 0]} maxBarSize={45} />
             </ComposedChart>
           )}
         </ResponsiveContainer>

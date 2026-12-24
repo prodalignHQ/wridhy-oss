@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useState } from 'react'
 import { Pencil, Trash2, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { ASSET_TAG_COLORS, ASSET_TAG_LABELS, resolveAssetTag } from '@wridhy/utils'
 
 const colorMap: Record<string, string> = {
-  indigo: 'bg-primary/10 text-primary border-primary/20',
+  indigo: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
   emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
   amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
@@ -122,7 +123,7 @@ export function GenericAssetTable({ assets, onAdd, onDelete, owners, defaultOwne
                 )}
               </span>
               {asset.metadata?.comments && (
-                <span className="text-2xs text-muted-foreground truncate mr-4">{asset.metadata.comments}</span>
+                <span className="text-2xs text-muted-foreground truncate mr-4"><MaskAmounts text={asset.metadata.comments} /></span>
               )}
             </div>
             
@@ -152,21 +153,21 @@ export function GenericAssetTable({ assets, onAdd, onDelete, owners, defaultOwne
                 className="h-7 text-xs bg-background text-foreground border-border text-right max-w-[120px] ml-auto font-mono"
               />
             ) : (
-              <span className="text-right font-mono text-sm text-emerald-400">
+              <span className="text-right font-mono text-sm text-emerald-700 dark:text-emerald-400">
                 {formatINR(parseFloat(asset.value))}
               </span>
             )}
 
             <span className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity justify-end">
-              <button
+              <button aria-label={`Edit ${asset.name}`}
                 onClick={() => setEditAsset(asset)}
                 className="p-1 text-muted-foreground hover:text-foreground/90 rounded"
               >
                 <Pencil size={13} />
               </button>
-              <button
+              <button aria-label={`Delete ${asset.name}`}
                 onClick={() => setDeleteId(asset.id)}
-                className="p-1 text-muted-foreground hover:text-rose-400 rounded"
+                className="p-1 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 rounded"
               >
                 <Trash2 size={13} />
               </button>
@@ -181,7 +182,7 @@ export function GenericAssetTable({ assets, onAdd, onDelete, owners, defaultOwne
             Total Other Assets
           </span>
           <span />
-          <span className="text-right font-mono text-sm font-semibold text-emerald-400">
+          <span className="text-right font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400">
             {formatINR(subtotal)}
           </span>
           <span />

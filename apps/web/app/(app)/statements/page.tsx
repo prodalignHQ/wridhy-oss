@@ -186,15 +186,15 @@ function PreviewTable({ rows, totalCount }: { rows: PreviewRow[]; totalCount: nu
                 </td>
                 <td className="px-4 py-2.5 text-foreground/80 max-w-xs truncate">{row.description}</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums">
-                  <span className={row.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'}>
+                  <span className={row.type === 'debit' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}>
                     {formatINRWithDecimals(row.amount)}
                   </span>
                 </td>
                 <td className="px-4 py-2.5 text-center">
                   <span
                     className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${row.type === 'debit'
-                      ? 'bg-rose-500/15 text-rose-400'
-                      : 'bg-emerald-500/15 text-emerald-400'
+                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                       }`}
                   >
                     {row.type === 'debit' ? '↑ Debit' : '↓ Credit'}
@@ -323,7 +323,7 @@ function InlineImportedTransactions({
           Loading transactions…
         </div>
       ) : error ? (
-        <div className="px-4 py-4 text-xs text-rose-400">{error}</div>
+        <div className="px-4 py-4 text-xs text-rose-700 dark:text-rose-400">{error}</div>
       ) : txns.length === 0 ? (
         <div className="px-4 py-4 text-xs text-muted-foreground">
           No transactions found for this statement. They may have been deleted after import.
@@ -357,13 +357,13 @@ function InlineImportedTransactions({
                     {txn.category.name}
                   </span>
                 ) : (
-                  <span className="hidden sm:inline text-muted-foreground/60 shrink-0 text-2xs">
+                  <span className="hidden sm:inline text-muted-foreground shrink-0 text-2xs">
                     Uncategorized
                   </span>
                 )}
               </div>
               <span
-                className={`font-mono tabular-nums shrink-0 ${txn.type === 'debit' ? 'text-rose-400' : 'text-emerald-400'
+                className={`font-mono tabular-nums shrink-0 ${txn.type === 'debit' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
                   }`}
               >
                 {txn.type === 'debit' ? '-' : '+'}
@@ -532,7 +532,7 @@ function StatementHistory({
                                 type="button"
                                 onClick={() => togglePanel(s.id, 'imported')}
                                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${activePanel === 'imported'
-                                  ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30'
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
                                   : 'text-foreground/90 hover:bg-muted border border-transparent hover:border-border'
                                   }`}
                                 title="Show imported transactions"
@@ -549,8 +549,8 @@ function StatementHistory({
                                 type="button"
                                 onClick={() => togglePanel(s.id, 'skipped')}
                                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border transition-colors cursor-pointer ${activePanel === 'skipped'
-                                  ? 'bg-rose-600/25 text-rose-400 border-rose-500/50'
-                                  : 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25'
+                                  ? 'bg-rose-600/25 text-rose-700 dark:text-rose-400 border-rose-500/50'
+                                  : 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25'
                                   }`}
                                 title="Show skipped transactions and reasons"
                               >
@@ -571,7 +571,7 @@ function StatementHistory({
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(s.id)}
-                              className="w-8 h-8 rounded-lg hover:bg-rose-500/15 flex items-center justify-center text-muted-foreground/70 hover:text-rose-400 transition-colors cursor-pointer"
+                              className="w-8 h-8 rounded-lg hover:bg-rose-500/15 flex items-center justify-center text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 transition-colors cursor-pointer"
                               aria-label={`Delete statement for ${s.account.accountName}`}
                               title="Delete statement"
                             >
@@ -1060,10 +1060,10 @@ export default function StatementsPage() {
       {statements.length === 0 && !isImporting && (
         <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border border-dashed border-border bg-card/30">
           <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
-            <History size={26} className="text-muted-foreground/70" />
+            <History size={26} className="text-muted-foreground" />
           </div>
           <p className="text-sm font-semibold text-muted-foreground mb-1">No imports yet</p>
-          <p className="text-xs text-muted-foreground/70 mb-4">
+          <p className="text-xs text-muted-foreground mb-4">
             Scan your Gmail inbox or upload a statement file to get started
           </p>
           <Button variant="outline" size="sm" onClick={() => setIsUploadOpen(true)} className="gap-2">
@@ -1086,7 +1086,7 @@ export default function StatementsPage() {
           {accounts.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border p-8 flex flex-col items-center justify-center text-center bg-muted/20">
               <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
-                <Landmark size={24} className="text-muted-foreground/70" />
+                <Landmark size={24} className="text-muted-foreground" />
               </div>
               <p className="text-sm font-semibold text-foreground/90 mb-1">No accounts found</p>
               <p className="text-xs text-muted-foreground mb-4">
@@ -1106,14 +1106,15 @@ export default function StatementsPage() {
                     Step 1: Choose Account
                   </label>
                   {selectedAccountId && (
-                    <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium">
+                    <span className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-medium">
                       ✓ Account selected
                     </span>
                   )}
                 </div>
-                <Select value={selectedAccountId} onValueChange={handleAccountChange}>
+                <Select value={selectedAccountId || null} onValueChange={handleAccountChange}>
                   <SelectTrigger
                     id="account-select-trigger"
+                    aria-label="Account to import into"
                     className="bg-muted border-border text-foreground/90 w-full"
                   >
                     <SelectValue placeholder="Choose an account to import into..." />
@@ -1149,7 +1150,7 @@ export default function StatementsPage() {
               {!selectedAccountId ? (
                 <div className="rounded-xl border border-dashed border-border/80 p-8 flex flex-col items-center justify-center text-center bg-muted/10">
                   <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
-                    <FileSpreadsheet size={24} className="text-muted-foreground/60" />
+                    <FileSpreadsheet size={24} className="text-muted-foreground" />
                   </div>
                   <p className="text-sm font-medium text-foreground/80 mb-1">Choose an account above</p>
                   <p className="text-xs text-muted-foreground max-w-sm">
@@ -1290,7 +1291,7 @@ export default function StatementsPage() {
                         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/15 text-primary border border-primary/20">
                           {totalParsed} transactions ready
                         </span>
-                        <span className="text-muted-foreground/70 truncate max-w-[200px]">
+                        <span className="text-muted-foreground truncate max-w-[200px]">
                           from {selectedFile?.name}
                         </span>
                       </div>

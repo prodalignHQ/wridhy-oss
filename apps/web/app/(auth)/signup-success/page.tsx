@@ -15,7 +15,7 @@ function SignupSuccessContent() {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-lg bg-card border-border rounded-2xl p-4">
         <CardHeader className="text-center pb-6">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <CardTitle className="text-foreground text-2xl">Account created</CardTitle>
@@ -47,7 +47,7 @@ function SignupSuccessContent() {
         <CardFooter className="flex flex-col gap-3 border-t border-border bg-transparent pt-6 sm:flex-row sm:justify-center">
           <Link
             href={loginHref}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-white transition-colors hover:bg-primary"
+            className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary"
           >
             Go to login
           </Link>

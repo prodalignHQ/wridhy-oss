@@ -1,5 +1,6 @@
 'use client'
 
+import { useUIStore } from '@/lib/store/ui.store'
 import { useMemo } from 'react'
 import { TrendingUp, ShieldCheck, Banknote, PieChart, Layers } from 'lucide-react'
 import { formatINR } from '@/lib/format'
@@ -14,6 +15,7 @@ interface NetWorthAllocationProps {
 }
 
 export function NetWorthAllocation({ assets, totalAssets, netWorth, className }: NetWorthAllocationProps) {
+  const isPrivacyMode = useUIStore((s) => s.isPrivacyMode)
   const allocation = useMemo(() => {
     let equityTotal = 0
     let debtTotal = 0
@@ -168,7 +170,7 @@ export function NetWorthAllocation({ assets, totalAssets, netWorth, className }:
               <div
                 key={item.key}
                 style={{ width: `${width}%` }}
-                title={`${item.label}: ${formatINR(item.data.total)} (${width.toFixed(1)}% of assets)`}
+                title={isPrivacyMode ? undefined : `${item.label}: ${formatINR(item.data.total)} (${width.toFixed(1)}% of assets)`}
                 className={cn(
                   'h-full first:rounded-l-full last:rounded-r-full transition-all duration-500 relative group cursor-pointer hover:opacity-90',
                   item.barBg

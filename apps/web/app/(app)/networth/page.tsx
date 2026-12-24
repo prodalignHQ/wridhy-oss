@@ -84,7 +84,7 @@ interface Owner {
 }
 
 const colorMap: Record<string, string> = {
-  indigo: 'bg-primary/10 text-primary border-primary/20',
+  indigo: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
   emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
   amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
@@ -93,12 +93,12 @@ const colorMap: Record<string, string> = {
 }
 
 const AVATAR_COLOR_MAP: Record<string, string> = {
-  indigo: 'bg-primary',
-  emerald: 'bg-emerald-500',
-  rose: 'bg-rose-500',
-  amber: 'bg-amber-500',
-  sky: 'bg-sky-500',
-  violet: 'bg-violet-500',
+  indigo: 'bg-indigo-600',
+  emerald: 'bg-emerald-600',
+  rose: 'bg-rose-600',
+  amber: 'bg-amber-600',
+  sky: 'bg-sky-600',
+  violet: 'bg-violet-600',
 }
 
 export default function NetWorthPage() {
@@ -609,7 +609,7 @@ export default function NetWorthPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-32">
-        <Loader2 className="animate-spin text-muted-foreground/70" size={32} />
+        <Loader2 className="animate-spin text-muted-foreground" size={32} />
       </div>
     )
   }
@@ -637,8 +637,9 @@ export default function NetWorthPage() {
               Discard
             </button>
             <button
+              aria-label="Dismiss draft notice"
               onClick={() => setDraftDismissed(true)}
-              className="text-amber-700 dark:text-amber-500 hover:text-amber-900 dark:hover:text-amber-200 ml-2"
+              className="text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200 ml-2"
             >
               <X size={14} />
             </button>
@@ -665,11 +666,11 @@ export default function NetWorthPage() {
                 className={cn(
                   'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all',
                   isAllSelected
-                    ? 'bg-primary text-white font-semibold shadow-sm'
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                 )}
               >
-                <Users size={13} className={isAllSelected ? 'text-white' : 'text-muted-foreground'} />
+                <Users size={13} className={isAllSelected ? 'text-primary-foreground' : 'text-muted-foreground'} />
                 <span>All Household</span>
               </button>
 
@@ -691,7 +692,7 @@ export default function NetWorthPage() {
                         ? 'border-primary/80 bg-primary/15 text-foreground ring-1 ring-primary/30 font-semibold'
                         : isAllSelected
                         ? 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60'
-                        : 'border-transparent text-muted-foreground/60 opacity-60 hover:opacity-100 hover:text-foreground hover:bg-muted/40'
+                        : 'border-transparent text-muted-foreground opacity-60 hover:opacity-100 hover:text-foreground hover:bg-muted/40'
                     )}
                   >
                     <span className={cn('w-4 h-4 rounded-full flex items-center justify-center text-2xs text-white font-bold shrink-0', avatarBg)}>
@@ -741,7 +742,7 @@ export default function NetWorthPage() {
                 disabled={exportingCsv || !data}
                 className="cursor-pointer gap-2.5 p-2 rounded-lg hover:bg-muted/80 focus:bg-muted/80"
               >
-                <FileSpreadsheet size={15} className="text-emerald-400 shrink-0" />
+                <FileSpreadsheet size={15} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
                 <div className="flex flex-col text-left">
                   <span className="font-semibold text-foreground text-xs">Export CSV</span>
                   <span className="text-2xs text-muted-foreground">Data spreadsheet (.csv)</span>
@@ -973,10 +974,10 @@ export default function NetWorthPage() {
                             <td className="px-4 py-3 text-foreground font-medium">
                               {format(snapDate, 'dd MMM yyyy')}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-emerald-400">
+                            <td className="px-4 py-3 text-right font-mono text-emerald-700 dark:text-emerald-400">
                               {formatINR(parseFloat(snap.totalAssets))}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-rose-400">
+                            <td className="px-4 py-3 text-right font-mono text-rose-700 dark:text-rose-400">
                               {formatINR(parseFloat(snap.totalLiabilities))}
                             </td>
                             <td className="px-4 py-3 text-right font-mono text-foreground font-semibold">
@@ -984,7 +985,7 @@ export default function NetWorthPage() {
                             </td>
                             <td className="px-4 py-3 text-right">
                               <div className="flex items-center justify-end gap-2">
-                                <button
+                                <button aria-label="View snapshot details"
                                   onClick={() => setDetailsSnapshot(snap)}
                                   className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
                                   title="View Details"
@@ -993,7 +994,7 @@ export default function NetWorthPage() {
                                 </button>
                                 
                                 {singleOwnerId === snap.ownerId && (
-                                  <button
+                                  <button aria-label="Restore snapshot to live draft"
                                     onClick={() => setRestoreSnapshotId(snap.id)}
                                     className="p-1.5 text-muted-foreground hover:text-primary hover:bg-muted rounded transition-colors"
                                     title="Restore snapshot to live draft"
@@ -1002,9 +1003,9 @@ export default function NetWorthPage() {
                                   </button>
                                 )}
                                 
-                                <button
+                                <button aria-label="Delete snapshot"
                                   onClick={() => setDeleteSnapshotId(snap.id)}
-                                  className="p-1.5 text-muted-foreground hover:text-rose-400 hover:bg-muted rounded transition-colors"
+                                  className="p-1.5 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 hover:bg-muted rounded transition-colors"
                                   title="Delete Snapshot"
                                 >
                                   <Trash2 size={14} />
@@ -1081,10 +1082,10 @@ export default function NetWorthPage() {
                                   })}
                                 </div>
                               </td>
-                              <td className="px-4 py-3 text-right font-mono text-emerald-400 font-medium">
+                              <td className="px-4 py-3 text-right font-mono text-emerald-700 dark:text-emerald-400 font-medium">
                                 {formatINR(group.totalAssets)}
                               </td>
-                              <td className="px-4 py-3 text-right font-mono text-rose-400 font-medium">
+                              <td className="px-4 py-3 text-right font-mono text-rose-700 dark:text-rose-400 font-medium">
                                 {formatINR(group.totalLiabilities)}
                               </td>
                               <td className="px-4 py-3 text-right font-mono text-foreground font-bold">
@@ -1124,13 +1125,13 @@ export default function NetWorthPage() {
                                         {owner.name} {owner.isCurrentUser ? '(Self)' : ''}
                                       </span>
                                     ) : (
-                                      <span className="text-xs text-muted-foreground/60">—</span>
+                                      <span className="text-xs text-muted-foreground">—</span>
                                     )}
                                   </td>
-                                  <td className="px-4 py-2.5 text-right font-mono text-emerald-400/90">
+                                  <td className="px-4 py-2.5 text-right font-mono text-emerald-700 dark:text-emerald-400">
                                     {formatINR(parseFloat(snap.totalAssets))}
                                   </td>
-                                  <td className="px-4 py-2.5 text-right font-mono text-rose-400/90">
+                                  <td className="px-4 py-2.5 text-right font-mono text-rose-700 dark:text-rose-400">
                                     {formatINR(parseFloat(snap.totalLiabilities))}
                                   </td>
                                   <td className="px-4 py-2.5 text-right font-mono text-foreground font-medium">
@@ -1138,16 +1139,16 @@ export default function NetWorthPage() {
                                   </td>
                                   <td className="px-4 py-2.5 text-right">
                                     <div className="flex items-center justify-end gap-1.5">
-                                      <button
+                                      <button aria-label="View member snapshot details"
                                         onClick={() => setDetailsSnapshot(snap)}
                                         className="p-1 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
                                         title="View Member Snapshot Details"
                                       >
                                         <Eye size={13} />
                                       </button>
-                                      <button
+                                      <button aria-label="Delete snapshot"
                                         onClick={() => setDeleteSnapshotId(snap.id)}
-                                        className="p-1 text-muted-foreground hover:text-rose-400 hover:bg-muted rounded transition-colors"
+                                        className="p-1 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 hover:bg-muted rounded transition-colors"
                                         title="Delete Snapshot"
                                       >
                                         <Trash2 size={13} />
@@ -1204,7 +1205,7 @@ export default function NetWorthPage() {
               </Button>
               <Button
                 onClick={handleConfirmSaveSnapshot}
-                className="bg-primary hover:bg-primary text-white"
+                className="bg-primary hover:bg-primary text-primary-foreground"
               >
                 Save Snapshot
               </Button>
@@ -1236,13 +1237,13 @@ export default function NetWorthPage() {
                 <div className="grid grid-cols-3 gap-4">
                   <div className="bg-secondary/45 border border-border/40 p-3 rounded-lg text-center">
                     <p className="text-xs text-muted-foreground uppercase font-semibold">Assets</p>
-                    <p className="text-lg font-bold font-mono text-emerald-400 mt-1">
+                    <p className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1">
                       {formatINR(parseFloat(detailsSnapshot.totalAssets))}
                     </p>
                   </div>
                   <div className="bg-secondary/45 border border-border/40 p-3 rounded-lg text-center">
                     <p className="text-xs text-muted-foreground uppercase font-semibold">Liabilities</p>
-                    <p className="text-lg font-bold font-mono text-rose-400 mt-1">
+                    <p className="text-lg font-bold font-mono text-rose-700 dark:text-rose-400 mt-1">
                       {formatINR(parseFloat(detailsSnapshot.totalLiabilities))}
                     </p>
                   </div>
@@ -1344,13 +1345,13 @@ export default function NetWorthPage() {
                       <div key={group.label} className="rounded-md border border-border/30 overflow-hidden">
                         <div className="flex justify-between items-center px-3 py-2 bg-muted/50 border-b border-border/20">
                           <span className="text-xs font-semibold text-foreground">{group.label}</span>
-                          <span className="text-xs font-mono text-emerald-400 font-semibold">{formatINR(groupTotal)}</span>
+                          <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold">{formatINR(groupTotal)}</span>
                         </div>
                         <div className="divide-y divide-border/20">
                           {group.items.sort((a, b) => a.name.localeCompare(b.name)).map((item, idx) => (
                             <div key={idx} className="flex justify-between items-center px-3 py-1.5 text-xs">
                               <span className="text-muted-foreground">{item.name}</span>
-                              <span className="font-mono text-emerald-400/80">{formatINR(item.value)}</span>
+                              <span className="font-mono text-emerald-700 dark:text-emerald-400">{formatINR(item.value)}</span>
                             </div>
                           ))}
                         </div>
@@ -1378,7 +1379,7 @@ export default function NetWorthPage() {
                     <span className="font-medium text-foreground">{item.name}</span>
                     <span className="text-2xs text-muted-foreground capitalize">{item.type.replace('_', ' ')}</span>
                   </div>
-                  <span className="font-mono text-rose-400 font-semibold">{formatINR(item.amount)}</span>
+                  <span className="font-mono text-rose-700 dark:text-rose-400 font-semibold">{formatINR(item.amount)}</span>
                 </div>
               ))}
             </div>
@@ -1409,7 +1410,7 @@ export default function NetWorthPage() {
           onClick={() => detailsSnapshot && handleExportSnapshotCsv(detailsSnapshot)}
           className="cursor-pointer gap-2 p-2 text-xs"
         >
-          <FileSpreadsheet size={14} className="text-emerald-400" />
+          <FileSpreadsheet size={14} className="text-emerald-700 dark:text-emerald-400" />
           <span>Export CSV Spreadsheet</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

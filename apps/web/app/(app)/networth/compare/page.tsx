@@ -33,7 +33,7 @@ import {
 } from '@/lib/networth-compare'
 
 const OWNER_BADGE_COLORS: Record<string, string> = {
-  indigo: 'bg-primary/10 text-primary border-primary/20',
+  indigo: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
   emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
   amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
@@ -42,12 +42,12 @@ const OWNER_BADGE_COLORS: Record<string, string> = {
 }
 
 const AVATAR_COLOR_MAP: Record<string, string> = {
-  indigo: 'bg-primary',
-  emerald: 'bg-emerald-500',
-  rose: 'bg-rose-500',
-  amber: 'bg-amber-500',
-  sky: 'bg-sky-500',
-  violet: 'bg-violet-500',
+  indigo: 'bg-indigo-600',
+  emerald: 'bg-emerald-600',
+  rose: 'bg-rose-600',
+  amber: 'bg-amber-600',
+  sky: 'bg-sky-600',
+  violet: 'bg-violet-600',
 }
 
 function getDeltaTone(delta: number, isLiability = false): 'positive' | 'negative' | 'neutral' {
@@ -266,7 +266,7 @@ function ComparePageContent() {
           Back to Net Worth
         </Link>
         <div className="bg-card border border-border rounded-xl p-10 text-center space-y-3">
-          <GitCompareArrows size={32} className="mx-auto text-muted-foreground/60" />
+          <GitCompareArrows size={32} className="mx-auto text-muted-foreground" />
           <h1 className="font-bold tracking-tight text-xl text-foreground">Not enough snapshots to compare</h1>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
             Please select at least 2 snapshots from the Snapshot History table on the Net Worth page.
@@ -527,7 +527,7 @@ function ComparePageContent() {
                               <div
                                 className={cn(
                                   'font-mono tabular-nums font-semibold',
-                                  cat.isLiability ? 'text-rose-400' : 'text-foreground'
+                                  cat.isLiability ? 'text-rose-700 dark:text-rose-400' : 'text-foreground'
                                 )}
                               >
                                 {formatINR(total)}
@@ -613,7 +613,7 @@ function ComparePageContent() {
                                     className="px-4 py-2.5 text-right align-top"
                                   >
                                     {val === null ? (
-                                      <span className="text-muted-foreground/50 font-mono">—</span>
+                                      <span className="text-muted-foreground font-mono">—</span>
                                     ) : (
                                       <span className="font-mono tabular-nums text-foreground/90">
                                         {formatINR(val)}
@@ -662,7 +662,7 @@ function ComparePageContent() {
                       : null
                   return (
                     <td key={col.key} className="px-4 py-3 text-right align-top">
-                      <div className="font-mono tabular-nums font-semibold text-emerald-500">
+                      <div className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
                         {formatINR(col.totalAssets)}
                       </div>
                       {idx > 0 && stepDelta !== null && (
@@ -690,7 +690,7 @@ function ComparePageContent() {
                       : null
                   return (
                     <td key={col.key} className="px-4 py-3 text-right align-top">
-                      <div className="font-mono tabular-nums font-semibold text-rose-400">
+                      <div className="font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-400">
                         {formatINR(col.totalLiabilities)}
                       </div>
                       {idx > 0 && stepDelta !== null && (

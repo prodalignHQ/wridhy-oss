@@ -271,7 +271,7 @@ export function GmailSyncModal({
           <div className="space-y-1.5">
             <Label className="text-xs">Account Filter</Label>
             <Select value={accountFilter} onValueChange={(v) => setAccountFilter(v ?? 'all')}>
-              <SelectTrigger className="bg-background border-border">
+              <SelectTrigger aria-label="Account" className="bg-background border-border">
                 <SelectValue placeholder="All accounts" />
               </SelectTrigger>
               <SelectContent className="bg-card border-border">
@@ -364,7 +364,7 @@ export function GmailSyncModal({
                       value={targetAccId}
                       onValueChange={(val) => setAccountByKey((prev) => ({ ...prev, [k]: val ?? '' }))}
                     >
-                      <SelectTrigger className="h-8 text-xs bg-background border-border sm:w-[260px]">
+                      <SelectTrigger aria-label="Target account" className="h-8 text-xs bg-background border-border sm:w-[260px]">
                         <SelectValue placeholder="Choose target account..." />
                       </SelectTrigger>
                       <SelectContent className="bg-card border-border">
@@ -426,7 +426,7 @@ export function GmailSyncModal({
                         </span>
                       )}
                       {res.status === 'failed' && (
-                        <span className="inline-flex items-center gap-1 text-rose-500">
+                        <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400">
                           <AlertCircle className="h-3.5 w-3.5" />
                           {res.error}
                         </span>

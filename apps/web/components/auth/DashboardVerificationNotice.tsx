@@ -67,7 +67,7 @@ export function DashboardVerificationNotice({ email }: DashboardVerificationNoti
     <Card className="border-amber-500/20 bg-amber-500/5 py-0 shadow-[0_0_0_1px_rgba(245,158,11,0.08)]">
       <CardHeader className="border-b border-amber-500/10 py-6">
         <CardTitle className="flex items-center gap-3 text-xl text-foreground">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/15 text-amber-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
             <ShieldAlert className="h-5 w-5" />
           </div>
           Verify your email to unlock Wridhy
@@ -85,7 +85,7 @@ export function DashboardVerificationNotice({ email }: DashboardVerificationNoti
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             type="button"
-            className="bg-primary text-white hover:bg-primary"
+            className="bg-primary text-primary-foreground hover:bg-primary"
             disabled={checking}
             onClick={refreshVerificationStatus}
           >

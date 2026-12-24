@@ -111,14 +111,14 @@ export function AddLiabilityModal({ open, onClose, onSave, liability, owners, de
             <div className="space-y-2">
               <Label htmlFor="name">Name / Bank</Label>
               <Input id="name" placeholder="e.g. HDFC Credit Card" {...register('name')} />
-              {errors.name && <p className="text-xs text-rose-400">{errors.name.message}</p>}
+              {errors.name && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.name.message}</p>}
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="outstandingAmount">Outstanding Amount (₹)</Label>
             <Input id="outstandingAmount" type="number" step="0.01" placeholder="0.00" {...register('outstandingAmount', { valueAsNumber: true })} />
-            {errors.outstandingAmount && <p className="text-xs text-rose-400">{errors.outstandingAmount.message}</p>}
+            {errors.outstandingAmount && <p className="text-xs text-rose-700 dark:text-rose-400">{errors.outstandingAmount.message}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">

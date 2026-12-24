@@ -428,7 +428,7 @@ export function ConnectorsTab({
                           size="sm"
                           onClick={() => handleDisconnect(conn.id, conn.googleEmail)}
                           disabled={isBusy}
-                          className="gap-1.5 text-rose-500 hover:text-rose-600"
+                          className="gap-1.5 text-rose-700 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-400"
                         >
                           <Unplug className="h-3.5 w-3.5" />
                           Disconnect

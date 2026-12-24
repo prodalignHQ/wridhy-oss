@@ -1,5 +1,6 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Search } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -24,12 +25,12 @@ interface OwnerPickerProps {
 }
 
 const COLOR_MAP: Record<string, { bg: string; text: string }> = {
-  indigo: { bg: 'bg-primary', text: 'text-indigo-50' },
-  emerald: { bg: 'bg-emerald-500', text: 'text-emerald-50' },
-  rose: { bg: 'bg-rose-500', text: 'text-rose-50' },
-  amber: { bg: 'bg-amber-500', text: 'text-amber-50' },
-  sky: { bg: 'bg-sky-500', text: 'text-sky-50' },
-  violet: { bg: 'bg-violet-500', text: 'text-violet-50' },
+  indigo: { bg: 'bg-indigo-600', text: 'text-indigo-50' },
+  emerald: { bg: 'bg-emerald-600', text: 'text-emerald-50' },
+  rose: { bg: 'bg-rose-600', text: 'text-rose-50' },
+  amber: { bg: 'bg-amber-600', text: 'text-amber-50' },
+  sky: { bg: 'bg-sky-600', text: 'text-sky-50' },
+  violet: { bg: 'bg-violet-600', text: 'text-violet-50' },
 }
 
 function getInitials(name: string): string {
@@ -241,7 +242,7 @@ export function OwnerPicker({
           <div className="border-t border-border pt-1.5 flex items-center justify-between gap-2 px-1">
             <span className="text-2xs text-muted-foreground truncate">
               {showSplitSummary
-                ? `Split ${selectedIds.size} ways · ${formatINR(parsedAmount / selectedIds.size)}`
+                ? <MaskAmounts text={`Split ${selectedIds.size} ways · ${formatINR(parsedAmount / selectedIds.size)}`} />
                 : `${selectedIds.size} selected`}
             </span>
             <Button

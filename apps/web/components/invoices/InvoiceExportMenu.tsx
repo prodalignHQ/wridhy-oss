@@ -1,5 +1,6 @@
 'use client'
 
+import { ownerColor } from '@/lib/owner-color'
 import { ChevronDown, Download, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -82,7 +83,7 @@ export function InvoiceExportMenu({ invoice, size = 'default' }: InvoiceExportMe
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: owner.color ?? '#71717a' }}
+                    style={{ backgroundColor: ownerColor(owner.color) }}
                   />
                   <span className="truncate flex-1">{owner.name}</span>
                   <span className="font-mono text-2xs text-muted-foreground">

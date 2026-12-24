@@ -1,5 +1,7 @@
 'use client'
 
+import { MaskAmounts } from '@/components/privacy/MaskAmounts'
+import { ownerColor } from '@/lib/owner-color'
 import { useState } from 'react'
 import { ArrowDownLeft, ChevronDown, FileSpreadsheet, TrendingUp, User, Users, Zap } from 'lucide-react'
 import { InvoiceExportMenu } from '@/components/invoices/InvoiceExportMenu'
@@ -130,7 +132,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: owner.color ?? '#71717a' }}
+                  style={{ backgroundColor: ownerColor(owner.color) }}
                 />
                 {owner.name}
               </button>
@@ -143,7 +145,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
       </div>
 
       {/* Crisp Printed Paper Sheet */}
-      <article className="mx-auto max-w-4xl overflow-hidden rounded-lg border border-stone-300/90 bg-[#fcfbf7] text-stone-900 shadow-[0_14px_40px_-10px_rgba(0,0,0,0.35)]">
+      <article className="on-paper mx-auto max-w-4xl overflow-hidden rounded-lg border border-stone-300/90 bg-[#fcfbf7] text-stone-900 shadow-[0_14px_40px_-10px_rgba(0,0,0,0.35)]">
         {/* Top ink bar */}
         <div className="h-1.5 w-full bg-stone-900" />
 
@@ -285,7 +287,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                 {activeOwner && householdOutflow > 0
                   ? `${((totalOutflow / householdOutflow) * 100).toFixed(1)}% of household outflow`
                   : hasIncome
-                    ? `Net flow: ${netFlow >= 0 ? '+' : '−'}${formatINR(Math.abs(netFlow))}`
+                    ? <MaskAmounts text={`Net flow: ${netFlow >= 0 ? '+' : '−'}${formatINR(Math.abs(netFlow))}`} />
                     : 'Spendings + Investments'}
               </p>
             </div>
@@ -333,7 +335,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                             <div className="flex items-center gap-2">
                               <span
                                 className="h-2.5 w-2.5 rounded-full shrink-0"
-                                style={{ backgroundColor: owner.color ?? '#71717a' }}
+                                style={{ backgroundColor: ownerColor(owner.color) }}
                               />
                               <span>{owner.name}</span>
                             </div>
@@ -434,13 +436,13 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                           <div className="flex items-center gap-2">
                             <span
                               className="h-2 w-2 rounded-full shrink-0"
-                              style={{ backgroundColor: cat.color ?? '#0284c7' }}
+                              style={{ backgroundColor: cat.color ?? 'var(--viz-other)' }}
                             />
                             <span className="font-medium text-stone-800">{cat.category}</span>
                             {(cat.oneTimeTotal ?? 0) > 0 && (
                               <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 py-0.5 text-2xs font-semibold text-amber-800">
                                 <Zap size={8} />
-                                {formatINR(cat.oneTimeTotal ?? 0)}
+                                <span className="font-mono">{formatINR(cat.oneTimeTotal ?? 0)}</span>
                               </span>
                             )}
                           </div>
@@ -491,13 +493,13 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                             <div className="flex items-center gap-2">
                               <span
                                 className="h-2 w-2 rounded-full shrink-0"
-                                style={{ backgroundColor: cat.color ?? '#71717a' }}
+                                style={{ backgroundColor: cat.color ?? 'var(--viz-other)' }}
                               />
                               <span className="font-medium text-stone-800">{cat.category}</span>
                               {(cat.oneTimeTotal ?? 0) > 0 && (
                                 <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1 py-0.5 text-2xs font-semibold text-amber-800">
                                   <Zap size={8} />
-                                  {formatINR(cat.oneTimeTotal ?? 0)}
+                                  <span className="font-mono">{formatINR(cat.oneTimeTotal ?? 0)}</span>
                                 </span>
                               )}
                             </div>
@@ -549,7 +551,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                             <div className="flex items-center gap-2">
                               <span
                                 className="h-2 w-2 rounded-full shrink-0"
-                                style={{ backgroundColor: cat.color ?? '#10b981' }}
+                                style={{ backgroundColor: cat.color ?? 'var(--viz-other)' }}
                               />
                               <span className="font-medium text-stone-800">{cat.category}</span>
                             </div>
@@ -597,7 +599,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                         <div className="flex items-center gap-2.5">
                           <span
                             className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: owner.color ?? '#71717a' }}
+                            style={{ backgroundColor: ownerColor(owner.color) }}
                           />
                           <span className="text-sm font-bold text-stone-900">{owner.name}</span>
                           <span className="text-2xs text-stone-500">
@@ -680,7 +682,7 @@ export function InvoicePaperAnalysis({ invoice }: InvoicePaperAnalysisProps) {
                                   <ChevronDown
                                     size={13}
                                     className={cn(
-                                      'text-stone-400 transition-transform duration-150',
+                                      'text-stone-500 transition-transform duration-150',
                                       isExpanded && 'rotate-180'
                                     )}
                                   />
