@@ -132,6 +132,14 @@ export default function Features() {
             )
           })}
         </ul>
+
+        <p className="mt-10 text-center text-sm leading-relaxed text-[var(--soft)]">
+          That&apos;s not everything.{" "}
+          <Link href="/docs" className="font-bold text-[var(--ink)] underline underline-offset-4">
+            Read the full manual
+          </Link>{" "}
+          to see all the features.
+        </p>
       </div>
     </section>
   )

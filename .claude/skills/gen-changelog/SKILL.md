@@ -65,10 +65,26 @@ out and tell the user.
 ```
 
 - Include only the headings that have entries.
-- Write for people who use or deploy the app. Say what is different for them,
-  not which functions were edited. Put internal work (refactors, tooling, docs)
-  under **Changed** in brief, or leave it out if nobody would notice.
-- One line per entry, starting with the area: `**Statements:** ...`
+- **Audience first (60–70% end users, not developers):** Write for people who use
+  or deploy the app. Focus on what they can now do and why it matters, not which
+  functions, files, or endpoints were touched. Keep developer/API/internal work
+  brief and secondary (at the bottom of **Added**, under **Changed**, or omit it
+  if nobody would notice).
+- **Club and rewrite related changes:** Group related commits, UI screens,
+  settings, and edge cases into one cohesive feature entry instead of splitting
+  a single capability across multiple bullets.
+- **Prioritize the top 4 features under `### Added`:** The landing page's
+  "Recently added" section (`WhatsNew.tsx`) pulls the **first 4 list items**
+  under `### Added` and displays only each item's **first sentence**. Always:
+  1. Place the 4 most impactful, user-facing features first under `### Added`.
+  2. Write a crisp, self-contained **first sentence** for each of those 4 items
+     (`**Feature Name:** <clear user outcome>.`), putting any extra details in
+     subsequent sentences of the same bullet—not as nested sub-bullets (the
+     parser flattens sub-bullets into top-level items, which would displace the
+     top 4).
+  3. Put secondary additions (manual/docs updates, landing page tweaks, API
+     endpoints) after the top 4.
+- **Entry format:** Start each bullet with the area in bold: `**Statements:** ...`
 - **Upgrade notes** lists what someone must do after pulling: database schema
   changes (`drizzle-kit push`, SQLite), new or renamed environment variables,
   new dependencies, changed build or Docker steps. Check the files the script
