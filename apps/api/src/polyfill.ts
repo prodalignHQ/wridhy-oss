@@ -31,10 +31,22 @@ if (hasPostgres) {
 }
 
 if (!process.env['WRIDHY_LOCAL_MODE'] && !process.env['MOMONEY_LOCAL_MODE']) {
-  process.env['WRIDHY_LOCAL_MODE'] = hasPostgres ? 'false' : 'true'
+  process.env['WRIDHY_LOCAL_MODE'] = 'true'
 }
 
 if (!process.env['BETTER_AUTH_SECRET']) {
   process.env['BETTER_AUTH_SECRET'] = 'wridhy-standalone-secret-key'
+}
+
+if (!process.env['BETTER_AUTH_URL'] && !process.env['AUTH_BASE_URL']) {
+  let derivedOrigin: string | undefined
+  if (process.env['GOOGLE_REDIRECT_URI']) {
+    try {
+      derivedOrigin = new URL(process.env['GOOGLE_REDIRECT_URI']).origin
+    } catch {
+      // ignore invalid URL and fall back to localhost:PORT
+    }
+  }
+  process.env['BETTER_AUTH_URL'] = derivedOrigin ?? `http://localhost:${process.env['PORT'] ?? '3000'}`
 }
 

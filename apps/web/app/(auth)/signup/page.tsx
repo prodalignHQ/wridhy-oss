@@ -6,7 +6,6 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { authClient } from '@/lib/auth.client'
-import { isLocalMode } from '@/lib/local-mode'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,8 +15,9 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/lib/store/auth.store'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
 import { WridhyLogo } from '@/components/layout/WridhyLogo'
-import { buildAuthPathWithRedirect } from '@/lib/redirect'
+import { buildAuthPathWithRedirect, getSafeRedirectPath } from '@/lib/redirect'
 import { saveInviteTokenFromRedirect } from '@/lib/household-invite'
+import { fetchSetupStatus } from '@/lib/setup-status'
 
 const signupSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -37,6 +37,7 @@ function SignupForm() {
   const redirectParam = searchParams.get('redirect')
   const setUser = useAuthStore((state) => state.setUser)
   const [loading, setLoading] = useState(false)
+  const [hasExistingData, setHasExistingData] = useState(false)
 
   const {
     register,
@@ -50,17 +51,14 @@ function SignupForm() {
     saveInviteTokenFromRedirect(redirectParam)
   }, [redirectParam])
 
-  // Standalone binary has no accounts — skip straight to the app.
   useEffect(() => {
-    if (isLocalMode()) {
-      router.replace('/dashboard')
-    }
-  }, [router])
+    fetchSetupStatus().then((status) => setHasExistingData(Boolean(status?.hasExistingData)))
+  }, [])
 
   const onSubmit = async (data: SignupValues) => {
     setLoading(true)
     try {
-      const { error } = await authClient.signUp.email({
+      const { data: signupData, error } = await authClient.signUp.email({
         name: data.name,
         email: data.email,
         password: data.password,
@@ -68,6 +66,14 @@ function SignupForm() {
 
       if (error) {
         toast.error(error.message || 'Failed to sign up')
+        return
+      }
+
+      // Nothing to verify (a local install): signup has already signed them in
+      if (signupData?.user.emailVerified) {
+        setUser(signupData.user)
+        router.replace(getSafeRedirectPath(redirectParam, '/dashboard'))
+        router.refresh()
         return
       }
 
@@ -90,17 +96,15 @@ function SignupForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      {isLocalMode() ? (
-        <div className="flex flex-col items-center gap-3">
-          <WridhyLogo size="lg" />
-          <p className="text-muted-foreground">Opening Wridhy...</p>
-        </div>
-      ) : (
       <Card className="w-full max-w-sm bg-card border-border rounded-2xl p-4">
         <CardHeader className="text-center pb-6">
           <WridhyLogo size="lg" className="mx-auto mb-3" />
           <CardTitle className="mb-1 text-2xl">Create an account</CardTitle>
-          <CardDescription className="text-muted-foreground">Join Wridhy to manage your finances</CardDescription>
+          <CardDescription className="text-muted-foreground">
+            {hasExistingData
+              ? 'Wridhy now asks you to sign in. Create your account: everything already here stays.'
+              : 'Join Wridhy to manage your finances'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -155,9 +159,12 @@ function SignupForm() {
               {loading ? 'Creating account...' : 'Sign up'}
             </Button>
           </form>
-          <div className="mt-4">
-            <GoogleSignInButton label="Sign up with Google" redirectTo={redirectParam} />
-          </div>
+          {/* Google would open a second, empty account and leave the existing data unclaimed */}
+          {!hasExistingData && (
+            <div className="mt-4">
+              <GoogleSignInButton label="Sign up with Google" redirectTo={redirectParam} />
+            </div>
+          )}
         </CardContent>
         <CardFooter className="flex justify-center border-t border-border pt-6">
           <p className="text-sm text-muted-foreground">
@@ -168,7 +175,6 @@ function SignupForm() {
           </p>
         </CardFooter>
       </Card>
-      )}
     </div>
   )
 }

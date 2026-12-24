@@ -24,7 +24,7 @@ When running the standalone binary, environment variables can be passed directly
 | `DATABASE_URL`       | String                          | _Empty_                  | Connection string for the database.<br>• If starts with `postgres://` or `postgresql://` $\rightarrow$ Connects to PostgreSQL.<br>• If starts with `file:` (e.g. `file:~/.wridhy/wridhy.db`) or ends with `.db` $\rightarrow$ Connects to SQLite.<br>• If omitted, defaults to SQLite. |
 | `DB_DIALECT`         | String (`sqlite` \| `postgres`) | _Auto-detected_          | Explicitly forces the database engine, overriding whatever is present in `DATABASE_URL`. Set `DB_DIALECT=sqlite` to run SQLite without modifying existing postgres connection strings.                                                                                                   |
 | `SQLITE_DB_PATH`     | String (File path)              | `~/.wridhy/wridhy.db`  | Explicit file path for the SQLite database file when running in SQLite mode. Supports tilde paths (e.g. `~/.wridhy/my_data.db`) and relative paths (e.g. `./data/wridhy.db`).                                                                                                          |
-| `WRIDHY_LOCAL_MODE` | Boolean (`true` \| `false`)     | `false` (Auto in binary) | When `true`, enables local mode: automatically grants a pre-seeded local user session (`local@wridhy.internal`) without requiring passwords or email verification. Automatically enabled in the standalone binary.                                                                      |
+| `WRIDHY_LOCAL_MODE` | Boolean (`true` \| `false`)     | `false` (`true` in binary) | An install on your own machine. You still sign in, but new accounts are never asked to verify an email address. SQLite installs behave this way regardless. |
 
 ---
 
@@ -43,7 +43,7 @@ When running the standalone binary, environment variables can be passed directly
 | :-------------------------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRET`                                      | String               | _Required in Prod_                            | Encryption key used to sign session cookies and JWT tokens. In standalone local mode, a fallback default secret is automatically provided if left blank. |
 | `BETTER_AUTH_URL` (or `AUTH_BASE_URL`)                    | String (URL)         | `http://localhost:3001`                       | Publicly accessible base URL of the authentication server. Used for generating email verification and callback URLs.                                     |
-| `BETTER_AUTH_TRUSTED_ORIGINS` (or `AUTH_TRUSTED_ORIGINS`) | Comma-separated URLs | `http://localhost:3000,http://127.0.0.1:3000` | Whitelisted frontend origins allowed to send cross-origin requests with authentication cookies.                                                          |
+| `BETTER_AUTH_TRUSTED_ORIGINS` (or `AUTH_TRUSTED_ORIGINS`) | Comma-separated URLs | `http://localhost:3000,http://127.0.0.1:3000` | Frontend origins allowed to call the API with a login. `WEB_URL` and the address a request was made to (same origin, such as a LAN IP) are always allowed. |
 
 ---
 
@@ -69,7 +69,7 @@ Wridhy supports optional, read-only Gmail access to automatically fetch and impo
 
 | Variable               | Type         | Default                                | Description                                                                                                         |
 | :--------------------- | :----------- | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| `GOOGLE_CLIENT_ID`     | String       | _None_                                 | Google Cloud OAuth 2.0 Client ID. Required to enable the **Connect Gmail** flow.                                    |
+| `GOOGLE_CLIENT_ID`     | String       | _None_                                 | Google Cloud OAuth 2.0 Client ID. Enables both **Connect Gmail** and **Sign in with Google**.                     |
 | `GOOGLE_CLIENT_SECRET` | String       | _None_                                 | Google Cloud OAuth 2.0 Client Secret.                                                                               |
 | `GOOGLE_REDIRECT_URI`  | String (URL) | `${BETTER_AUTH_URL}/v1/gmail/callback` | Authorized redirect URI registered in Google Cloud Console.                                                         |
 | `WEB_URL`              | String (URL) | `http://localhost:3000`                | Frontend base URL used for post-OAuth redirects and generating household invite links.                              |
@@ -81,7 +81,9 @@ Wridhy supports optional, read-only Gmail access to automatically fetch and impo
 2. Configure the **OAuth consent screen**:
    - Add the `https://www.googleapis.com/auth/gmail.readonly` and `https://www.googleapis.com/auth/userinfo.email` scopes.
    - For personal or family self-hosted deployments, keep the app in **Testing** mode and add your family members' Gmail addresses under **Test users** (no Google app verification required).
-5. Create an **OAuth 2.0 Client ID** (Web application) and add `http://localhost:3001/v1/gmail/callback` (for local dev) or `http://localhost:3000/v1/gmail/callback` (for the standalone binary) to **Authorized redirect URIs**.
+5. Create an **OAuth 2.0 Client ID** (Web application) and add both redirect URIs to **Authorized redirect URIs**:
+   - **Connect Gmail:** `http://localhost:3001/v1/gmail/callback` (local dev) or `http://localhost:3000/v1/gmail/callback` (standalone binary).
+   - **Sign in with Google:** `http://localhost:3001/api/auth/callback/google` (local dev) or `http://localhost:3000/api/auth/callback/google` (standalone binary, controlled by `BETTER_AUTH_URL`, which defaults to the `GOOGLE_REDIRECT_URI` origin or `http://localhost:3000` in the binary).
 6. Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and `WEB_URL` to `apps/api/.env` (for local dev, and if using PostgreSQL, run `pnpm --filter @wridhy/db exec drizzle-kit push` after pulling schema updates) or to a `.env` file in the same directory as the standalone binary (with `GOOGLE_REDIRECT_URI=http://localhost:3000/v1/gmail/callback`). See [Installation (Non-Developers)](./installation-non-dev.md#5-optional-connect-gmail-for-automatic-statement-sync) for a step-by-step walkthrough.
 
 #### Multi-User Household Sync
@@ -97,7 +99,20 @@ Wridhy supports optional, read-only Gmail access to automatically fetch and impo
 | :----------------------- | :------------------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_API_URL`    | String (URL)               | `http://localhost:3001` | Target URL used by the browser to communicate with the API. For the embedded standalone binary, this is set to an empty string (`""`) so API calls use relative paths (`/api/...`). |
 | `NEXT_OUTPUT_EXPORT`     | String (`true` \| `false`) | `false`                 | When set to `'true'`, Next.js outputs a static HTML/JS/CSS export (`apps/web/out`) instead of requiring a Node.js server. Used when packaging the standalone binary.                |
-| `NEXT_PUBLIC_LOCAL_MODE` | String (`true` \| unset)   | _Unset_                 | When set to `'true'` (done automatically by `build:binary`), the frontend skips login/signup and goes straight to the dashboard, since the binary auto-provisions a local user.     |
+
+---
+
+### Accounts on a local install
+
+The first visit asks you to create an account. An install that was used before accounts existed keeps its data: the first account takes it over. To let someone else in your household sign in, use **Link Profile** on the Household tab: create their login there, or pick an existing account that has no data of its own. Server installs send an invite link instead.
+
+Forgotten password, run where Wridhy is installed:
+
+```bash
+wridhy reset-password you@example.com                                    # standalone binary
+docker exec -it wridhy wridhy reset-password you@example.com             # Docker
+pnpm --filter @wridhy/db run reset-password you@example.com              # from source
+```
 
 ---
 

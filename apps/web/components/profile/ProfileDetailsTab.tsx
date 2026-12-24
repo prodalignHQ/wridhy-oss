@@ -7,7 +7,6 @@ import { CheckCircle2, Loader2, Mail, ShieldAlert, Trash2, User as UserIcon } fr
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api'
 import { authClient } from '@/lib/auth.client'
-import { isLocalMode } from '@/lib/local-mode'
 import { useAuthStore } from '@/lib/store/auth.store'
 import { useUIStore } from '@/lib/store/ui.store'
 import { Button } from '@/components/ui/button'
@@ -391,7 +390,7 @@ export function ProfileDetailsTab({
 
       {!isSetup && <MyInvestmentSources />}
 
-      {!isLocalMode() && profile?.googleOAuthConfigured && (
+      {profile?.googleOAuthConfigured && (
         <div className="pt-4 border-t border-border space-y-3">
           <div>
             <h3 className="text-sm font-medium text-foreground">Sign-In Methods</h3>
@@ -428,7 +427,7 @@ export function ProfileDetailsTab({
         </div>
       )}
 
-      {!isLocalMode() && !isSetup && profile && (
+      {!isSetup && profile && (
         <div className="pt-4 border-t border-border space-y-3">
           <div>
             <h3 className="text-sm font-medium text-destructive">Danger Zone</h3>

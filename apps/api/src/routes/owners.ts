@@ -2,7 +2,10 @@ import { Hono } from 'hono'
 import { randomBytes } from 'node:crypto'
 import { db, financialAccounts } from '@wridhy/db'
 import { owners, ownerLinkInvites, transactionOwners, users, gmailConnections, householdMembers } from '@wridhy/db'
-import { acceptInvite, removeMember, HouseholdError } from '@wridhy/db/household'
+import { linkAccountToOwner, listLinkableAccounts, acceptInvite, removeMember, HouseholdError } from '@wridhy/db/household'
+import { isTrustedOrigin } from '@wridhy/db/origins'
+import { createAccount, isLocalInstall } from '@wridhy/db/local-account'
+import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
 import { eq, and, inArray, isNull, or } from 'drizzle-orm'
@@ -279,7 +282,14 @@ ownersRoute.post('/:id/invite', async (c) => {
     expiresAt,
   })
 
-  const webUrl = (process.env['WEB_URL'] ?? process.env['NEXT_PUBLIC_APP_URL'] ?? 'http://localhost:3000').replace(/\/$/, '')
+  // Without a configured address, use the one the admin has the app open at, which may be a LAN IP
+  const requestOrigin = isTrustedOrigin(c.req.raw) ? c.req.header('origin') : undefined
+  const webUrl = (
+    process.env['WEB_URL'] ??
+    process.env['NEXT_PUBLIC_APP_URL'] ??
+    requestOrigin ??
+    'http://localhost:3000'
+  ).replace(/\/$/, '')
   const inviteUrl = `${webUrl}/link-household?token=${encodeURIComponent(token)}`
 
   return c.json({ success: true, data: { token, inviteUrl, expiresAt: expiresAt.toISOString() } }, 201)
@@ -329,6 +339,92 @@ ownersRoute.post('/accept-invite', zValidator('json', acceptInviteSchema), async
   } catch (err) {
     return householdErrorResponse(c, err)
   }
+})
+
+// ─── Adding a login without an invite (local installs only) ──────────────────
+
+const localAdminOnly = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+  if (!isLocalInstall()) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }, 404)
+  }
+  if (c.get('householdRole') !== 'admin') {
+    return c.json(
+      { success: false, error: { code: 'FORBIDDEN', message: 'Only a household admin can add members.' } },
+      403
+    )
+  }
+  await next()
+})
+
+/** The person in this household who has no login yet, or null. */
+async function findUnlinkedOwner(householdId: string, ownerId: string) {
+  const owner = await findHouseholdOwner(householdId, ownerId)
+  if (!owner || owner.linkedUserId) return null
+  const membership = await db.query.householdMembers.findFirst({ where: eq(householdMembers.ownerId, ownerId) })
+  return membership ? null : owner
+}
+
+const ALREADY_LINKED = {
+  success: false,
+  error: { code: 'BAD_REQUEST', message: 'This person was not found or already has a login.' },
+} as const
+
+ownersRoute.get('/linkable-accounts', localAdminOnly, async (c) => {
+  return c.json({ success: true, data: await listLinkableAccounts(c.get('userId')) })
+})
+
+const newLoginSchema = z.object({
+  name: z.string().trim().min(1),
+  email: z.string().trim().email(),
+  password: z.string().min(8).max(128),
+})
+
+ownersRoute.post('/:id/login', localAdminOnly, zValidator('json', newLoginSchema), async (c) => {
+  const ownerId = c.req.param('id')
+  if (!(await findUnlinkedOwner(c.get('householdId'), ownerId))) {
+    return c.json(ALREADY_LINKED, 400)
+  }
+
+  const userId = await createAccount(c.req.valid('json'))
+  if (!userId) {
+    return c.json(
+      {
+        success: false,
+        error: { code: 'EMAIL_IN_USE', message: 'An account with this email already exists. Link it instead.' },
+      },
+      409
+    )
+  }
+
+  try {
+    await linkAccountToOwner(userId, ownerId)
+  } catch (err) {
+    return householdErrorResponse(c, err)
+  }
+  return c.json({ success: true, data: null }, 201)
+})
+
+const linkAccountSchema = z.object({ userId: z.string().min(1) })
+
+ownersRoute.post('/:id/link-account', localAdminOnly, zValidator('json', linkAccountSchema), async (c) => {
+  const ownerId = c.req.param('id')
+  const { userId } = c.req.valid('json')
+  if (!(await findUnlinkedOwner(c.get('householdId'), ownerId))) {
+    return c.json(ALREADY_LINKED, 400)
+  }
+  if (!(await listLinkableAccounts(c.get('userId'))).some((account) => account.id === userId)) {
+    return c.json(
+      { success: false, error: { code: 'BAD_REQUEST', message: 'This account cannot be linked.' } },
+      400
+    )
+  }
+
+  try {
+    await linkAccountToOwner(userId, ownerId)
+  } catch (err) {
+    return householdErrorResponse(c, err)
+  }
+  return c.json({ success: true, data: null })
 })
 
 // Leave the household (your own profile), or remove another member (admins)

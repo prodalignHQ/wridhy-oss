@@ -1,8 +1,8 @@
-import { isLocalModeEnv } from '@wridhy/db/compat'
+import { isLocalInstall } from '@wridhy/db/local-account'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, isSqlite, users, accounts, gmailConnections, verifications } from '@wridhy/db'
+import { db, users, accounts, gmailConnections, verifications } from '@wridhy/db'
 import { auth } from '@wridhy/db/auth'
 import { deleteUserAccount } from '@wridhy/db/household'
 import { and, eq, ne, sql } from 'drizzle-orm'
@@ -116,8 +116,7 @@ profileRoute.patch('/', zValidator('json', updateProfileSchema), async (c) => {
     }
   }
 
-  const isLocalMode = isSqlite || isLocalModeEnv()
-  const requiresVerification = emailChanged && !isLocalMode
+  const requiresVerification = emailChanged && !isLocalInstall()
 
   const [updated] = await db
     .update(users)
@@ -179,20 +178,6 @@ profileRoute.patch('/', zValidator('json', updateProfileSchema), async (c) => {
 })
 
 profileRoute.delete('/', zValidator('json', deleteAccountSchema), async (c) => {
-  const isLocalMode = isSqlite || isLocalModeEnv()
-  if (isLocalMode) {
-    return c.json(
-      {
-        success: false,
-        error: {
-          code: 'LOCAL_MODE_UNSUPPORTED',
-          message: 'Account deletion is not available in local standalone mode.',
-        },
-      },
-      400
-    )
-  }
-
   const userId = c.get('userId')
   const { confirmEmail } = c.req.valid('json')
 

@@ -2,7 +2,7 @@ import './standalone-logger.js'
 import './polyfill.js'
 import { logFilePath, handleFatalCrash } from './standalone-logger.js'
 import { createApiApp } from './app.js'
-import { ensureLocalUserAndSeed } from '@wridhy/db/local-seed'
+import { prepareLocalInstall, resetPasswordCommand } from '@wridhy/db/local-account'
 import { backfillHouseholds } from '@wridhy/db/household'
 import { isSqlite, rawPgSql } from '@wridhy/db'
 import { ensurePostgresInitAndSeed } from '@wridhy/db/postgres-init'
@@ -107,14 +107,11 @@ async function main() {
 
   // Ensure DB and seed data
   if (isSqlite) {
-    await ensureLocalUserAndSeed()
     const dbFile = process.env['SQLITE_DB_PATH'] || getDefaultSqlitePath()
     console.log(`  📂 Database: SQLite (${dbFile})`)
   } else {
     if (rawPgSql) {
       await ensurePostgresInitAndSeed(rawPgSql)
-    } else {
-      await ensureLocalUserAndSeed()
     }
     const cleanDbUrl = process.env['DATABASE_URL']
       ? process.env['DATABASE_URL'].replace(/:[^:@]+@/, ':****@')
@@ -123,6 +120,11 @@ async function main() {
   }
 
   await backfillHouseholds()
+  await prepareLocalInstall()
+
+  if (process.argv[2] === 'reset-password') {
+    process.exit(await resetPasswordCommand(process.argv[3]))
+  }
 
   console.log(`  📝 Logs: ${logFilePath}`)
 

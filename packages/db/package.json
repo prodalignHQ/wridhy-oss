@@ -8,7 +8,8 @@
     "./auth": "./src/auth.ts",
     "./compat": "./src/compat.ts",
     "./email": "./src/email.ts",
-    "./local-seed": "./src/local-seed.ts",
+    "./local-account": "./src/local-account.ts",
+    "./origins": "./src/origins.ts",
     "./household": "./src/household.ts",
     "./demo-seed": "./src/demo-seed.ts",
     "./postgres-init": "./src/postgres-init.ts"
@@ -19,6 +20,7 @@
     "db:push": "drizzle-kit push",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
+    "reset-password": "tsx --env-file=../../apps/api/.env src/reset-password.ts",
     "db:seed-demo": "tsx --env-file=../../apps/api/.env src/demo-seed.ts"
   },
   "dependencies": {

@@ -20,7 +20,7 @@ These steps happen on Google's site, which changes its menu names from time to t
    - `https://www.googleapis.com/auth/gmail.readonly`
    - `https://www.googleapis.com/auth/userinfo.email`
 6. Add your own Gmail address under **Test users**, and any family member's whose inbox you will connect.
-7. Under **Credentials**, create an **OAuth client ID** of type **Web application**. Add this **Authorized redirect URI**, exactly: `http://localhost:3000/v1/gmail/callback`
+7. Under **Credentials**, create an **OAuth client ID** of type **Web application**. Under **Authorized redirect URIs**, add `http://localhost:3000/v1/gmail/callback` (for Gmail sync). If you also want to use **Sign in with Google**, add `http://localhost:3000/api/auth/callback/google` as a second redirect URI.
 8. Copy the **Client ID** and **Client secret**.
 
 ## 2. Give them to Wridhy

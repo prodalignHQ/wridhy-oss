@@ -9,6 +9,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { apiClient } from '@/lib/api'
+import { fetchSetupStatus } from '@/lib/setup-status'
+import { LocalLinkDialog } from '@/components/profile/LocalLinkDialog'
 import {
   clearPendingHouseholdInvite,
   fetchHouseholdInviteDetails,
@@ -95,6 +97,8 @@ export function HouseholdTab() {
   const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [inviteDialog, setInviteDialog] = useState<{ ownerName: string; inviteUrl: string } | null>(null)
   const [copiedInvite, setCopiedInvite] = useState(false)
+  const [isLocal, setIsLocal] = useState(false)
+  const [ownerToLink, setOwnerToLink] = useState<Owner | null>(null)
   const [pendingInvite, setPendingInvite] = useState<{ token: string; details: HouseholdInviteDetails } | null>(null)
   const [shareGmailSync, setShareGmailSync] = useState(true)
   const [acceptingInvite, setAcceptingInvite] = useState(false)
@@ -112,6 +116,7 @@ export function HouseholdTab() {
 
   useEffect(() => {
     fetchOwners()
+    fetchSetupStatus().then((status) => setIsLocal(Boolean(status?.isLocal)))
   }, [])
 
   useEffect(() => {
@@ -451,7 +456,7 @@ export function HouseholdTab() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => handleGenerateInvite(owner)}
+                    onClick={() => (isLocal ? setOwnerToLink(owner) : handleGenerateInvite(owner))}
                     className="h-7 text-2xs gap-1.5"
                   >
                     <Link2 className="h-3 w-3" />
@@ -534,6 +539,8 @@ export function HouseholdTab() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <LocalLinkDialog owner={ownerToLink} onClose={() => setOwnerToLink(null)} onLinked={fetchOwners} />
 
       {/* Household Invite Link Modal */}
       <Dialog open={Boolean(inviteDialog)} onOpenChange={(open) => !open && setInviteDialog(null)}>

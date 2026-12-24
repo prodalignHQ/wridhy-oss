@@ -1,8 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { db, isSqlite, gmailConnections, householdMembers, owners, users } from '@wridhy/db'
-import { isLocalModeEnv } from '@wridhy/db/compat'
+import { db, gmailConnections, householdMembers, owners, users } from '@wridhy/db'
 import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 import { authMiddleware, type AuthVariables } from '../middleware/auth.js'
 import { verifyOAuthState } from '../lib/crypto.js'
@@ -147,7 +146,6 @@ gmailRoute.get('/status', async (c) => {
     success: true,
     data: {
       oauthConfigured: isGoogleOAuthConfigured(),
-      isLocalMode: isSqlite || isLocalModeEnv(),
       selfConnections,
       selfConnection: primarySelfConn
         ? {

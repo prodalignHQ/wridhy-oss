@@ -42,7 +42,6 @@ COPY . .
 # Build static Next.js frontend export
 ENV NEXT_OUTPUT_EXPORT=true
 ENV NEXT_PUBLIC_API_URL=""
-ENV NEXT_PUBLIC_LOCAL_MODE=true
 ENV NODE_ENV=production
 RUN pnpm --filter web build
 

@@ -58,7 +58,6 @@ interface SharedHousehold {
 
 interface GmailStatusData {
   oauthConfigured: boolean
-  isLocalMode?: boolean
   selfConnections: SelfGmailConnection[]
   selfConnection: {
     id: string
@@ -450,9 +449,7 @@ export function ConnectorsTab({
                   Household Gmail Sources
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {status?.isLocalMode
-                    ? 'Assign connected Gmail accounts to family profiles or connect another inbox for them directly.'
-                    : 'Linked household members can opt in to share their Gmail inboxes, or you can connect an inbox for unlinked members.'}
+                  {'Linked household members can opt in to share their Gmail inboxes, or you can connect an inbox for unlinked members.'}
                 </p>
               </div>
               <Button variant="outline" size="sm" onClick={onSwitchToHousehold} className="gap-1.5 text-xs shrink-0">
@@ -482,7 +479,7 @@ export function ConnectorsTab({
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="text-2xs text-amber-600 dark:text-amber-400 border-amber-500/30">
-                            {status?.isLocalMode ? 'Family Profile' : 'Unlinked'}
+                            Unlinked
                           </Badge>
                         )}
                         {visibleConns.length > 1 && (
@@ -530,9 +527,7 @@ export function ConnectorsTab({
                           {src.isCurrentUser
                             ? 'Gmail not connected'
                             : !src.isLinked
-                              ? status?.isLocalMode
-                                ? 'No Gmail linked yet. Connect a Gmail account for this family member.'
-                                : 'No Gmail linked yet. Connect one for them directly, or link their profile in Household.'
+                              ? 'No Gmail linked yet. Connect one for them directly, or link their profile in Household.'
                               : !src.gmailSyncShared
                                 ? 'Linked, but household Gmail sharing is not opted in.'
                                 : 'Opted in, waiting for them to connect their Gmail.'}

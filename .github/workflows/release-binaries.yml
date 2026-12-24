@@ -44,7 +44,6 @@ jobs:
         env:
           NEXT_OUTPUT_EXPORT: "true"
           NEXT_PUBLIC_API_URL: ""
-          NEXT_PUBLIC_LOCAL_MODE: "true"
           NODE_ENV: "production"
         run: pnpm --filter web build
 

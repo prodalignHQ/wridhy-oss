@@ -6,27 +6,16 @@ import * as schema from './schema.js'
 import * as sqliteSchema from './schema.sqlite.js'
 import { ensureHousehold } from './household.js'
 import { sendEmail } from './email.js'
-
-function getTrustedOrigins() {
-  const configured = process.env['BETTER_AUTH_TRUSTED_ORIGINS'] ?? process.env['AUTH_TRUSTED_ORIGINS']
-  const origins = configured
-    ?.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
-
-  if (origins?.length) {
-    return origins
-  }
-
-  return ['http://localhost:3000', 'http://127.0.0.1:3000']
-}
+import { getTrustedOrigins } from './origins.js'
 
 const googleClientId = process.env['GOOGLE_CLIENT_ID']
 const googleClientSecret = process.env['GOOGLE_CLIENT_SECRET']
 
+const isLocal = isSqlite || isLocalModeEnv()
+
 export const auth = betterAuth({
   baseURL: process.env['BETTER_AUTH_URL'] ?? process.env['AUTH_BASE_URL'] ?? 'http://localhost:3001',
-  trustedOrigins: getTrustedOrigins(),
+  trustedOrigins: getTrustedOrigins,
   advanced: {
     database: {
       generateId: 'uuid',
@@ -59,14 +48,10 @@ export const auth = betterAuth({
     requireEmailVerification: false,
   },
   emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
+    sendOnSignUp: !isLocal,
+    sendOnSignIn: !isLocal,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      if (isSqlite || isLocalModeEnv()) {
-        console.log(`[Local Auth] Verification URL: ${url}`)
-        return
-      }
       try {
         await sendEmail({
           to: user.email,
@@ -82,6 +67,8 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        // No email can be sent from a local install, so there is nothing to verify with
+        before: async (user) => ({ data: isLocal ? { ...user, emailVerified: true } : user }),
         after: async (user) => {
           await ensureHousehold(user.id)
         },

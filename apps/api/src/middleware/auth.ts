@@ -1,11 +1,8 @@
-import { isLocalModeEnv } from '@wridhy/db/compat'
 import type { Context } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { ensureHousehold, type HouseholdRole } from '@wridhy/db/household'
 import { auth } from '@wridhy/db/auth'
-import { db, isSqlite, users } from '@wridhy/db'
-import { ensureLocalUserAndSeed, LOCAL_USER_ID, LOCAL_USER_EMAIL } from '@wridhy/db/local-seed'
-import { eq } from 'drizzle-orm'
+import { isLocalInstall } from '@wridhy/db/local-account'
 
 export type AuthVariables = {
   user: any
@@ -34,37 +31,13 @@ export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
   })
 
   if (!session) {
-    if (isSqlite || isLocalModeEnv()) {
-      await ensureLocalUserAndSeed()
-      const localUserRow = await db.query.users.findFirst({
-        where: eq(users.id, LOCAL_USER_ID),
-        columns: { id: true, email: true, name: true, emailVerified: true, image: true },
-      })
-      const localUser = localUserRow ?? {
-        id: LOCAL_USER_ID,
-        email: LOCAL_USER_EMAIL,
-        name: 'Local User',
-        emailVerified: true,
-        image: null,
-      }
-      c.set('user', localUser)
-      c.set('session', {
-        id: 'local-session',
-        userId: LOCAL_USER_ID,
-        expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-      })
-      c.set('userId', LOCAL_USER_ID)
-      await setHousehold(c, LOCAL_USER_ID)
-      return next()
-    }
-
     return c.json(
       { success: false, error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } },
       401
     )
   }
 
-  if (!session.user.emailVerified && !isLocalModeEnv() && !isSqlite) {
+  if (!session.user.emailVerified && !isLocalInstall()) {
     return c.json(
       {
         success: false,

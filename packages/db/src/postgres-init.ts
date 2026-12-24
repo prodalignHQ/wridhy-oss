@@ -1,6 +1,18 @@
 import type { Sql } from 'postgres'
-import { ensureLocalUserAndSeed } from './local-seed.js'
 import { HOUSEHOLD_TABLES } from './household-tables.js'
+
+/** Needed early on a new database, where other tables point at it, and again when upgrading one. */
+const CREATE_HOUSEHOLDS = `
+    CREATE TABLE IF NOT EXISTS households (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      name TEXT NOT NULL,
+      created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+      enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb,
+      holdings_sources JSONB NOT NULL DEFAULT '[]'::jsonb,
+      created_at TIMESTAMP DEFAULT now() NOT NULL,
+      updated_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+`
 
 export async function initPostgresDatabase(sql: Sql) {
   // Check if users table already exists
@@ -75,6 +87,8 @@ export async function initPostgresDatabase(sql: Sql) {
       created_at TIMESTAMP DEFAULT now() NOT NULL,
       updated_at TIMESTAMP DEFAULT now() NOT NULL
     );
+
+    ${CREATE_HOUSEHOLDS}
 
     CREATE TABLE IF NOT EXISTS accounts (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -426,15 +440,7 @@ async function ensureHouseholdSchema(sql: Sql) {
   await sql.unsafe(`
     SET LOCAL client_min_messages = warning;
 
-    CREATE TABLE IF NOT EXISTS households (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      name TEXT NOT NULL,
-      created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-      enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb,
-      holdings_sources JSONB NOT NULL DEFAULT '[]'::jsonb,
-      created_at TIMESTAMP DEFAULT now() NOT NULL,
-      updated_at TIMESTAMP DEFAULT now() NOT NULL
-    );
+    ${CREATE_HOUSEHOLDS}
     ALTER TABLE households ADD COLUMN IF NOT EXISTS enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb;
     ALTER TABLE households ADD COLUMN IF NOT EXISTS holdings_sources JSONB NOT NULL DEFAULT '[]'::jsonb;
 
@@ -464,6 +470,35 @@ async function ensureHouseholdSchema(sql: Sql) {
       role TEXT NOT NULL DEFAULT 'member',
       joined_at TIMESTAMP DEFAULT now() NOT NULL
     );
+    -- Columns and a table that schema.ts has and the statements above do not
+    DO $$ BEGIN
+      CREATE TYPE "equity_debt_tag" AS ENUM('equity', 'debt', 'mixed', 'cash');
+    EXCEPTION WHEN duplicate_object THEN null; END $$;
+    ALTER TABLE assets ADD COLUMN IF NOT EXISTS equity_debt_tag equity_debt_tag;
+    ALTER TABLE assets ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
+    ALTER TABLE owners ADD COLUMN IF NOT EXISTS linked_user_id UUID REFERENCES users(id) ON DELETE SET NULL;
+    ALTER TABLE owners ADD COLUMN IF NOT EXISTS gmail_sync_shared BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE owners ADD COLUMN IF NOT EXISTS notes TEXT;
+    ALTER TABLE transactions ADD COLUMN IF NOT EXISTS is_one_time BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS is_one_time BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS category_type TEXT NOT NULL DEFAULT 'expense';
+    -- The default only fills rows that predate the column
+    ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS bank_id TEXT NOT NULL DEFAULT '';
+    ALTER TABLE financial_accounts ALTER COLUMN bank_id DROP DEFAULT;
+    ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS card_kind TEXT;
+    ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS card_first4 TEXT;
+    ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS card_last4 TEXT;
+    ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS pdf_password TEXT;
+    CREATE TABLE IF NOT EXISTS owner_link_invites (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      owner_id UUID NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+      created_by_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token TEXT NOT NULL UNIQUE,
+      expires_at TIMESTAMP NOT NULL,
+      accepted_at TIMESTAMP,
+      created_at TIMESTAMP DEFAULT now() NOT NULL
+    );
+
     ${columns}
 
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES owners(id) ON DELETE SET NULL;
@@ -508,7 +543,6 @@ async function ensureHouseholdSchema(sql: Sql) {
 export async function ensurePostgresInitAndSeed(sql: Sql) {
   try {
     await initPostgresDatabase(sql)
-    await ensureLocalUserAndSeed()
   } catch (err) {
     console.error('Error during PostgreSQL initialization/seeding:', err)
   }

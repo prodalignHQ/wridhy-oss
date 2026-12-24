@@ -13,11 +13,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/lib/store/auth.store'
-import { isLocalMode } from '@/lib/local-mode'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
 import { WridhyLogo } from '@/components/layout/WridhyLogo'
 import { buildAuthPathWithRedirect, getSafeRedirectPath } from '@/lib/redirect'
 import { saveInviteTokenFromRedirect } from '@/lib/household-invite'
+import { fetchSetupStatus } from '@/lib/setup-status'
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -58,13 +58,14 @@ function LoginForm() {
     }
   }, [verificationState])
 
-  // Standalone binary has no accounts — skip straight to the app.
+  // A local install with no account yet has nothing to sign in to
   useEffect(() => {
-    if (isLocalMode()) {
-      router.replace('/dashboard')
-    }
-  }, [router])
-
+    fetchSetupStatus().then((status) => {
+      if (status?.needsSetup) {
+        router.replace(buildAuthPathWithRedirect('/signup', redirectParam))
+      }
+    })
+  }, [router, redirectParam])
 
   const onSubmit = async (data: LoginValues) => {
     setLoading(true)
@@ -93,12 +94,6 @@ function LoginForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      {isLocalMode() ? (
-        <div className="flex flex-col items-center gap-3">
-          <WridhyLogo size="lg" />
-          <p className="text-muted-foreground">Opening Wridhy...</p>
-        </div>
-      ) : (
       <Card className="w-full max-w-sm bg-card border-border rounded-2xl p-4">
         <CardHeader className="text-center pb-6">
           <WridhyLogo size="lg" className="mx-auto mb-3" />
@@ -157,7 +152,6 @@ function LoginForm() {
           </p>
         </CardFooter>
       </Card>
-      )}
     </div>
   )
 }

@@ -1,16 +1,15 @@
-import { Suspense } from 'react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { Sidebar } from "@/components/layout/Sidebar"
-import { LayoutWrapper } from "@/components/layout/LayoutWrapper"
-import { AppAccessGuard } from '@/components/auth/AppAccessGuard'
-import { AuthHydrator } from '@/components/auth/AuthHydrator'
-import { PrivacyModeSync } from '@/components/privacy/PrivacyModeSync'
-import { ProfileModal } from '@/components/profile/ProfileModal'
+import { AppShell } from '@/components/layout/AppShell'
+import { StaticSessionGate } from '@/components/auth/StaticSessionGate'
 import { getServerSession } from '@/lib/auth.server'
 import { buildAuthPathWithRedirect } from '@/lib/redirect'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  if (process.env.NEXT_OUTPUT_EXPORT === 'true') {
+    return <StaticSessionGate>{children}</StaticSessionGate>
+  }
+
   const session = await getServerSession()
 
   if (!session) {
@@ -19,19 +18,5 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect(buildAuthPathWithRedirect('/login', currentPath))
   }
 
-  return (
-    <div className="flex min-h-screen bg-background">
-      <PrivacyModeSync />
-      <AuthHydrator user={session.user} />
-      <Sidebar user={session.user} emailVerified={session.user.emailVerified} />
-      <Suspense fallback={null}>
-        <ProfileModal />
-      </Suspense>
-      <LayoutWrapper>
-        <AppAccessGuard emailVerified={session.user.emailVerified}>
-          {children}
-        </AppAccessGuard>
-      </LayoutWrapper>
-    </div>
-  )
+  return <AppShell user={session.user}>{children}</AppShell>
 }

@@ -250,6 +250,33 @@ export async function acceptInvite(userId: string, token: string, shareGmailSync
 }
 
 /**
+ * Accounts that can be added to a household directly: alone in an empty household,
+ * so nobody's data is listed or moved. Only offered on local installs.
+ */
+export async function listLinkableAccounts(exceptUserId: string) {
+  const all = await db.query.users.findMany({
+    where: ne(users.id, exceptUserId),
+    columns: { id: true, name: true, email: true },
+  })
+  const linkable: typeof all = []
+  for (const user of all) {
+    const membership = await findMembership(user.id)
+    if (!membership || (await isDisposable(membership.householdId, db))) linkable.push(user)
+  }
+  return linkable
+}
+
+/** Adds an account to a household as `ownerId` without an invite. Only for local installs. */
+export async function linkAccountToOwner(userId: string, ownerId: string) {
+  await ensureHousehold(userId)
+  await db.transaction(async (tx) => {
+    // Sharing their Gmail stays their own choice
+    await moveIntoOwner(userId, ownerId, false, tx)
+    await tx.delete(ownerLinkInvites).where(and(eq(ownerLinkInvites.ownerId, ownerId), isNull(ownerLinkInvites.acceptedAt)))
+  })
+}
+
+/**
  * Takes a member out of their household. What they entered stays with the household
  * and is handed to a remaining member, so deleting that login later cannot remove it.
  * Returns false when they are the only member.

@@ -113,6 +113,10 @@ By default, you can upload bank and credit card PDF statements manually in Wridh
      ```text
      http://localhost:3000/v1/gmail/callback
      ```
+     If you also want to use **Sign in with Google**, click **+ Add URI** again and add:
+     ```text
+     http://localhost:3000/api/auth/callback/google
+     ```
    - Click **Create**. Copy the **Client ID** and **Client secret** shown in the popup.
 
 ### Step 2: Create a `.env` File Next to the Binary
@@ -126,7 +130,7 @@ GOOGLE_REDIRECT_URI=http://localhost:3000/v1/gmail/callback
 ```
 
 > [!IMPORTANT]
-> If you change the `PORT` environment variable (for example `PORT=4000`), update both `GOOGLE_REDIRECT_URI` in `.env` and the Authorized redirect URI in Google Cloud Console to match (e.g., `http://localhost:4000/v1/gmail/callback`).
+> If you change the `PORT` environment variable (for example `PORT=4000`), update `GOOGLE_REDIRECT_URI` in `.env` and both Authorized redirect URIs in Google Cloud Console to match (e.g., `http://localhost:4000/v1/gmail/callback` and `http://localhost:4000/api/auth/callback/google`).
 
 #### How to create `.env` and run on each OS
 

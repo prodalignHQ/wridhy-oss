@@ -87,13 +87,13 @@ Wridhy operates in two authentication modes:
 | Mode | Trigger | Behavior |
 | :--- | :--- | :--- |
 | **Server Mode** | PostgreSQL active | Full multi-user authentication via Better Auth. Requires email verification, password hashing, and session tokens stored in the `sessions` table. |
-| **Local Mode** | SQLite active or `WRIDHY_LOCAL_MODE=true` | Zero-login mode. `authMiddleware` and `/api/auth/get-session` automatically provision and return a pre-seeded local user (`LOCAL_USER_ID = '00000000-0000-0000-0000-000000000001'`). Email verification checks are bypassed. |
+| **Local Mode** | SQLite active or `WRIDHY_LOCAL_MODE=true` | Same accounts and sessions as server mode. New accounts are marked verified, since no email can be sent. |
 
 **Agent Requirement**:
 When creating new API endpoints:
 - Always use `authMiddleware` to protect user-scoped routes.
 - Access the user ID via `c.get('userId')`.
-- Do not make external assumptions about session cookies being set, as local mode injects the session programmatically in memory.
+- Every request needs a session, in local mode too.
 
 ---
 
