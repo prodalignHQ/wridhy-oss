@@ -85,6 +85,7 @@ export const households = sqliteTable('households', {
   name: text('name').notNull(),
   createdByUserId: text('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   enrichmentProviders: text('enrichment_providers', { mode: 'json' }).notNull().$type<string[]>().$defaultFn(() => []),
+  holdingsSources: text('holdings_sources', { mode: 'json' }).notNull().$type<string[]>().$defaultFn(() => []),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
 })
@@ -388,6 +389,8 @@ export const assets = sqliteTable('assets', {
   value: text('value').notNull(),
   currency: text('currency').notNull().default('INR'),
   equityDebtTag: text('equity_debt_tag', { enum: equityDebtTagValues }),
+  // 'liquid' | 'illiquid'; null falls back to a default by asset type (see resolveAssetLiquidity)
+  liquidity: text('liquidity'),
   metadata: text('metadata', { mode: 'json' }).notNull().default({}),
   valuationDate: integer('valuation_date', { mode: 'timestamp' }).notNull(),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
@@ -421,7 +424,7 @@ export const netWorthSnapshots = sqliteTable('net_worth_snapshots', {
   totalAssets: text('total_assets').notNull(),
   totalLiabilities: text('total_liabilities').notNull(),
   netWorth: text('net_worth').notNull(),
-  assetBreakdown: text('asset_breakdown', { mode: 'json' }).$type<Array<{ name: string; type: string; value: number; equityDebtTag?: string }>>(),
+  assetBreakdown: text('asset_breakdown', { mode: 'json' }).$type<Array<{ name: string; type: string; value: number; equityDebtTag?: string; liquidity?: string }>>(),
   liabilityBreakdown: text('liability_breakdown', { mode: 'json' }).$type<Array<{ name: string; type: string; amount: number }>>(),
   notes: text('notes'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),

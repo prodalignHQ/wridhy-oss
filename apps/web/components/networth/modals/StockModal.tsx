@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { resolveAssetLiquidity } from '@wridhy/utils'
+import { LiquiditySelect } from './LiquiditySelect'
 import { StockAsset } from '../tables/StocksTable'
 
 interface Owner {
@@ -30,6 +32,7 @@ const schema = z.object({
   averageBuyPrice: z.number({ required_error: 'Avg price required', invalid_type_error: 'Must be a number' }).nonnegative(),
   ltp: z.number({ required_error: 'LTP required', invalid_type_error: 'Must be a number' }).nonnegative(),
   equityDebtTag: z.enum(['equity', 'debt', 'mixed', 'cash']).optional().nullable(),
+  liquidity: z.enum(['liquid', 'illiquid']),
   ownerId: z.string().uuid().optional(),
 })
 
@@ -59,6 +62,7 @@ export function StockModal({ open, onClose, onSave, asset, owners, defaultOwnerI
       averageBuyPrice: asset?.metadata?.averageBuyPrice || undefined,
       ltp: asset?.metadata?.ltp || undefined,
       equityDebtTag: (asset?.equityDebtTag as any) || 'equity',
+      liquidity: resolveAssetLiquidity(asset?.type ?? 'stock', (asset as any)?.liquidity),
       ownerId: asset?.ownerId || defaultOwnerId || '',
     },
   })
@@ -81,6 +85,7 @@ export function StockModal({ open, onClose, onSave, asset, owners, defaultOwnerI
       currency: 'INR',
       valuationDate: new Date().toISOString(),
       equityDebtTag: data.equityDebtTag || 'equity',
+      liquidity: data.liquidity,
       metadata: {
         quantity: data.quantity,
         averageBuyPrice: data.averageBuyPrice,
@@ -176,6 +181,8 @@ export function StockModal({ open, onClose, onSave, asset, owners, defaultOwnerI
               </div>
             </div>
           </div>
+
+          <LiquiditySelect value={watch('liquidity')} onChange={(v) => setValue('liquidity', v)} />
         </form>
 
         <DialogFooter>

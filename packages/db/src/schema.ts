@@ -85,6 +85,8 @@ export const households = pgTable('households', {
   createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   // Ids of the order-enrichment providers (e.g. "swiggy") this household opted in to read emails from
   enrichmentProviders: jsonb('enrichment_providers').$type<string[]>().notNull().default([]),
+  // Ids of the holdings sources (e.g. "cas-mutual-funds") that keep this household's Net Worth up to date
+  holdingsSources: jsonb('holdings_sources').$type<string[]>().notNull().default([]),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
@@ -412,6 +414,8 @@ export const assets = pgTable('assets', {
   value: numeric('value', { precision: 15, scale: 2 }).notNull(),
   currency: text('currency').notNull().default('INR'),
   equityDebtTag: equityDebtTagEnum('equity_debt_tag'),
+  // 'liquid' | 'illiquid'; null falls back to a default by asset type (see resolveAssetLiquidity)
+  liquidity: text('liquidity'),
   metadata: jsonb('metadata').notNull().default({}),
   valuationDate: timestamp('valuation_date', { mode: 'date' }).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -445,7 +449,7 @@ export const netWorthSnapshots = pgTable('net_worth_snapshots', {
   totalAssets: numeric('total_assets', { precision: 15, scale: 2 }).notNull(),
   totalLiabilities: numeric('total_liabilities', { precision: 15, scale: 2 }).notNull(),
   netWorth: numeric('net_worth', { precision: 15, scale: 2 }).notNull(),
-  assetBreakdown: jsonb('asset_breakdown').$type<Array<{ name: string; type: string; value: number; equityDebtTag?: string }>>(),
+  assetBreakdown: jsonb('asset_breakdown').$type<Array<{ name: string; type: string; value: number; equityDebtTag?: string; liquidity?: string }>>(),
   liabilityBreakdown: jsonb('liability_breakdown').$type<Array<{ name: string; type: string; amount: number }>>(),
   notes: text('notes'),
   createdAt: timestamp('created_at').defaultNow().notNull(),

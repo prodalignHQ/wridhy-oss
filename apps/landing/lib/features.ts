@@ -163,8 +163,16 @@ export const categories: FeatureCategory[] = [
         id: "net-worth",
         title: "Net Worth",
         description:
-          "Key in all your investments for yourself or household members and update them every month. You can see your individual or household net worth over time and can compare two snapshots to see what changed.",
+          "Key in all your investments for yourself or household members and update them every month. You can see your individual or household net worth over time, how much of it is easy to liquidate, and can compare two snapshots to see what changed.",
         video: "/media/net-worth.mp4",
+      },
+      {
+        id: "holdings-sync",
+        title: "Net Worth That Updates Itself",
+        since: "1.2.0",
+        description:
+          "Turn on the monthly CDSL statement to update your mutual funds from your Gmail, and connect Zerodha with your own Kite app to update your stocks. Each person gives their own consent and can withdraw it any time.",
+        video: "/media/holdings-sync.mp4",
       },
       {
         id: "salary-progress",

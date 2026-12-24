@@ -10,7 +10,9 @@ import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EnrichmentProviderList } from '@/components/enrichment/EnrichmentProviderList'
 import { EnrichmentBackfillCard } from '@/components/enrichment/EnrichmentBackfillCard'
-import { GMAIL_SECTION } from '@/components/enrichment/connector-sections'
+import { GMAIL_SECTION, INVESTMENTS_SECTION } from '@/components/enrichment/connector-sections'
+import { HoldingsSourcesPanel } from '@/components/holdings/HoldingsSourcesPanel'
+import { useHoldingsSources } from '@/components/holdings/useHoldingsSources'
 import { useEnrichmentProviders } from '@/components/enrichment/useEnrichmentProviders'
 
 interface SelfGmailConnection {
@@ -86,6 +88,7 @@ export function ConnectorsTab({
   const [status, setStatus] = useState<GmailStatusData | null>(null)
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const holdings = useHoldingsSources(section === INVESTMENTS_SECTION.id)
 
   const loadStatus = async () => {
     try {
@@ -191,7 +194,7 @@ export function ConnectorsTab({
 
   const activeSection = section
   const activeCategory =
-    activeSection === GMAIL_SECTION.id ? null : (orderProviders.categories.find((c) => c.id === activeSection) ?? null)
+    activeSection === GMAIL_SECTION.id || activeSection === INVESTMENTS_SECTION.id ? null : (orderProviders.categories.find((c) => c.id === activeSection) ?? null)
 
   // Everything beyond statements is read from email, so without a working inbox nothing else can run
   const isUsable = (c: { isEnabled: boolean; needsReconnect?: boolean }) => c.isEnabled && !c.needsReconnect
@@ -209,14 +212,36 @@ export function ConnectorsTab({
     <div className="space-y-5">
       <div>
         <h2 className="font-bold text-xl text-foreground">
-          {activeCategory ? activeCategory.label : 'Email'}
+          {activeCategory ? activeCategory.label : activeSection === INVESTMENTS_SECTION.id ? INVESTMENTS_SECTION.label : 'Email'}
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
           {activeCategory
             ? activeCategory.description
-            : 'Connect one or more Gmail accounts to fetch bank & credit card statements. Order details for food delivery and other connectors are read from these accounts too.'}
+            : activeSection === INVESTMENTS_SECTION.id
+              ? 'Keep your mutual funds and stocks in Net Worth up to date, in one click: from a statement emailed to you, or from your broker. Only one source that reports all of your holdings of a kind can be on at a time.'
+              : 'Connect one or more Gmail accounts to fetch bank & credit card statements. Order details for food delivery and other connectors are read from these accounts too.'}
         </p>
       </div>
+
+      {activeSection === INVESTMENTS_SECTION.id && (
+        <>
+          {!hasMailbox && (
+            <Card className="p-4 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-3">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="font-medium">No email connected</p>
+                <p className="opacity-90 mt-0.5">Statements are read from your email, so those sources do not work until you connect one. Broker sources do not need it.</p>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => onSectionChange(GMAIL_SECTION.id)} className="shrink-0">
+                Connect email
+              </Button>
+            </Card>
+          )}
+          <Card className="p-4 bg-card border-border">
+            <HoldingsSourcesPanel hook={holdings} disabled={!hasMailbox} />
+          </Card>
+        </>
+      )}
 
       {activeCategory && !hasEmail && (
         <Card className="p-4 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-3">

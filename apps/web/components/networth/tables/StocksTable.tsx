@@ -1,5 +1,6 @@
 'use client'
 
+import { SyncHoldingsButton } from '@/components/holdings/SyncHoldingsButton'
 import { useState } from 'react'
 import { Pencil, Trash2, Plus } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
@@ -43,9 +44,10 @@ interface StocksTableProps {
   owners?: any[]
   defaultOwnerId?: string
   inlineEdit?: boolean
+  onSynced?: () => void
 }
 
-export function StocksTable({ assets, onAdd, onDelete, owners, defaultOwnerId, inlineEdit }: StocksTableProps) {
+export function StocksTable({ assets, onAdd, onDelete, owners, defaultOwnerId, inlineEdit, onSynced }: StocksTableProps) {
   const [editAsset, setEditAsset] = useState<StockAsset | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -58,6 +60,9 @@ export function StocksTable({ assets, onAdd, onDelete, owners, defaultOwnerId, i
     return (
       <div className="text-center py-6 text-muted-foreground text-sm border border-dashed border-border rounded-lg">
         <p>No stocks added.</p>
+        <div className="mt-2 flex justify-center">
+          <SyncHoldingsButton assetClass="stock" onSynced={() => onSynced?.()} />
+        </div>
         <button
           onClick={() => setIsAdding(true)}
           className="mt-2 text-primary hover:text-primary text-xs flex items-center gap-1 mx-auto"
@@ -83,13 +88,16 @@ export function StocksTable({ assets, onAdd, onDelete, owners, defaultOwnerId, i
         <div className="text-xs uppercase font-semibold text-muted-foreground tracking-widest">
           Stocks
         </div>
-        <button
-          onClick={() => setIsAdding(true)}
-          className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors"
-        >
-          <Plus size={12} />
-          Add Stock
-        </button>
+        <div className="flex items-center gap-3">
+          <SyncHoldingsButton assetClass="stock" onSynced={() => onSynced?.()} />
+          <button
+            onClick={() => setIsAdding(true)}
+            className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors"
+          >
+            <Plus size={12} />
+            Add Stock
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-[1.5fr_1fr_120px_120px_120px_80px] gap-3 px-3 pb-2 text-xs uppercase tracking-wide text-muted-foreground font-semibold border-b border-border/50">

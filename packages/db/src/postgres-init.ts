@@ -383,6 +383,7 @@ export async function initPostgresDatabase(sql: Sql) {
     CREATE INDEX IF NOT EXISTS idx_salary_sources_userId ON salary_sources(user_id);
     CREATE INDEX IF NOT EXISTS idx_salary_revisions_sourceId ON salary_revisions(salary_source_id);
 
+    ALTER TABLE assets ADD COLUMN IF NOT EXISTS liquidity TEXT;
     ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS account_number TEXT;
     ALTER TABLE statements ADD COLUMN IF NOT EXISTS skipped_transactions JSONB;
     ALTER TABLE statements ADD COLUMN IF NOT EXISTS source TEXT;
@@ -430,10 +431,12 @@ async function ensureHouseholdSchema(sql: Sql) {
       name TEXT NOT NULL,
       created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
       enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb,
+      holdings_sources JSONB NOT NULL DEFAULT '[]'::jsonb,
       created_at TIMESTAMP DEFAULT now() NOT NULL,
       updated_at TIMESTAMP DEFAULT now() NOT NULL
     );
     ALTER TABLE households ADD COLUMN IF NOT EXISTS enrichment_providers JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE households ADD COLUMN IF NOT EXISTS holdings_sources JSONB NOT NULL DEFAULT '[]'::jsonb;
 
     -- Created here, not with the other tables, because it points at households
     CREATE TABLE IF NOT EXISTS integration_credentials (

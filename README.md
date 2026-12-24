@@ -121,9 +121,15 @@ A dashboard that shows you your annual spending pattern, highlighting any change
 
 ### Net Worth
 
-Key in all your investments for yourself or household members and update them every month. You can see your individual or household net worth over time and can compare two snapshots to see what changed.
+Key in all your investments for yourself or household members and update them every month. You can see your individual or household net worth over time, how much of it is easy to liquidate, and can compare two snapshots to see what changed.
 
 [![Net Worth](docs/media/net-worth.webp)](docs/media/net-worth.mp4)
+
+### Net Worth That Updates Itself
+
+Connect a Gmail account, then turn on a source under Connectors → Investments. The monthly CDSL statement is read from your inbox, opened with your PAN, and your mutual funds are updated. Zerodha stocks are read with your own Kite app and a quick daily sign-in on Zerodha. Each person gives their own consent and can withdraw it any time. The recording uses clearly labelled stand-in pages for Google, Zerodha's developer console and Zerodha's login.
+
+[![Net Worth That Updates Itself](docs/media/holdings-sync.webp)](docs/media/holdings-sync.mp4)
 
 ### Salary Progress
 

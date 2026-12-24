@@ -1,5 +1,6 @@
 'use client'
 
+import { MyInvestmentSources } from '@/components/holdings/MyInvestmentSources'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CheckCircle2, Loader2, Mail, ShieldAlert, Trash2, User as UserIcon } from 'lucide-react'
@@ -387,6 +388,8 @@ export function ProfileDetailsTab({
           </Button>
         </div>
       </form>
+
+      {!isSetup && <MyInvestmentSources />}
 
       {!isLocalMode() && profile?.googleOAuthConfigured && (
         <div className="pt-4 border-t border-border space-y-3">

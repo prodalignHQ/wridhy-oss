@@ -74,6 +74,7 @@ Turborepo + pnpm workspaces. Three apps and five packages:
 - **`packages/types`** — Shared Zod schemas and inferred TypeScript types used across `api` and `web`.
 - **`packages/parsers`** — Bank statement parsers. Each bank implements `BankParser` (see `base.parser.ts`) and is registered via `parser-registry.ts`. Currently supports ICICI savings (CSV/XLS/PDF) and ICICI credit card.
 - **`packages/enrichers`** — Vendor order enrichment. Each provider (Swiggy, Zomato…) has a `source` (where its records come from: `gmail` emails, an `api` the vendor exposes, or a `browser` bookmark that reads the vendor's site in the user's own tab: Blinkit), a `parse()` (record → order) and a `matchesTransaction()`, and adds items and bill details to the matching bank transaction. Providers are listed in `registry.ts` and grouped into categories in `categories.ts`, which become menus in Settings → Connectors. See `docs/customization/enrichers.md`.
+- **`packages/holdings`** — Holdings sources that keep Net Worth up to date: the CDSL CAS (mutual funds, a PDF in the mailbox) and Zerodha (stocks, a broker API with a daily sign-in). A provider owns its whole flow: it declares its credentials and the words the screens show (consent text, setup help, login step) and implements `sync(ctx)` for one person, so no screen or service knows a source by name. The package also holds asset matching and the rule that a source covering everything under a PAN cannot be combined with another source of the same asset class. Run by the generic runner in `apps/api/src/services/holdings.service.ts`, exposed at `/v1/holdings`. See `docs/customization/holdings.md`.
 - **`packages/rules-engine`** — Pure isomorphic categorization logic. The `categorize()` function applies the household's own rules → default rules → merchant dictionary → default, in that priority order.
 - **`packages/utils`** — Shared utilities: `cn()` for Tailwind class merging, currency formatters, color assignment, string hashers.
 
@@ -142,6 +143,10 @@ Full guide, with a worked example and an AI-agent prompt: `docs/customization/en
 Sources are run by `apps/api/src/services/enrichment-sources/` (one runner per `source.type`); `enrichment.service.ts` only runs them, then matches and stores, and knows no source or vendor by name. API credentials a household types in live encrypted in `integration_credentials` (`integration-credentials.service.ts`) and are never sent to the browser; Gmail's OAuth grants stay in `gmail_connections`. A `browser` source has no server runner: the user's browser reads the vendor's site (a bookmark built by `apps/web/lib/bookmarklet.ts`, handing records to `apps/web/app/(app)/sync/[providerId]/`) and `POST /v1/enrichment/providers/:id/push` calls `pushBrowserRecords`. A new *kind* of source is a new `source.type`, a runner and a branch in `enrichment.service.ts`: see "Adding a new kind of source" in the guide.
 
 Never commit real emails or invoices (keep them in `.for_agents/`).
+
+### Adding a New Holdings Source
+
+One file: `packages/holdings/src/providers/<name>.provider.ts` implementing `HoldingsProvider` (copy `examples/example-statement.provider.ts` for a PDF in the mailbox, `examples/example-broker.provider.ts` for a broker API, or `zerodha-stocks.provider.ts` for one with a daily sign-in), then list it in `registry.ts`. Declare the provider's own setup screens (`setup`: guide text and fields of any number and type) and screen text on the provider; the generic `SetupWizard` renders them, so do not edit the API or web app. Full guide, with a worked example and an AI-agent prompt: `docs/customization/holdings.md`. Never commit real statements or API responses (keep them in `.for_agents/`).
 
 ### Adding a New Bank Parser
 

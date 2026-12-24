@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ui/custom/ConfirmDialog'
 import { MutualFundModal } from '../modals/MutualFundModal'
 import { formatINR } from '@/lib/format'
 import { InlineInput } from './InlineInput'
+import { SyncHoldingsButton } from '@/components/holdings/SyncHoldingsButton'
 
 import { cn } from '@/lib/utils'
 import { resolveAssetTag, ASSET_TAG_COLORS, ASSET_TAG_LABELS } from '@wridhy/utils'
@@ -44,9 +45,11 @@ interface MutualFundsTableProps {
   owners?: any[]
   defaultOwnerId?: string
   inlineEdit?: boolean
+  /** Reload the page's data after a statement sync */
+  onSynced?: () => void
 }
 
-export function MutualFundsTable({ assets, onAdd, onDelete, owners, defaultOwnerId, inlineEdit }: MutualFundsTableProps) {
+export function MutualFundsTable({ assets, onAdd, onDelete, owners, defaultOwnerId, inlineEdit, onSynced }: MutualFundsTableProps) {
   const [editAsset, setEditAsset] = useState<MutualFundAsset | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -59,6 +62,9 @@ export function MutualFundsTable({ assets, onAdd, onDelete, owners, defaultOwner
     return (
       <div className="text-center py-6 text-muted-foreground text-sm border border-dashed border-border rounded-lg">
         <p>No mutual funds added.</p>
+        <div className="mt-2 flex justify-center">
+          <SyncHoldingsButton assetClass="mutual_fund" onSynced={() => onSynced?.()} />
+        </div>
         <button
           onClick={() => setIsAdding(true)}
           className="mt-2 text-primary hover:text-primary text-xs flex items-center gap-1 mx-auto"
@@ -85,13 +91,16 @@ export function MutualFundsTable({ assets, onAdd, onDelete, owners, defaultOwner
         <div className="text-xs uppercase font-semibold text-muted-foreground tracking-widest">
           Mutual Funds
         </div>
-        <button
-          onClick={() => setIsAdding(true)}
-          className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors"
-        >
-          <Plus size={12} />
-          Add Fund
-        </button>
+        <div className="flex items-center gap-3">
+          <SyncHoldingsButton assetClass="mutual_fund" onSynced={() => onSynced?.()} />
+          <button
+            onClick={() => setIsAdding(true)}
+            className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors"
+          >
+            <Plus size={12} />
+            Add Fund
+          </button>
+        </div>
       </div>
 
       {/* Table header */}

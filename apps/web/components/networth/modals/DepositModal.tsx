@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { resolveAssetLiquidity } from '@wridhy/utils'
+import { LiquiditySelect } from './LiquiditySelect'
 import { DepositAsset } from '../tables/DepositsTable'
 
 interface Owner {
@@ -29,6 +31,7 @@ const schema = z.object({
   name: z.string().min(1, 'Name is required'),
   accountNumber: z.string().optional(),
   equityDebtTag: z.enum(['equity', 'debt', 'mixed', 'cash']).optional().nullable(),
+  liquidity: z.enum(['liquid', 'illiquid']),
   investedAmount: z.number({ required_error: 'Invested amount is required', invalid_type_error: 'Must be a number' }).nonnegative('Must be positive'),
   presentAmount: z.number({ required_error: 'Present amount is required', invalid_type_error: 'Must be a number' }).nonnegative('Must be positive'),
   interestRate: z.union([z.number().nonnegative(), z.nan()]).optional().transform(v => Number.isNaN(v) ? undefined : v),
@@ -63,6 +66,7 @@ export function DepositModal({ open, onClose, onSave, asset, owners, defaultOwne
       name: asset?.name || '',
       accountNumber: asset?.metadata?.accountNumber || '',
       equityDebtTag: (asset?.equityDebtTag as any) || 'debt',
+      liquidity: resolveAssetLiquidity(asset?.type || 'fixed_deposit', (asset as any)?.liquidity),
       investedAmount: asset?.metadata?.investedAmount || undefined,
       presentAmount: asset ? parseFloat(asset.value) : undefined,
       interestRate: asset?.metadata?.interestRate || undefined,
@@ -85,6 +89,7 @@ export function DepositModal({ open, onClose, onSave, asset, owners, defaultOwne
       currency: 'INR',
       valuationDate: new Date().toISOString(),
       equityDebtTag: data.equityDebtTag || 'debt',
+      liquidity: data.liquidity,
       metadata: {
         accountNumber: data.accountNumber || undefined,
         investedAmount: data.investedAmount,
@@ -110,7 +115,7 @@ export function DepositModal({ open, onClose, onSave, asset, owners, defaultOwne
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="type">Deposit Type</Label>
-              <Select value={typeValue} onValueChange={(val: any) => setValue('type', val)}>
+              <Select value={typeValue} onValueChange={(val: any) => { setValue('type', val); setValue('liquidity', resolveAssetLiquidity(val)) }}>
                 <SelectTrigger id="type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
@@ -204,6 +209,8 @@ export function DepositModal({ open, onClose, onSave, asset, owners, defaultOwne
               </Select>
             </div>
           )}
+
+          <LiquiditySelect value={watch('liquidity')} onChange={(v) => setValue('liquidity', v)} />
         </form>
 
         <DialogFooter>

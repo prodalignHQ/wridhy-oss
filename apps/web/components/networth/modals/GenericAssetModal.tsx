@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { resolveAssetLiquidity } from '@wridhy/utils'
+import { LiquiditySelect } from './LiquiditySelect'
 import { GenericAsset } from '../tables/GenericAssetTable'
 
 interface Owner {
@@ -28,6 +30,7 @@ const schema = z.object({
   type: z.enum(['real_estate', 'crypto', 'cash', 'other']),
   name: z.string().min(1, 'Name is required'),
   equityDebtTag: z.enum(['equity', 'debt', 'mixed', 'cash']).optional().nullable(),
+  liquidity: z.enum(['liquid', 'illiquid']),
   value: z.number({ required_error: 'Estimated value is required', invalid_type_error: 'Must be a number' }).nonnegative('Must be positive'),
   comments: z.string().optional(),
   ownerId: z.string().uuid().optional(),
@@ -57,6 +60,7 @@ export function GenericAssetModal({ open, onClose, onSave, asset, owners, defaul
       type: asset?.type || 'real_estate',
       name: asset?.name || '',
       equityDebtTag: (asset?.equityDebtTag as any) || (asset?.type === 'cash' ? 'cash' : 'equity'),
+      liquidity: resolveAssetLiquidity(asset?.type || 'real_estate', (asset as any)?.liquidity),
       value: asset ? parseFloat(asset.value) : undefined,
       comments: asset?.metadata?.comments || '',
       ownerId: asset?.ownerId || defaultOwnerId || '',
@@ -70,6 +74,7 @@ export function GenericAssetModal({ open, onClose, onSave, asset, owners, defaul
   const handleTypeChange = (val: 'real_estate' | 'crypto' | 'cash' | 'other' | null) => {
     if (!val) return
     setValue('type', val)
+    setValue('liquidity', resolveAssetLiquidity(val))
     if (val === 'cash') {
       setValue('equityDebtTag', 'cash')
     } else if (val === 'crypto' || val === 'real_estate') {
@@ -86,6 +91,7 @@ export function GenericAssetModal({ open, onClose, onSave, asset, owners, defaul
       currency: 'INR',
       valuationDate: new Date().toISOString(),
       equityDebtTag: finalTag,
+      liquidity: data.liquidity,
       metadata: {
         comments: data.comments || undefined,
       },
@@ -169,6 +175,8 @@ export function GenericAssetModal({ open, onClose, onSave, asset, owners, defaul
               </Select>
             </div>
           )}
+
+          <LiquiditySelect value={watch('liquidity')} onChange={(v) => setValue('liquidity', v)} />
         </form>
 
         <DialogFooter>
