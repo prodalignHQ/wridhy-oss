@@ -9,7 +9,7 @@ export function SyncResult({ result, assetNoun = 'mutual fund', from = 'statemen
   const nothing = result.statementsRead === 0
   const moved = result.changes.filter((c) => c.action !== 'unchanged')
   return (
-    <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs space-y-2">
+    <div className="min-w-0 rounded-lg border border-border bg-muted/30 p-3 text-xs space-y-2">
       <div className="flex items-start gap-2">
         {nothing ? (
           <AlertCircle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
@@ -23,10 +23,10 @@ export function SyncResult({ result, assetNoun = 'mutual fund', from = 'statemen
         </p>
       </div>
       {moved.length > 0 && (
-        <ul className="space-y-0.5 text-muted-foreground">
+        <ul className="max-h-64 space-y-0.5 overflow-y-auto text-muted-foreground">
           {moved.map((c, i) => (
-            <li key={i} className="flex justify-between gap-3">
-              <span className="truncate">
+            <li key={i} className="flex min-w-0 justify-between gap-3">
+              <span className="min-w-0 flex-1 truncate">
                 {c.action === 'created' ? 'Added' : 'Updated'} · {c.name}
               </span>
               <span className="shrink-0 tabular-nums">

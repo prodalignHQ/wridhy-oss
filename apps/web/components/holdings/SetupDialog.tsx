@@ -296,7 +296,7 @@ export function SetupDialog({
           {!owner.isMe && <p className="text-xs text-muted-foreground -mt-1">Setting up for {owner.ownerName}</p>}
         </DialogHeader>
 
-        <div className="min-h-32">
+        <div className="min-h-32 min-w-0">
           {phase === 'welcome' && (
             <div className="space-y-4">
               {refused && <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">The saved {source.credentialsNoun} {source.credentialsNoun.endsWith('s') ? 'were' : 'was'} refused. Let’s enter {source.credentialsNoun.endsWith('s') ? 'them' : 'it'} again.</p>}
